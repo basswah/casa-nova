@@ -60,7 +60,7 @@ export const UsersTable = ({ users, loading, error, onEdit, onRefresh }: UsersTa
                   user.profile?.role === 'manager' ? 'bg-blue-900/30 text-blue-400' :
                   'bg-brand-surface-hover text-brand-muted'
                 }`}>
-                  {user.profile?.role || 'cashier'}
+                  {t(`users.roles.${user.profile?.role ?? 'cashier'}`)}
                 </span>
               </td>
               <td className="px-4 py-3">

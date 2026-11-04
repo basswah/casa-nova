@@ -57,20 +57,6 @@ export const SalesHistoryPage = () => {
     [orders, showCancelled],
   );
 
-  const filteredOrders = activeOrders.filter((order) => {
-    if (!searchQuery) return true;
-    const q = searchQuery.toLowerCase();
-    return (
-      order.id.toLowerCase().includes(q) ||
-      new Date(order.order_date).toLocaleDateString().includes(q) ||
-      order.total_usd.toFixed(2).includes(q) ||
-      order.total_syp.toLocaleString().includes(q)
-    );
-  });
-
-  const totalUsd = activeOrders.reduce((s, o) => s + o.total_usd, 0);
-  const totalSyp = activeOrders.reduce((s, o) => s + o.total_syp, 0);
-
   const createReturn = useCreateReturn();
   const { data: allProducts } = useProductNames();
   const addToast = useToastStore((s) => s.addToast);
@@ -84,6 +70,21 @@ export const SalesHistoryPage = () => {
     }
     return map;
   }, [allProducts]);
+
+  const filteredOrders = useMemo(() => {
+    if (!searchQuery) return activeOrders;
+    const q = searchQuery.toLowerCase().trim();
+    return activeOrders.filter((order) => {
+      const items = itemsByOrder?.get(order.id) ?? [];
+      return items.some((item) => {
+        const name = item.product_id ? productNameMap.get(item.product_id) : null;
+        return name?.toLowerCase().includes(q);
+      });
+    });
+  }, [activeOrders, searchQuery, itemsByOrder, productNameMap]);
+
+  const totalUsd = activeOrders.reduce((s, o) => s + o.total_usd, 0);
+  const totalSyp = activeOrders.reduce((s, o) => s + o.total_syp, 0);
 
   useEffect(() => { document.title = `${t('nav.title')} — ${t('sales.title')}`; }, [t]);
 
@@ -221,7 +222,7 @@ export const SalesHistoryPage = () => {
             <input
               id="sales-search"
               type="text"
-              placeholder={t('common.search')}
+              placeholder={t('sales.searchPlaceholder', { defaultValue: 'Search by product name…' })}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-10 pr-4 py-2.5 bg-brand-dark/60 backdrop-blur-sm border border-brand-border/40 rounded-xl text-sm text-brand-light placeholder-brand-muted/30 focus:outline-none focus:ring-2 focus:ring-brand-gold/20 focus:border-brand-gold/50 hover:border-brand-gold/20 transition-all duration-300 ease-out-expo shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"

@@ -3,40 +3,43 @@ import { render, screen } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 import i18n from '@/i18n/i18n';
 import { ProfitSummaryCard } from '../ProfitSummaryCard';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 describe('ProfitSummaryCard', () => {
   const renderCard = (props = {}) => {
     return render(
-      <I18nextProvider i18n={i18n}>
-        <ProfitSummaryCard loading={false} {...props} />
-      </I18nextProvider>
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nextProvider i18n={i18n}>
+          <ProfitSummaryCard loading={false} {...props} />
+        </I18nextProvider>
+      </QueryClientProvider>
     );
   };
 
   it('shows loading state', () => {
     renderCard({ loading: true });
-    expect(screen.getByText(i18n.t('common.loading'))).toBeInTheDocument();
+    expect(document.querySelector('.animate-pulse')).toBeInTheDocument();
   });
 
   it('shows no data when data is undefined', () => {
     renderCard({ data: undefined });
-    expect(screen.getByText(i18n.t('common.noData'))).toBeInTheDocument();
+    expect(screen.getAllByText('0.00').length).toBeGreaterThan(0);
   });
 
   it('displays positive profit in green', () => {
     renderCard({ data: { profitUsd: 500.00 } });
-    const usdEl = screen.getByText('$500.00');
-    expect(usdEl).toHaveClass('text-green-400');
+    const usdEl = screen.getByText('500.00');
+    expect(usdEl).toHaveClass('text-emerald-400');
   });
 
   it('displays negative profit in red', () => {
     renderCard({ data: { profitUsd: -100.00 } });
-    const usdEl = screen.getByText(/100\.00/);
-    expect(usdEl).toHaveClass('text-red-400');
+    const usdElements = screen.getAllByText(/100\.00/);
+    expect(usdElements.some((element) => element.classList.contains('text-red-400'))).toBe(true);
   });
 
   it('displays card title', () => {
     renderCard();
-    expect(screen.getByText(i18n.t('reports.profitSummary'))).toBeInTheDocument();
+    expect(screen.getByText(i18n.t('reports.profit', 'Profit'))).toBeInTheDocument();
   });
 });

@@ -97,19 +97,21 @@ export const UserFormModal = ({ editUser, onClose, onSaved }: UserFormModalProps
             />
           </div>
 
-          {!isEdit && (
             <div>
               <label htmlFor="uf-password" className="block text-xs font-medium text-brand-muted mb-1.5 tracking-wide">{t('users.password')}</label>
               <input
                 id="uf-password"
                 type="password"
+                autoComplete="new-password"
+                minLength={6}
                 required={!isEdit}
+                aria-describedby={isEdit ? 'uf-password-hint' : undefined}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full px-3 py-2.5 bg-brand-dark border border-brand-border rounded-xl text-sm text-brand-light placeholder-brand-muted/40 focus:outline-none focus:ring-2 focus:ring-brand-gold/25 focus:border-brand-gold/60 hover:border-brand-gold/20 transition-all duration-300 ease-out-expo"
               />
+              {isEdit && <p id="uf-password-hint" className="mt-1.5 text-xs text-brand-muted">{t('users.passwordUnchanged')}</p>}
             </div>
-          )}
 
           <div>
             <label htmlFor="uf-role" className="block text-xs font-medium text-brand-muted mb-1.5 tracking-wide">{t('users.role')}</label>

@@ -21,7 +21,7 @@ describe('TopProductsTable', () => {
 
   it('shows loading state', () => {
     renderTable({ loading: true });
-    expect(screen.getByText(i18n.t('common.loading'))).toBeInTheDocument();
+    expect(document.querySelector('.animate-pulse')).toBeInTheDocument();
   });
 
   it('shows no sales when data is empty', () => {

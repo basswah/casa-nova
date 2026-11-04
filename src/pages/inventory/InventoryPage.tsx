@@ -167,13 +167,18 @@ export const InventoryPage = () => {
   }, []);
 
   const handleDeleteRequest = useCallback((product: Product) => {
+    deleteProductMutation.reset();
     setDeleteTarget(product);
-  }, []);
+  }, [deleteProductMutation]);
 
   const handleDeleteConfirm = useCallback(async () => {
     if (!deleteTarget) return;
-    deleteProductMutation.mutate(deleteTarget.id);
-    setDeleteTarget(null);
+    try {
+      await deleteProductMutation.mutateAsync(deleteTarget.id);
+      setDeleteTarget(null);
+    } catch {
+      // Keep the confirmation open so the mutation error can be retried.
+    }
   }, [deleteTarget, deleteProductMutation]);
 
   return (
@@ -432,16 +437,12 @@ export const InventoryPage = () => {
         onClose={handleCloseForm}
         product={editingProduct}
         onSubmit={async (data) => {
-          try {
-            if (editingProduct) {
-              await updateProductMutation.mutateAsync({ id: editingProduct.id, payload: data });
-            } else {
-              await createProductMutation.mutateAsync(data as NewProduct);
-            }
-            handleCloseForm();
-          } catch {
-            // Error is already displayed via error prop
+          if (editingProduct) {
+            await updateProductMutation.mutateAsync({ id: editingProduct.id, payload: data });
+          } else {
+            await createProductMutation.mutateAsync(data as NewProduct);
           }
+          handleCloseForm();
         }}
         loading={createProductMutation.isPending || updateProductMutation.isPending}
         error={createProductMutation.error?.message || updateProductMutation.error?.message}
@@ -466,6 +467,7 @@ export const InventoryPage = () => {
         onConfirm={handleDeleteConfirm}
         onClose={() => setDeleteTarget(null)}
         loading={deleteProductMutation.isPending}
+        error={deleteProductMutation.error?.message}
       />
       </div>
     </div>

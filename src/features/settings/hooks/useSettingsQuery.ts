@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { fetchAllSettings, upsertSetting, updateAllProductPricesSyp } from '@/features/settings/services/api';
-import { withTimeout, DEFAULT_TIMEOUT_MS, HEAVY_TIMEOUT_MS } from '@/lib/supabase-utils';
+import { fetchAllSettings, upsertSetting, setExchangeRate } from '@/features/settings/services/api';
+import { withTimeout, DEFAULT_TIMEOUT_MS } from '@/lib/supabase-utils';
 
 interface SettingsMap {
   exchangeRate: number;
@@ -26,28 +26,21 @@ export const useSettings = () =>
   useQuery<SettingsMap>({
     queryKey: ['settings'],
     queryFn: toSettingsMap,
+    refetchOnWindowFocus: true,
+    refetchInterval: 30_000,
   });
 
 export const useUpdateExchangeRate = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (rate: number) => {
-      await withTimeout(
-        upsertSetting('exchange_rate', rate.toString()),
-        DEFAULT_TIMEOUT_MS,
-        'Update exchange rate'
-      );
-      await withTimeout(
-        updateAllProductPricesSyp(rate),
-        HEAVY_TIMEOUT_MS,
-        'Update all product SYP prices'
-      );
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['settings'] });
-      qc.invalidateQueries({ queryKey: ['products'] });
-      qc.invalidateQueries({ queryKey: ['pos-products'] });
-    },
+    mutationFn: setExchangeRate,
+    // Refresh on errors too: a network timeout may occur after the server commits.
+    onSettled: () => Promise.all([
+      qc.invalidateQueries({ queryKey: ['settings'] }),
+      qc.invalidateQueries({ queryKey: ['products'] }),
+      qc.invalidateQueries({ queryKey: ['pos-products'] }),
+      qc.invalidateQueries({ queryKey: ['consignment-sales'] }),
+    ]),
   });
 };
 

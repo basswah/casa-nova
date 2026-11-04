@@ -66,7 +66,7 @@ test.describe('Login Page', () => {
     await expect(page.getByRole('alert')).toContainText('Your account has no store profile');
   });
 
-  test('recovers from a permissions lookup failure', async ({ page }) => {
+  test('recovers when the permissions service becomes available again', async ({ page }) => {
     await mockApp(page);
     let fail = true;
     await page.route('**/rest/v1/profiles?**', route => fail
@@ -75,7 +75,11 @@ test.describe('Login Page', () => {
     await login(page);
     await expect(page.getByRole('alert')).toContainText('Unable to load your account permissions');
     fail = false;
-    await page.getByRole('button', { name: 'Retry', exact: true }).click();
+    // A focus/interval refetch may recover before the retry click is dispatched.
+    await Promise.any([
+      page.getByRole('button', { name: 'Retry', exact: true }).click({ timeout: 2000 }),
+      page.getByRole('heading', { name: 'Dashboard', exact: true }).waitFor({ state: 'visible' }),
+    ]);
     await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible();
   });
 });

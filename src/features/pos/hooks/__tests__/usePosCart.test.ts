@@ -93,6 +93,29 @@ describe('usePosCart', () => {
     expect(result.current.items).toHaveLength(2);
   });
 
+  it('rejects a first addition above available stock', () => {
+    const { result } = renderHook(() => usePosCart());
+    act(() => result.current.addToCart(mockProduct, 11));
+    expect(result.current.items).toHaveLength(0);
+  });
+
+  it('rejects nonpositive, fractional and nonfinite additions', () => {
+    const { result } = renderHook(() => usePosCart());
+    for (const quantity of [0, -1, 1.5, NaN, Infinity]) {
+      act(() => result.current.addToCart(mockProduct, quantity));
+    }
+    expect(result.current.items).toHaveLength(0);
+  });
+
+  it('rejects a quantity update above stock or with an invalid number', () => {
+    const { result } = renderHook(() => usePosCart());
+    act(() => result.current.addToCart(mockProduct, 2));
+    for (const quantity of [11, 1.5, NaN, Infinity]) {
+      act(() => result.current.updateQuantity(mockProduct.id, quantity));
+    }
+    expect(result.current.items[0].quantity).toBe(2);
+  });
+
   it('updates quantity', () => {
     const { result } = renderHook(() => usePosCart());
 
@@ -218,5 +241,45 @@ describe('usePosCart', () => {
 
     expect(result.current.totalUsd).toBe(75.00);
     expect(result.current.totalSyp).toBe(937500);
+  });
+
+  it('rejects negative and nonfinite custom prices without corrupting totals', () => {
+    const { result } = renderHook(() => usePosCart());
+    act(() => result.current.addToCart(mockProduct));
+    for (const value of [-1, NaN, Infinity]) {
+      act(() => result.current.updateCustomPrice(mockProduct.id, 'usd', value));
+      act(() => result.current.updateCustomPrice(mockProduct.id, 'syp', value));
+    }
+    expect(result.current.totalUsd).toBe(25);
+    expect(result.current.totalSyp).toBe(312500);
+  });
+
+  it('recalculates the open cart from USD when only the exchange rate changes', () => {
+    const {result,rerender}=renderHook(({products,rate})=>usePosCart(products,rate),{
+      initialProps:{products:[mockProduct],rate:12500},
+    });
+    act(()=>result.current.addToCart(mockProduct,2));
+    rerender({products:[mockProduct],rate:13000});
+    expect(result.current.totalUsd).toBe(50);
+    expect(result.current.totalSyp).toBe(650000);
+    expect(result.current.items[0].quantity).toBe(2);
+  });
+
+  it('preserves a custom USD amount while converting it at the latest rate', () => {
+    const {result,rerender}=renderHook(({rate})=>usePosCart([mockProduct],rate),{initialProps:{rate:12500}});
+    act(()=>result.current.addToCart(mockProduct));
+    act(()=>result.current.updateCustomPrice(mockProduct.id,'usd',30));
+    rerender({rate:13000});
+    expect(result.current.totalUsd).toBe(30);
+    expect(result.current.totalSyp).toBe(390000);
+  });
+
+  it('preserves a custom SYP amount while converting its USD equivalent', () => {
+    const {result,rerender}=renderHook(({rate})=>usePosCart([mockProduct],rate),{initialProps:{rate:12500}});
+    act(()=>result.current.addToCart(mockProduct));
+    act(()=>result.current.updateCustomPrice(mockProduct.id,'syp',400000));
+    rerender({rate:20000});
+    expect(result.current.totalUsd).toBe(20);
+    expect(result.current.totalSyp).toBe(400000);
   });
 });

@@ -3,10 +3,17 @@ import { supabase } from '@/lib/supabase';
 import { toArray, withTimeout, DEFAULT_TIMEOUT_MS } from '@/lib/supabase-utils';
 import { posProductSchema } from '@/types/schemas';
 import type { PosProduct } from '@/types/pos';
+import { useSettings } from '@/features/settings/hooks/useSettingsQuery';
+import { usdToSyp } from '@/lib/currency';
 
 export const usePosProducts = () => {
-  return useQuery({
+  const settings = useSettings();
+  const exchangeRate = settings.data?.exchangeRate ?? 0;
+  const query = useQuery({
     queryKey: ['pos-products'],
+    enabled: settings.data !== undefined,
+    refetchOnWindowFocus: true,
+    refetchInterval: 30_000,
     queryFn: async () => {
       const { data, error } = await withTimeout(
         supabase
@@ -19,5 +26,10 @@ export const usePosProducts = () => {
       if (error) throw new Error(error.message);
       return toArray(data, posProductSchema) as PosProduct[];
     },
+    select: (products) => products.map(product => ({
+      ...product,
+      price_syp: usdToSyp(product.price_usd, exchangeRate),
+    })),
   });
+  return { ...query, isLoading: settings.isLoading || query.isLoading, error: settings.error ?? query.error };
 };

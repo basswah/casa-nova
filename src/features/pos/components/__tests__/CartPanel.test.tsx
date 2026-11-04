@@ -113,7 +113,7 @@ describe('CartPanel', () => {
     const onRemove = vi.fn();
     const user = userEvent.setup();
     renderPanel({ items: [mockItem], onRemove });
-    const removeBtn = screen.getByRole('button', { name: '×' });
+    const removeBtn = screen.getByRole('button', { name: i18n.t('pos.removeItem') });
     await user.click(removeBtn);
     expect(onRemove).toHaveBeenCalledWith('prod-1');
   });

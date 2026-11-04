@@ -121,6 +121,7 @@ export const TopProductsTable = ({ data, loading, compact }: TopProductsTablePro
                 {rankStyle ? (
                   <div className={`flex items-center justify-center w-8 h-8 rounded-lg ${rankStyle.bg} border ${rankStyle.border} ${rankStyle.text} shrink-0`}>
                     {RankIcon && <RankIcon size={13} weight="fill" />}
+                  <span className="sr-only">#{i + 1}</span>
                   </div>
                 ) : (
                   <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-brand-border/8 text-brand-muted/40 shrink-0">
@@ -212,6 +213,7 @@ export const TopProductsTable = ({ data, loading, compact }: TopProductsTablePro
                       {rankStyle ? (
                         <div className={`flex items-center justify-center w-8 h-8 rounded-lg ${rankStyle.bg} border ${rankStyle.border} ${rankStyle.text}`}>
                           {RankIcon && <RankIcon size={13} weight="fill" />}
+                          <span className="sr-only">#{i + 1}</span>
                         </div>
                       ) : (
                         <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-brand-border/8 text-brand-muted/40">

@@ -9,11 +9,12 @@ interface DeleteConfirmDialogProps {
   title?: string;
   message?: string | React.ReactNode;
   loading?: boolean;
+  error?: string | null;
 }
 
 const easeOutBack: Easing = [0.34, 1.56, 0.64, 1];
 
-export const DeleteConfirmDialog = ({ open, onClose, onConfirm, title, message, loading }: DeleteConfirmDialogProps) => {
+export const DeleteConfirmDialog = ({ open, onClose, onConfirm, title, message, loading, error }: DeleteConfirmDialogProps) => {
   const { t } = useTranslation();
 
   return (
@@ -53,6 +54,7 @@ export const DeleteConfirmDialog = ({ open, onClose, onConfirm, title, message, 
               <p className="text-sm text-brand-muted/70 leading-relaxed mb-6">
                 {message ?? t('common.deleteConfirmMessage')}
               </p>
+              {error && <p role="alert" className="text-sm text-red-400 mb-4">{error}</p>}
 
               <div className="flex items-center gap-3">
                 <button

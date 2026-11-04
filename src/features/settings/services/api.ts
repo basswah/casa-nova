@@ -29,13 +29,16 @@ export const upsertSetting = async (key: string, value: string): Promise<Setting
   return toSingle(data, settingSchema);
 };
 
-export const updateAllProductPricesSyp = async (newRate: number): Promise<number> => {
-  // Single atomic UPDATE — no partial updates on failure.
+export const setExchangeRate = async (newRate: number): Promise<number> => {
+  if (!Number.isFinite(newRate) || newRate <= 0) throw new Error('Exchange rate must be a finite positive number');
   const { data, error } = await withTimeout(
-    supabase.rpc('bulk_update_syp_prices', { p_rate: newRate }),
+    supabase.rpc('set_exchange_rate', { p_rate: newRate }),
     HEAVY_TIMEOUT_MS,
-    'Bulk update SYP prices',
+    'Update exchange rate and product prices',
   );
   if (error) throw new Error(error.message);
-  return (data as number) ?? 0;
+  if (typeof data !== 'number' || !Number.isInteger(data) || data < 0) {
+    throw new Error('Invalid exchange rate update response');
+  }
+  return data;
 };

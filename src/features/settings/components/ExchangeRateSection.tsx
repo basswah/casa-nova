@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSettings, useUpdateExchangeRate } from '@/features/settings/hooks/useSettingsQuery';
 import { useToastStore } from '@/features/shared/store/toastSlice';
@@ -8,29 +8,24 @@ export const ExchangeRateSection = () => {
   const { data: settings } = useSettings();
   const updateExchangeRate = useUpdateExchangeRate();
   const addToast = useToastStore((s) => s.addToast);
-  const [value, setValue] = useState('');
+  const [draft, setDraft] = useState<string | null>(null);
+  const value = draft ?? settings?.exchangeRate.toString() ?? '';
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const initialized = useRef(false);
-
-  useEffect(() => {
-    if (settings && !initialized.current) {
-      setValue(settings.exchangeRate.toString());
-      initialized.current = true;
-    }
-  }, [settings]);
 
   const handleSave = async () => {
-    const rate = parseFloat(value);
-    if (isNaN(rate) || rate <= 0) {
+    if (saving) return;
+    const rate = Number(value);
+    if (!Number.isFinite(rate) || rate <= 0) {
       setError(t('settings.invalidRate', 'Please enter a valid rate'));
       return;
     }
     setSaving(true);
     setError(null);
     try {
-      await updateExchangeRate.mutateAsync(rate);
-      addToast(t('settings.rateUpdated', 'Exchange rate updated successfully'), 'success');
+      const count = await updateExchangeRate.mutateAsync(rate);
+      setDraft(null);
+      addToast(t('settings.rateUpdatedProducts', { count }), 'success');
     } catch (err) {
       const msg = err instanceof Error ? err.message : t('common.error');
       setError(msg);
@@ -44,6 +39,7 @@ export const ExchangeRateSection = () => {
     <div className="bg-brand-dark rounded-xl p-5 border border-brand-border">
       <h3 className="text-sm font-semibold text-brand-gold mb-3">{t('settings.exchangeRate')}</h3>
       <p className="text-sm text-brand-muted mb-3">{t('settings.rateDescription')}</p>
+      {settings && <p className="text-xs text-brand-muted mb-3">{t('settings.currentRate', { rate: settings.exchangeRate })}</p>}
       <div className="flex gap-3 items-end">
         <div className="flex-1">
           <label htmlFor="er-rate" className="sr-only">{t('settings.exchangeRate')}</label>
@@ -52,12 +48,13 @@ export const ExchangeRateSection = () => {
             type="number"
             step="1"
             min="1"
+            disabled={saving}
             value={value}
-            onChange={(e) => { setValue(e.target.value); setError(null); }}
+            onChange={(e) => { setDraft(e.target.value); setError(null); }}
             className="w-full px-3 py-2.5 bg-brand-dark border border-brand-border rounded-xl text-sm text-brand-light placeholder-brand-muted/40 focus:outline-none focus:ring-2 focus:ring-brand-gold/25 focus:border-brand-gold/60 hover:border-brand-gold/20 transition-all duration-300 ease-out-expo"
           />
           {error && (
-            <p className="text-red-400/80 text-xs mt-1.5">{error}</p>
+            <p role="alert" className="text-red-400/80 text-xs mt-1.5">{error}</p>
           )}
         </div>
         <button

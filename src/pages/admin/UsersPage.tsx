@@ -25,6 +25,8 @@ export const UsersPage = () => {
         </button>
       </div>
 
+      <p className="text-sm text-brand-muted">{t('users.managementNotice')}</p>
+
       <UsersTable users={users} loading={loading} error={error} onEdit={setEditUser} onRefresh={refresh} />
 
       {(showAdd || editUser) && (

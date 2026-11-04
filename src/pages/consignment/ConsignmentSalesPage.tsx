@@ -120,7 +120,7 @@ export const ConsignmentSalesPage = () => {
         }),
         'success',
       );
-    } catch (err) {
+    } catch {
       addToast(t('consignment.settleError'), 'error');
     }
   };

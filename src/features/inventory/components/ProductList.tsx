@@ -167,6 +167,8 @@ export const ProductList = ({ products, onEdit, onDelete }: ProductListProps) =>
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   onClick={() => onDelete(product)}
+                  aria-label={`${t('inventory.deleteProduct', 'Delete Product')}: ${product.name}`}
+                  title={`${t('inventory.deleteProduct', 'Delete Product')}: ${product.name}`}
                   className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-red-400/90 bg-red-400/5 border border-red-800/30 rounded-xl hover:bg-red-400/10 hover:border-red-700/40 transition-all duration-200 cursor-pointer"
                 >
                   <Trash size={14} weight="bold" />

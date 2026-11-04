@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
-import { useForm, Controller } from 'react-hook-form';
+import { useRef, useState, useCallback } from 'react';
+import { useForm, Controller, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AnimatePresence, motion, type Easing } from 'framer-motion';
@@ -37,17 +37,17 @@ const stagger = {
   animate: { transition: { staggerChildren: 0.05 } },
 };
 
-export const ProductForm = ({ open, onClose, product, onSubmit, loading, error }: ProductFormProps) => {
+const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: ProductFormProps) => {
   const { t } = useTranslation();
   const isEdit = !!product;
   const { data: categories = [], isLoading: categoriesLoading } = useCategories();
   const { data: suppliers = [], isLoading: suppliersLoading } = useSuppliers();
   const { data: settings } = useSettings();
   const exchangeRate = settings?.exchangeRate ?? 0;
-  const skuRef = useRef(generateSku());
+  const [newSku] = useState(generateSku);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(product?.image_url ?? null);
   const [isUploading, setIsUploading] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -55,40 +55,22 @@ export const ProductForm = ({ open, onClose, product, onSubmit, loading, error }
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-    reset,
-    watch,
     control,
   } = useForm({
     resolver: zodResolver(productSchema),
-    defaultValues: { name: '', category_id: '', price_usd: 0, cost_usd: 0, quantity: 0, is_consignment: false, supplier_id: null },
+    defaultValues: {
+      name: product?.name ?? '', category_id: product?.category_id ?? '',
+      price_usd: product?.price_usd ?? 0, cost_usd: product?.cost_usd ?? 0,
+      quantity: product?.quantity ?? 0, is_consignment: product?.is_consignment ?? false,
+      supplier_id: product?.supplier_id ?? null,
+    },
   });
 
-  useEffect(() => {
-    if (!open) return;
-    skuRef.current = generateSku();
-    setSelectedFile(null);
-    setImagePreview(product?.image_url ?? null);
-    setIsUploading(false);
-    setLocalError(null);
-    reset(
-      product
-        ? {
-            name: product.name,
-            category_id: product.category_id ?? '',
-            price_usd: product.price_usd,
-            cost_usd: product.cost_usd,
-            quantity: product.quantity,
-            is_consignment: product.is_consignment,
-            supplier_id: product.supplier_id ?? null,
-          }
-        : { name: '', category_id: '', price_usd: 0, cost_usd: 0, quantity: 0, is_consignment: false, supplier_id: null },
-    );
-  }, [open, product?.id, reset, product?.image_url]);
-
-  const currentSku = isEdit ? (product.sku ?? '') : skuRef.current;
-  const watchPriceUsd = watch('price_usd');
-  const watchCostUsd = watch('cost_usd');
-  const watchIsConsignment = watch('is_consignment');
+  const currentSku = isEdit ? (product.sku ?? '') : newSku;
+  const [watchPriceUsd, watchCostUsd, watchIsConsignment] = useWatch({
+    control,
+    name: ['price_usd', 'cost_usd', 'is_consignment'],
+  });
   const computedPriceSyp = exchangeRate > 0 ? watchPriceUsd * exchangeRate : 0;
   const computedCostSyp = exchangeRate > 0 ? watchCostUsd * exchangeRate : 0;
 
@@ -119,7 +101,7 @@ export const ProductForm = ({ open, onClose, product, onSubmit, loading, error }
 
       const payload = {
         ...data,
-        sku: isEdit ? product.sku : skuRef.current,
+        sku: isEdit ? product.sku : newSku,
         image_url: imageUrl,
         category_id: data.category_id || null,
         supplier_id: data.is_consignment ? (data.supplier_id || null) : null,
@@ -128,23 +110,15 @@ export const ProductForm = ({ open, onClose, product, onSubmit, loading, error }
       };
 
       await onSubmit(payload);
-      if (!isEdit) {
-        reset();
-        setSelectedFile(null);
-        setImagePreview(null);
-      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Something went wrong';
       setLocalError(msg);
-      throw err;
     } finally {
       setIsUploading(false);
     }
   };
 
   return (
-    <AnimatePresence>
-      {open && (
         <motion.div
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
           initial={{ opacity: 0 }}
@@ -466,7 +440,11 @@ export const ProductForm = ({ open, onClose, product, onSubmit, loading, error }
             </div>
           </motion.div>
         </motion.div>
-      )}
-    </AnimatePresence>
   );
 };
+
+export const ProductForm = (props: ProductFormProps) => (
+  <AnimatePresence>
+    {props.open && <ProductFormContent key={props.product?.id ?? 'new'} {...props} />}
+  </AnimatePresence>
+);

@@ -44,11 +44,11 @@ export const PosPage = () => {
   const [discount, setDiscount] = useState(0);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const { data: products = [], isLoading, error } = usePosProducts();
-  const cart = usePosCart();
   const queryClient = useQueryClient();
   const { data: settings } = useSettings();
   const addToast = useToastStore((s) => s.addToast);
   const exchangeRate = settings?.exchangeRate ?? 0;
+  const cart = usePosCart(products, exchangeRate);
   const totalQty = cart.items.reduce((sum, i) => sum + i.quantity, 0);
 
   useEffect(() => { document.title = `${t('nav.title')} — ${t('pos.title')}`; }, [t]);

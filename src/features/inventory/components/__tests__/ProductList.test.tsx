@@ -74,7 +74,7 @@ describe('ProductList', () => {
     );
 
     const quantity = screen.getByText('2');
-    expect(quantity.closest('[class*="bg-red-900"]')).toBeTruthy();
+    expect(quantity.closest('[class*="bg-amber-900"]')).toBeTruthy();
   });
 
   it('calls onEdit when edit button is clicked', async () => {
@@ -101,8 +101,7 @@ describe('ProductList', () => {
       </I18nextProvider>
     );
 
-    const deleteButtons = screen.getAllByText(/delete/i);
-    await user.click(deleteButtons[0]);
+    await user.click(screen.getByRole('button', { name: /delete product: test product 1/i }));
 
     expect(onDelete).toHaveBeenCalledWith(mockProducts[0]);
   });

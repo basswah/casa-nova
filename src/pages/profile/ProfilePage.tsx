@@ -61,7 +61,7 @@ export const ProfilePage = () => {
           <h3 className="text-lg font-semibold text-brand-light">{displayName}</h3>
           <p className="text-sm text-brand-muted">{user.email}</p>
           <span className={roleBadgeClass(role)}>
-            {t(`users.${role}`, { defaultValue: role })}
+            {t(`users.roles.${role}`, { defaultValue: role })}
           </span>
           {profile?.created_at && (
             <p className="text-xs text-brand-muted/60 pt-1">
@@ -84,7 +84,7 @@ export const ProfilePage = () => {
           </div>
           <div className="flex items-center justify-between pt-3">
             <span className="text-sm text-brand-muted">{t('users.role')}</span>
-            <span className={roleBadgeClass(role)}>{t(`users.${role}`, { defaultValue: role })}</span>
+            <span className={roleBadgeClass(role)}>{t(`users.roles.${role}`, { defaultValue: role })}</span>
           </div>
           {profile?.created_at && (
             <div className="flex items-center justify-between pt-3">

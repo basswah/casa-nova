@@ -61,3 +61,28 @@ before moving the application to another domain.
 
 Reference: [Supabase row security](https://supabase.com/docs/guides/database/postgres/row-level-security)
 and [function privileges](https://supabase.com/docs/guides/database/functions).
+
+## Exchange rate update
+
+`202611040002_atomic_exchange_rate.sql` makes settings writes and catalog
+repricing atomic, including writes by the previous frontend. Only an active
+admin may invoke `set_exchange_rate` or its legacy alias. USD prices and costs
+are the conversion source; all products are included, including consignment
+and zero-stock products. Historical invoices and returns remain unchanged.
+Saving the same rate also repairs inconsistent product prices.
+
+The migration was applied to the hosted project on 2026-11-04 after rollback
+verification. It repaired all 225 product prices at the stored rate of 146.
+The API schema cache was notified to expose `set_exchange_rate`.
+
+Inventory and POS display prices are derived from USD and the current settings
+rate, independently of stored product SYP fields. The database maintains those
+fields for compatibility with older clients. Completed invoice lines keep their
+historical amounts. Frontend changes remain local until separately published.
+
+`node scripts/prepare-exchange-rate-sql.mjs` prepares ignored preview/apply SQL.
+Run `.security/exchange-rate-preview.sql` through `scripts/security-db.ps1`
+to check the migration and integration tests with a final rollback. This
+includes invalid rates, overflow rollback, legacy client writes, permissions,
+old products and historical-record integrity. The generated apply script is
+for an explicitly approved deployment; do not run it during preview testing.

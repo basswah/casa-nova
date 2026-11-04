@@ -506,6 +506,10 @@ export interface Database {
         Args: { p_rate: number };
         Returns: number;
       };
+      set_exchange_rate: {
+        Args: { p_rate: number };
+        Returns: number;
+      };
       receive_stock: {
         Args: {
           p_product_id: string;
