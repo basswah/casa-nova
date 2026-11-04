@@ -14,7 +14,7 @@ import {
 } from '@phosphor-icons/react';
 import { useSalesOrders, useSalesOrdersItems } from '@/features/sales/hooks/useSalesOrders';
 import { useCreateReturn } from '@/features/sales/hooks/useCreateReturn';
-import { useProducts } from '@/features/inventory/hooks/useProducts';
+import { useProductNames } from '@/features/inventory/hooks/useProductNames';
 import { useToastStore } from '@/features/shared/store/toastSlice';
 import { EmptyState } from '@/features/shared/components/EmptyState';
 import { Skeleton } from '@/features/shared/components/Skeleton';
@@ -72,7 +72,7 @@ export const SalesHistoryPage = () => {
   const totalSyp = activeOrders.reduce((s, o) => s + o.total_syp, 0);
 
   const createReturn = useCreateReturn();
-  const { data: allProducts } = useProducts();
+  const { data: allProducts } = useProductNames();
   const addToast = useToastStore((s) => s.addToast);
 
   const productNameMap = useMemo(() => {

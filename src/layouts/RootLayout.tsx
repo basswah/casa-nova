@@ -10,6 +10,7 @@ import { ThemeSwitcher } from "@/features/shared/components/ThemeSwitcher";
 import { ToastContainer } from "@/features/shared/components/Toast";
 import { ShortcutsHelp } from "@/features/shared/components/ShortcutsHelp";
 import { SkeletonCard } from "@/features/shared/components/Skeleton";
+import { canAccessRoute } from "@/lib/permissions";
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `px-4 py-2 text-sm font-medium rounded-lg transition-all duration-300 ease-out-expo ${
@@ -81,83 +82,37 @@ export const RootLayout = () => {
     .charAt(0)
     .toUpperCase();
 
+  const navItems = [
+    { to: "/", label: t("nav.home"), end: true },
+    { to: "/inventory", label: t("nav.inventory") },
+    { to: "/pos", label: t("nav.pos") },
+    { to: "/purchases", label: t("nav.purchases") },
+    { to: "/purchases/suppliers", label: t("nav.suppliers") },
+    { to: "/reports", label: t("nav.reports") },
+    { to: "/sales", label: t("nav.sales") },
+    { to: "/consignment", label: t("nav.consignment") },
+    { to: "/returns", label: t("nav.returns") },
+    { to: "/admin/users", label: t("nav.users") },
+    { to: "/settings", label: t("nav.settings") },
+  ].filter(({ to }) => profile ? canAccessRoute(profile.role, to) : to === "/pos");
+
   const navLinks = (
     <>
-      <NavLink to="/" className={linkClass} end>
-        {t("nav.home")}
-      </NavLink>
-      <NavLink to="/inventory" className={linkClass}>
-        {t("nav.inventory")}
-      </NavLink>
-      <NavLink to="/pos" className={linkClass}>
-        {t("nav.pos")}
-      </NavLink>
-      <NavLink to="/purchases" className={linkClass}>
-        {t("nav.purchases")}
-      </NavLink>
-      <NavLink to="/purchases/suppliers" className={linkClass}>
-        {t("nav.suppliers")}
-      </NavLink>
-      <NavLink to="/reports" className={linkClass}>
-        {t("nav.reports")}
-      </NavLink>
-      <NavLink to="/sales" className={linkClass}>
-        {t("nav.sales")}
-      </NavLink>
-      <NavLink to="/consignment" className={linkClass}>
-        {t("nav.consignment")}
-      </NavLink>
-      <NavLink to="/returns" className={linkClass}>
-        {t("nav.returns")}
-      </NavLink>
-      {profile?.role === "admin" && (
-        <NavLink to="/admin/users" className={linkClass}>
-          {t("nav.users")}
+      {navItems.map(({ to, label, end }) => (
+        <NavLink key={to} to={to} className={linkClass} end={end}>
+          {label}
         </NavLink>
-      )}
-      <NavLink to="/settings" className={linkClass}>
-        {t("nav.settings")}
-      </NavLink>
+      ))}
     </>
   );
 
   const mobileLinks = (
     <>
-      <NavLink to="/" className={mobileLinkClass} end>
-        {t("nav.home")}
-      </NavLink>
-      <NavLink to="/inventory" className={mobileLinkClass}>
-        {t("nav.inventory")}
-      </NavLink>
-      <NavLink to="/pos" className={mobileLinkClass}>
-        {t("nav.pos")}
-      </NavLink>
-      <NavLink to="/purchases" className={mobileLinkClass}>
-        {t("nav.purchases")}
-      </NavLink>
-      <NavLink to="/purchases/suppliers" className={mobileLinkClass}>
-        {t("nav.suppliers")}
-      </NavLink>
-      <NavLink to="/reports" className={mobileLinkClass}>
-        {t("nav.reports")}
-      </NavLink>
-      <NavLink to="/sales" className={mobileLinkClass}>
-        {t("nav.sales")}
-      </NavLink>
-      <NavLink to="/consignment" className={mobileLinkClass}>
-        {t("nav.consignment")}
-      </NavLink>
-      <NavLink to="/returns" className={mobileLinkClass}>
-        {t("nav.returns")}
-      </NavLink>
-      {profile?.role === "admin" && (
-        <NavLink to="/admin/users" className={mobileLinkClass}>
-          {t("nav.users")}
+      {navItems.map(({ to, label, end }) => (
+        <NavLink key={to} to={to} className={mobileLinkClass} end={end}>
+          {label}
         </NavLink>
-      )}
-      <NavLink to="/settings" className={mobileLinkClass}>
-        {t("nav.settings")}
-      </NavLink>
+      ))}
     </>
   );
 

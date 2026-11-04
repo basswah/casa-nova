@@ -105,7 +105,7 @@ const ActivityItem = ({ icon, primary, secondary }: ActivityItemProps) => (
 
 export const DashboardPage = () => {
   const { t } = useTranslation();
-  const { data, isLoading, error } = useDashboard();
+  const { data, isLoading, error, refetch, isFetching } = useDashboard();
 
   useEffect(() => { document.title = `${t('nav.title')} — ${t('dashboard.title')}`; }, [t]);
 
@@ -150,11 +150,15 @@ export const DashboardPage = () => {
     return (
       <div className="px-5 md:px-8 lg:px-12 pt-8 md:pt-12 pb-16 md:pb-24 max-w-[1600px] mx-auto">
         <div className="flex items-center justify-center py-24">
-          <div className="flex flex-col items-center gap-3">
+          <div role="alert" className="flex flex-col items-center gap-3">
             <div className="w-16 h-16 rounded-2xl bg-red-900/15 border border-red-800/20 flex items-center justify-center">
               <WarningCircle size={28} weight="duotone" className="text-red-400/60" />
             </div>
             <p className="text-sm text-red-400/80 font-medium">{t('common.error')}</p>
+            <button type="button" onClick={() => void refetch()} disabled={isFetching}
+              className="px-4 py-2 text-sm rounded-lg border border-brand-border text-brand-light hover:bg-brand-surface-hover disabled:opacity-40">
+              {isFetching ? t('common.loading') : t('common.retry')}
+            </button>
           </div>
         </div>
       </div>
@@ -181,7 +185,7 @@ export const DashboardPage = () => {
           <StatCard
             icon={<CurrencyDollar size={20} weight="duotone" />}
             label={t('dashboard.todaySalesUsd')}
-            value={`$${data.todaySalesUsd.toLocaleString()}`}
+            value={`$${data.todaySalesUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
             accent="gold"
           />
         </motion.div>
@@ -189,7 +193,7 @@ export const DashboardPage = () => {
           <StatCard
             icon={<ShoppingCart size={20} weight="duotone" />}
             label={t('dashboard.todaySalesSyp')}
-            value={`${data.todaySalesSyp.toLocaleString()} ل.س`}
+            value={`${data.todaySalesSyp.toLocaleString()} ${t('common.syp')}`}
             accent="green"
           />
         </motion.div>
@@ -253,7 +257,7 @@ export const DashboardPage = () => {
                   key={po.id}
                   icon={<Clock size={16} weight="duotone" />}
                   primary={po.id.slice(0, 8)}
-                  secondary={po.status}
+                  secondary={t(`purchases.status.${po.status}`, { defaultValue: po.status })}
                 />
               ))
             )}

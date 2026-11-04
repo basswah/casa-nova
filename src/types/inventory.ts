@@ -22,5 +22,10 @@ export interface Product {
   updated_at: string;
 }
 
+export interface ProductName {
+  id: string;
+  name: string;
+}
+
 export type NewProduct = Omit<Product, 'id' | 'created_at' | 'updated_at' | 'category'>;
 export type UpdateProduct = Partial<Omit<Product, 'id' | 'created_at' | 'updated_at' | 'category'>>;

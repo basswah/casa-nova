@@ -67,7 +67,7 @@ const fetchConsignmentSales = async (): Promise<ConsignmentSaleItem[]> => {
   const soIds = [...new Set(rawItems.map((i) => i.so_id))];
 
   const [{ data: products }, { data: orders }, { data: suppliers }] = await Promise.all([
-    supabase.from('products').select('id, name, sku, supplier_id, is_consignment, cost_usd, cost_syp').in('id', productIds),
+    supabase.rpc('manager_product_data', { p_product_ids: productIds }),
     supabase.from('sales_orders').select('id, order_date').in('id', soIds),
     supabase.from('suppliers').select('id, name'),
   ]);
@@ -157,7 +157,7 @@ export const useSettleAllForSupplier = () => {
   const qc = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ supplierId: _supplierId, itemIds }: { supplierId: string; itemIds: string[] }) => {
+    mutationFn: async ({ itemIds }: { supplierId: string; itemIds: string[] }) => {
       const { error } = await withTimeout(
         supabase
           .from('sales_order_items')

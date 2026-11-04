@@ -477,6 +477,10 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      manager_product_data: {
+        Args: { p_product_ids?: string[] | null };
+        Returns: Json[];
+      };
       complete_sale: {
         Args: {
           p_total_usd: number;

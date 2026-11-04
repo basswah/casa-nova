@@ -53,7 +53,7 @@ export const fetchProfitSummary = async (start: string, end: string): Promise<Pr
 
   const productIds = [...new Set(rawItems.map(i => i.product_id).filter(Boolean))] as string[];
   const { data: products } = await withTimeout(
-    supabase.from('products').select('id, cost_usd').in('id', productIds),
+    supabase.rpc('manager_product_data', { p_product_ids: productIds }),
     DEFAULT_TIMEOUT_MS,
     'Profit summary products',
   );
@@ -106,7 +106,7 @@ export const fetchTopProducts = async (start: string, end: string, limit = 10): 
 
   const productIds = [...new Set(rawItems.map(i => i.product_id).filter(Boolean))] as string[];
   const { data: products } = await withTimeout(
-    supabase.from('products').select('id, name, sku, cost_usd').in('id', productIds),
+    supabase.rpc('manager_product_data', { p_product_ids: productIds }),
     DEFAULT_TIMEOUT_MS,
     'Top products details',
   );

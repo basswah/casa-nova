@@ -33,3 +33,7 @@ blob-report/
 .env
 .env.*
 !.env.example
+
+# Supabase CLI project cache (may contain local connection metadata)
+supabase/.temp/
+.security/

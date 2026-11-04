@@ -1,0 +1,14 @@
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+
+const migrations = [
+  '202610180001_harden_create_return.sql',
+  '202610180002_role_based_access.sql',
+  '202611040001_security_hardening.sql',
+].map(name => readFileSync(`supabase/migrations/${name}`, 'utf8')).join('\n');
+const tests = readFileSync('supabase/tests/role_access.sql', 'utf8');
+const begin = "BEGIN;\nSET LOCAL lock_timeout = '5s';\nSET LOCAL statement_timeout = '45s';\n";
+mkdirSync('.security', { recursive: true });
+writeFileSync('.security/preview.sql', `${begin}${migrations}\n${tests}\nROLLBACK;\nSELECT 'Security preview passed; all changes rolled back' AS result;\n`);
+writeFileSync('.security/apply.sql', `${begin}${migrations}\nSAVEPOINT security_regression;\n${tests}\nROLLBACK TO SAVEPOINT security_regression;\nRELEASE SAVEPOINT security_regression;\nCOMMIT;\nSELECT 'Security migrations committed; test data rolled back' AS result;\n`);
+writeFileSync('.security/verify.sql', `${begin}${tests}\nROLLBACK;\nSELECT 'Security regression tests passed; all test data rolled back' AS result;\n`);
+console.log('Prepared transactional security preview, deployment, and verification SQL.');

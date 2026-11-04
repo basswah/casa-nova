@@ -1,10 +1,13 @@
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { LoginPage } from '../LoginPage';
 
 const mockSignIn = vi.fn().mockResolvedValue(undefined);
 const mockNavigate = vi.fn();
+vi.mock('@/features/admin/hooks/useUsers', () => ({
+  useProfile: () => ({ profile: null, loading: false, error: null, refresh: vi.fn() }),
+}));
 
 vi.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
@@ -24,6 +27,7 @@ vi.mock('@/store/rootStore', () => ({
 }));
 
 describe('LoginPage', () => {
+  beforeEach(() => { vi.clearAllMocks(); });
   it('renders login form', () => {
     render(<LoginPage />);
 
@@ -89,7 +93,7 @@ describe('LoginPage', () => {
     await user.click(screen.getByRole('button', { name: /login/i }));
 
     await waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith('/');
+      expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true });
     });
   });
 });

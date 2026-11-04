@@ -38,7 +38,7 @@ export const resolveProduct = async (item: InvoiceItem): Promise<string> => {
       is_consignment: false,
       supplier_id: null,
     })
-    .select()
+    .select('id')
     .single();
   if (error) throw new Error(error.message);
   return created.id;

@@ -18,7 +18,7 @@ function corsHeaders(req: Request): Record<string, string> {
   return {
     "Access-Control-Allow-Origin": allowOrigin,
     "Access-Control-Allow-Methods": "POST, GET, PATCH, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey, x-client-info",
     "Vary": "Origin",
   }
 }
@@ -92,14 +92,17 @@ serve(async (req) => {
     if (authError || !caller) throw new Error("Unauthorized")
 
     const profile = await getUserProfile(caller.id)
-    if (!profile || profile.role !== "admin") throw new Error("Forbidden: admin only")
+    if (!profile || !profile.is_active || profile.role !== "admin") {
+      throw new Error("Forbidden: active admin only")
+    }
 
     const url = new URL(req.url)
     const action = url.pathname.split("/").pop()
 
     if (req.method === "GET" && action === "users") {
-      const { data: users } = await supabase.auth.admin.listUsers()
-      const { data: profiles } = await supabase.from("profiles").select("*")
+      const { data: users, error: usersError } = await supabase.auth.admin.listUsers()
+      const { data: profiles, error: profilesError } = await supabase.from("profiles").select("*")
+      if (usersError || profilesError) throw new Error('Could not load users')
 
       const profileMap = new Map((profiles || []).map((p: { id: string }) => [p.id, p]))
 
@@ -130,10 +133,21 @@ serve(async (req) => {
         email,
         password,
         email_confirm: true,
-        user_metadata: { display_name: displayName, role },
+        user_metadata: { display_name: displayName },
       })
 
       if (createError) throw new Error(createError.message)
+
+      // Signup metadata is untrusted. Only this active-admin endpoint may
+      // activate the default disabled cashier profile and assign its role.
+      const { error: profileError } = await supabase.rpc('admin_update_profile', {
+        p_actor_id: caller.id, p_user_id: authData.user.id,
+        p_display_name: displayName, p_role: role, p_is_active: true,
+      })
+      if (profileError) {
+        await supabase.auth.admin.deleteUser(authData.user.id)
+        throw new Error('Could not provision store profile')
+      }
 
       return jsonResponse({ id: authData.user.id, email: authData.user.email }, 201, req)
     }
@@ -169,7 +183,6 @@ serve(async (req) => {
       }
 
       type AuthUpdate = { email?: string; password?: string }
-      type ProfileUpdate = { display_name?: string; role?: string; is_active?: boolean; updated_at: string }
 
       const authUpdates: AuthUpdate = {}
       if (email) authUpdates.email = email
@@ -179,13 +192,11 @@ serve(async (req) => {
         if (updateError) throw new Error(updateError.message)
       }
 
-      const profileUpdates: ProfileUpdate = { updated_at: new Date().toISOString() }
-      if (displayName) profileUpdates.display_name = displayName
-      if (role) profileUpdates.role = role
-      if (isActive !== undefined) profileUpdates.is_active = isActive
-
-      if (Object.keys(profileUpdates).length > 1) {
-        const { error: profileError } = await supabase.from("profiles").update(profileUpdates).eq("id", id)
+      if (displayName !== undefined || role !== undefined || isActive !== undefined) {
+        const { error: profileError } = await supabase.rpc('admin_update_profile', {
+          p_actor_id: caller.id, p_user_id: id, p_display_name: displayName ?? null,
+          p_role: role ?? null, p_is_active: isActive ?? null,
+        })
         if (profileError) throw new Error(profileError.message)
       }
 

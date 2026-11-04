@@ -1,8 +1,11 @@
 import { lazy, Suspense } from 'react';
-import { createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { RootLayout } from '@/layouts/RootLayout';
 import { SkeletonCard } from '@/features/shared/components/Skeleton';
 import { PageErrorBoundary } from '@/features/shared/components/ErrorBoundary';
+import { useProfile } from '@/features/admin/hooks/useUsers';
+import { getRoleHomePath } from '@/lib/permissions';
+import type { UserRole } from '@/types/user-management';
 
 const LoginPage = lazy(() => import('@/pages/auth/LoginPage').then(m => ({ default: m.LoginPage })));
 const DashboardPage = lazy(() => import('@/pages/dashboard/DashboardPage').then(m => ({ default: m.DashboardPage })));
@@ -25,9 +28,29 @@ const PageLoader = () => (
   </div>
 );
 
-const wrapPage = (name: string, Component: React.LazyExoticComponent<React.FC>) => (
+const RoleGate = ({ roles, children }: { roles: UserRole[]; children: React.ReactNode }) => {
+  const { profile, loading } = useProfile();
+  if (loading) return <PageLoader />;
+  if (!profile || !profile.is_active) return <Navigate to="/login" replace />;
+  if (!roles.includes(profile.role)) {
+    return <Navigate to={getRoleHomePath(profile.role)} replace />;
+  }
+  return children;
+};
+
+const wrapPage = (
+  name: string,
+  Component: React.LazyExoticComponent<React.FC>,
+  allowedRoles?: UserRole[],
+) => (
   <PageErrorBoundary pageName={name}>
-    <Suspense fallback={<PageLoader />}><Component /></Suspense>
+    <Suspense fallback={<PageLoader />}>
+      {allowedRoles ? (
+        <RoleGate roles={allowedRoles}>
+          <Component />
+        </RoleGate>
+      ) : <Component />}
+    </Suspense>
   </PageErrorBoundary>
 );
 
@@ -40,19 +63,19 @@ export const router = createBrowserRouter([
     path: '/',
     element: <RootLayout />,
     children: [
-      { index: true, element: wrapPage('dashboard', DashboardPage) },
-      { path: 'inventory', element: wrapPage('inventory', InventoryPage) },
-      { path: 'pos', element: wrapPage('pos', PosPage) },
-      { path: 'purchases/suppliers', element: wrapPage('suppliers', SuppliersPage) },
-      { path: 'purchases', element: wrapPage('purchases', PurchaseOrdersPage) },
-      { path: 'purchases/:id', element: wrapPage('purchase-detail', PurchaseOrdersPage) },
-      { path: 'settings', element: wrapPage('settings', SettingsPage) },
-      { path: 'reports', element: wrapPage('reports', ReportsPage) },
-      { path: 'sales', element: wrapPage('sales', SalesHistoryPage) },
-      { path: 'consignment', element: wrapPage('consignment', ConsignmentSalesPage) },
-      { path: 'returns', element: wrapPage('returns', ReturnsHistoryPage) },
-      { path: 'admin/users', element: wrapPage('users', UsersPage) },
-      { path: 'profile', element: wrapPage('profile', ProfilePage) },
+      { index: true, element: wrapPage('dashboard', DashboardPage, ['admin', 'manager']) },
+      { path: 'inventory', element: wrapPage('inventory', InventoryPage, ['admin', 'manager']) },
+      { path: 'pos', element: wrapPage('pos', PosPage, ['admin', 'manager', 'cashier']) },
+      { path: 'purchases/suppliers', element: wrapPage('suppliers', SuppliersPage, ['admin', 'manager']) },
+      { path: 'purchases', element: wrapPage('purchases', PurchaseOrdersPage, ['admin', 'manager']) },
+      { path: 'purchases/:id', element: wrapPage('purchase-detail', PurchaseOrdersPage, ['admin', 'manager']) },
+      { path: 'settings', element: wrapPage('settings', SettingsPage, ['admin']) },
+      { path: 'reports', element: wrapPage('reports', ReportsPage, ['admin', 'manager']) },
+      { path: 'sales', element: wrapPage('sales', SalesHistoryPage, ['admin', 'manager', 'cashier']) },
+      { path: 'consignment', element: wrapPage('consignment', ConsignmentSalesPage, ['admin', 'manager']) },
+      { path: 'returns', element: wrapPage('returns', ReturnsHistoryPage, ['admin', 'manager', 'cashier']) },
+      { path: 'admin/users', element: wrapPage('users', UsersPage, ['admin']) },
+      { path: 'profile', element: wrapPage('profile', ProfilePage, ['admin', 'manager', 'cashier']) },
     ],
   },
 ]);

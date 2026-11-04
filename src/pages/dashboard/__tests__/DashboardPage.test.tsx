@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
 import i18n from '@/i18n/i18n';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,6 +10,7 @@ import * as useDashboardModule from '@/features/dashboard/hooks/useDashboard';
 vi.mock('@/features/dashboard/hooks/useDashboard');
 
 const mockUseDashboard = vi.mocked(useDashboardModule.useDashboard);
+const refetch = vi.fn();
 
 const mockData = {
   todaySalesUsd: 1250.50,
@@ -55,7 +57,7 @@ describe('DashboardPage', () => {
 
   it('displays today sales in USD', () => {
     renderPage();
-    expect(screen.getByText('$1250.50')).toBeInTheDocument();
+    expect(screen.getByText('$1,250.50')).toBeInTheDocument();
   });
 
   it('displays today sales in SYP', () => {
@@ -63,9 +65,9 @@ describe('DashboardPage', () => {
     expect(screen.getByText('15,631,250 SYP')).toBeInTheDocument();
   });
 
-  it('displays total products count', () => {
+  it('displays today transaction count', () => {
     renderPage();
-    expect(screen.getByText('42')).toBeInTheDocument();
+    expect(screen.getByText('15')).toBeInTheDocument();
   });
 
   it('displays low stock items count', () => {
@@ -81,8 +83,8 @@ describe('DashboardPage', () => {
 
   it('displays recent purchase orders', () => {
     renderPage();
-    expect(screen.getByText('pending')).toBeInTheDocument();
-    expect(screen.getByText('received')).toBeInTheDocument();
+    expect(screen.getByText(i18n.t('purchases.status.pending'))).toBeInTheDocument();
+    expect(screen.getByText(i18n.t('purchases.status.received'))).toBeInTheDocument();
   });
 
   it('shows loading state', () => {
@@ -108,5 +110,15 @@ describe('DashboardPage', () => {
     renderPage();
 
     expect(screen.getByText(i18n.t('common.error'))).toBeInTheDocument();
+  });
+
+  it('allows retrying a failed dashboard request', async () => {
+    mockUseDashboard.mockReturnValue({
+      data: undefined, isLoading: false, error: new Error('offline'),
+      refetch, isFetching: false,
+    } as unknown as ReturnType<typeof useDashboardModule.useDashboard>);
+    renderPage();
+    await userEvent.setup().click(screen.getByRole('button', { name: i18n.t('common.retry') }));
+    expect(refetch).toHaveBeenCalledOnce();
   });
 });

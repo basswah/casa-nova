@@ -1,8 +1,10 @@
+export type UserRole = 'admin' | 'cashier' | 'manager';
+
 export interface Profile {
   id: string;
   email: string | null;
   display_name: string | null;
-  role: 'admin' | 'cashier' | 'manager';
+  role: UserRole;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -20,7 +22,7 @@ export interface CreateUserInput {
   email: string;
   password: string;
   displayName: string;
-  role: 'admin' | 'cashier' | 'manager';
+  role: UserRole;
 }
 
 export interface UpdateUserInput {
@@ -28,6 +30,6 @@ export interface UpdateUserInput {
   email?: string;
   password?: string;
   displayName?: string;
-  role?: 'admin' | 'cashier' | 'manager';
+  role?: UserRole;
   isActive?: boolean;
 }

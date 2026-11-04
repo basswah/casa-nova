@@ -14,7 +14,7 @@ import {
   Tag,
 } from '@phosphor-icons/react';
 import { useReturns } from '@/features/sales/hooks/useReturns';
-import { useProducts } from '@/features/inventory/hooks/useProducts';
+import { useProductNames } from '@/features/inventory/hooks/useProductNames';
 import { Skeleton } from '@/features/shared/components/Skeleton';
 import { EmptyState } from '@/features/shared/components/EmptyState';
 
@@ -32,7 +32,7 @@ const stagger = {
 export const ReturnsHistoryPage = () => {
   const { t } = useTranslation();
   const { data: returns = [], isLoading } = useReturns();
-  const { data: allProducts } = useProducts();
+  const { data: allProducts } = useProductNames();
   const [searchQuery, setSearchQuery] = useState('');
 
   const productNameMap = useMemo(() => {

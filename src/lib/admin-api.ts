@@ -10,25 +10,26 @@ async function callAdminApi<T>(action: string, options?: RequestInit): Promise<T
   if (!session) throw new Error('Not authenticated');
 
   const controller = new AbortController();
-  const res = await withTimeout(
-    fetch(`${functionUrl}/${action}`, {
-      ...options,
-      signal: controller.signal,
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${session.access_token}`,
-        ...options?.headers,
-      },
-    }),
-    ADMIN_API_TIMEOUT_MS,
-    `Admin API ${action}`,
-  );
-  // fetch resolved in time — ensure the controller is cleaned up.
-  controller.abort();
-
-  const json = await res.json();
-  if (!res.ok) throw new Error(json.error || 'Request failed');
-  return json;
+  try {
+    const res = await withTimeout(
+      fetch(`${functionUrl}/${action}`, {
+        ...options,
+        signal: controller.signal,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+          ...options?.headers,
+        },
+      }),
+      ADMIN_API_TIMEOUT_MS,
+      `Admin API ${action}`,
+    );
+    const json = await withTimeout(res.json(), ADMIN_API_TIMEOUT_MS, `Admin API ${action} response`);
+    if (!res.ok) throw new Error(json.error || 'Request failed');
+    return json;
+  } finally {
+    controller.abort();
+  }
 }
 
 export const adminApi = {

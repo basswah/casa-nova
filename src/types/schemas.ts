@@ -31,6 +31,11 @@ export const productSchema = z.object({
   updated_at: z.string().optional(),
 }).passthrough();
 
+export const productNameSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+}).passthrough();
+
 // ─── POS ────────────────────────────────────────────────────
 
 export const posProductSchema = z.object({

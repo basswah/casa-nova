@@ -163,6 +163,7 @@
     "filterCancelled": "Cancelled",
     "subtitle": "Manage supplier invoices and incoming stock",
     "status": {
+      "pending": "Pending",
       "received": "Received",
       "cancelled": "Cancelled"
     },
@@ -383,7 +384,10 @@
     "emailPlaceholder": "Enter your email",
     "passwordPlaceholder": "Enter your password",
     "loginError": "Login failed",
-    "hint": "Use your Supabase credentials",
+    "accountInactive": "Your account is disabled. Contact the store administrator.",
+    "profileMissing": "Your account has no store profile. Contact the store administrator.",
+    "profileError": "Unable to load your account permissions. Please try again.",
+    "hint": "Sign in with your store account",
     "redirecting": "Authenticating..."
   },
   "users": {

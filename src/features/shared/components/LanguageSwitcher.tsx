@@ -16,6 +16,7 @@ export const LanguageSwitcher = () => {
 
   return (
     <button
+      type="button"
       onClick={toggle}
       className="px-2.5 py-1.5 text-xs font-medium text-brand-muted hover:text-brand-light border border-brand-border rounded-lg transition-all duration-200"
       aria-label={isAr ? 'Switch to English' : 'التبديل إلى العربية'}

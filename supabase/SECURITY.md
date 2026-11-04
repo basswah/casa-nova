@@ -1,0 +1,63 @@
+# Account and data access
+
+The source of authority is the active row in `public.profiles`. User metadata
+and interface visibility do not grant database permissions.
+
+| Operation | Admin | Manager | Cashier |
+| --- | --- | --- | --- |
+| POS, store-wide sales history, customer returns | Yes | Yes | Yes |
+| Inventory, purchase costs, suppliers, purchasing | Yes | Yes | No |
+| Store settings changes | Yes | No | No |
+| Account administration and access audit | Yes | No | No |
+
+Disabled users and users without a profile cannot access business data. A user
+may still read their own profile so the login screen can explain the problem.
+All staff may read settings needed for checkout, such as the exchange rate.
+
+Product costs are protected with column privileges. Admin/manager screens obtain
+full product data through `manager_product_data`; cashier screens request only
+permitted columns. Never change a cashier query to `products.select('*')`.
+
+Sales and returns for cashiers use role-checked transactional RPCs. Checkout
+totals are calculated from the stored lines, including rounding. Repeated returns
+cannot exceed the original unreturned quantity. Custom prices and discounts
+remain supported.
+
+Public signup is disabled on the hosted project. The signup trigger also creates
+only an inactive cashier profile, regardless of submitted role metadata. Only an
+active admin calling `manage-users` can activate a profile or assign a role.
+`admin_update_profile` is executable only by the service role and records access
+changes in `account_access_audit`. Browser roles cannot edit profiles directly.
+
+## Deployment and verification
+
+The hosted `casa-nova-pos` project was hardened on 2026-11-04 using the two
+`20261018000*` migrations and `202611040001_security_hardening.sql` in one
+transaction. The project previously used manually applied SQL without a Supabase
+migration ledger; do not run a blind `db push` against it. Baseline its migration
+history before adopting that workflow.
+
+`node scripts/prepare-security-sql.mjs` builds ignored `.security/preview.sql`,
+`apply.sql`, and `verify.sql`. Preview and apply are for the initial upgrade, not
+reapplication. Use `verify.sql` to test an already hardened database.
+
+On Windows, with the existing Supabase CLI login, run:
+
+```powershell
+powershell -NoProfile -File scripts/security-db.ps1 -SqlFile .security/verify.sql
+```
+
+These SQL integration tests use temporary users and business rows in a
+transaction that is rolled back. Never remove the rollback wrapper.
+
+`node scripts/verify-live-access.mjs` additionally tests real HTTP endpoints and
+JWTs. It creates disposable accounts, a product, and a sale, sends no emails, and
+removes its own fixtures in `finally`. It requires server credentials from the
+ignored `.env`; never expose those keys through a `VITE_` variable.
+
+The account Edge Function accepts the configured production origin and local
+development origins from `ALLOWED_ORIGINS`. Add a new deployment origin explicitly
+before moving the application to another domain.
+
+Reference: [Supabase row security](https://supabase.com/docs/guides/database/postgres/row-level-security)
+and [function privileges](https://supabase.com/docs/guides/database/functions).
