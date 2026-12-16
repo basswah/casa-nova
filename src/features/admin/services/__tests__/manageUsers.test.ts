@@ -23,6 +23,7 @@ const setup = (role: string, active = true) => {
     [CALLER_ID,{id:CALLER_ID,role,is_active:active}],
     [TARGET_ID,{id:TARGET_ID,role:'cashier',is_active:true}],
   ]);
+  const auditInsert=vi.fn().mockResolvedValue({data:null,error:null});
   const client = {
     auth:{
       getUser:vi.fn().mockResolvedValue({data:{user:{id:CALLER_ID,
@@ -34,9 +35,11 @@ const setup = (role: string, active = true) => {
         deleteUser:vi.fn().mockResolvedValue({data:{},error:null}),
       },
     },
-    from:vi.fn(() => {
+    auditInsert,
+    from:vi.fn((table:string) => {
       let id = '';
       const query = {
+          insert:table==='admin_user_update_failures'?auditInsert:vi.fn(),
         select:()=>query,
         eq:(_column:string,value:string)=>{id=value;return query;},
         single:async()=>({data:profiles.get(id) ?? null,error:null}),
@@ -102,5 +105,25 @@ describe('account management is exclusive to an active General Manager',()=>{
     expect(client.rpc).toHaveBeenCalledWith('admin_update_profile',{
       p_actor_id:CALLER_ID,p_user_id:TARGET_ID,p_display_name:null,p_role:'manager',p_is_active:null,
     });
+  });
+
+  it('reports and audits when Auth updates but the profile RPC fails',async()=>{
+    const {client,request}=setup('admin');
+    client.rpc.mockResolvedValueOnce({data:null,error:{message:'database detail must not leak'}});
+    const response=await request({password:'New-test-password-123',role:'manager'});
+    const body=await response.json();
+    expect(response.status).toBe(409);
+    expect(body).toMatchObject({
+      error:'Authentication updated, but profile update failed. Refresh users before retrying.',
+      partial_update:{auth_updated:true,profile_updated:false,audit_recorded:true},
+    });
+    expect(JSON.stringify(body)).not.toContain('New-test-password-123');
+    expect(client.auth.admin.updateUserById).toHaveBeenCalledWith(TARGET_ID,{password:'New-test-password-123'});
+    expect(client.from).toHaveBeenCalledWith('admin_user_update_failures');
+    expect(client.auditInsert).toHaveBeenCalledWith(expect.objectContaining({
+      actor_id:CALLER_ID,target_id:TARGET_ID,auth_fields:['password'],profile_fields:['role'],
+      failed_stage:'profile_update',
+    }));
+    expect(JSON.stringify(client.auditInsert.mock.calls)).not.toContain('New-test-password-123');
   });
 });

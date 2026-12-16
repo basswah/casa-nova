@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
-import { PencilSimple, Trash, Tag, Cube } from '@phosphor-icons/react';
+import { PencilSimple, Trash, Tag, Cube, ArrowCounterClockwise } from '@phosphor-icons/react';
 import type { Product } from '@/types/inventory';
 
 const LOW_STOCK_THRESHOLD = 5;
@@ -9,6 +9,7 @@ interface ProductListProps {
   products: Product[];
   onEdit: (product: Product) => void;
   onDelete: (product: Product) => void;
+  onRestore?: (product: Product) => void;
 }
 
 const easeOutExpo: [number, number, number, number] = [0.16, 1, 0.3, 1];
@@ -22,7 +23,7 @@ const stagger = {
   animate: { transition: { staggerChildren: 0.06 } },
 };
 
-export const ProductList = ({ products, onEdit, onDelete }: ProductListProps) => {
+export const ProductList = ({ products, onEdit, onDelete, onRestore }: ProductListProps) => {
   const { t } = useTranslation();
 
   return (
@@ -35,6 +36,7 @@ export const ProductList = ({ products, onEdit, onDelete }: ProductListProps) =>
       {products.map((product) => {
         const isLowStock = product.quantity <= LOW_STOCK_THRESHOLD;
         const isVeryLowStock = product.quantity === 0;
+        const isArchived = Boolean(product.archived_at);
 
         return (
           <motion.div
@@ -99,6 +101,12 @@ export const ProductList = ({ products, onEdit, onDelete }: ProductListProps) =>
                 </span>
               </div>
 
+              {isArchived && (
+                <span className="inline-flex mb-3 rounded-md border border-slate-500/30 bg-slate-500/10 px-2 py-1 text-[10px] text-slate-300/70">
+                  {t('inventory.archived', 'Archived')}
+                </span>
+              )}
+
               {/* Category & Consignment Badge */}
               <div className="flex items-center gap-2 flex-wrap mb-4">
                 {product.category?.name && (
@@ -154,7 +162,7 @@ export const ProductList = ({ products, onEdit, onDelete }: ProductListProps) =>
 
               {/* Action Buttons */}
               <div className="flex gap-2">
-                <motion.button
+                {!isArchived && <motion.button
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   onClick={() => onEdit(product)}
@@ -162,17 +170,26 @@ export const ProductList = ({ products, onEdit, onDelete }: ProductListProps) =>
                 >
                   <PencilSimple size={14} weight="bold" />
                   {t('common.edit', 'Edit')}
-                </motion.button>
-                <motion.button
+                </motion.button>}
+                {isArchived ? <motion.button
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => onRestore?.(product)}
+                  aria-label={`${t('inventory.restoreProduct', 'Restore product')}: ${product.name}`}
+                  className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-emerald-300 bg-emerald-400/5 border border-emerald-800/30 rounded-xl hover:bg-emerald-400/10 transition-all duration-200 cursor-pointer"
+                >
+                  <ArrowCounterClockwise size={14} weight="bold" />
+                  {t('inventory.restore', 'Restore')}
+                </motion.button> : <motion.button
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   onClick={() => onDelete(product)}
-                  aria-label={`${t('inventory.deleteProduct', 'Delete Product')}: ${product.name}`}
-                  title={`${t('inventory.deleteProduct', 'Delete Product')}: ${product.name}`}
+                  aria-label={`${t('inventory.archiveProduct', 'Archive product')}: ${product.name}`}
+                  title={`${t('inventory.archiveProduct', 'Archive product')}: ${product.name}`}
                   className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-red-400/90 bg-red-400/5 border border-red-800/30 rounded-xl hover:bg-red-400/10 hover:border-red-700/40 transition-all duration-200 cursor-pointer"
                 >
                   <Trash size={14} weight="bold" />
-                </motion.button>
+                </motion.button>}
               </div>
             </div>
           </motion.div>

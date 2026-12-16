@@ -8,12 +8,10 @@ describe('dashboard data', () => {
   let sales: Array<Record<string, string | number>>;
   let products: Array<Record<string, string | number>>;
   let failedTable: string | undefined;
-  let midnight: Date;
 
   beforeEach(() => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date(2026, 10, 4, 22, 30));
-    midnight = new Date(2026, 10, 4);
+    vi.setSystemTime(new Date('2026-11-04T22:30:00.000Z'));
     failedTable = undefined;
     sales = [];
     products = [];
@@ -58,8 +56,8 @@ describe('dashboard data', () => {
 
   afterEach(() => { vi.useRealTimers(); });
 
-  const sale = (id: string, createdAt = new Date(midnight.getTime() + 60_000), status = 'completed') => ({
-    id, created_at: createdAt.toISOString(), order_date: '2026-11-03',
+  const sale = (id: string, businessDate = '2026-11-05', status = 'completed') => ({
+    id, created_at: `${businessDate}T12:00:00.000Z`, order_date: businessDate, business_date: businessDate,
     total_usd: 2, total_syp: 20_000, status, payment_method: 'cash',
   });
 
@@ -79,15 +77,13 @@ describe('dashboard data', () => {
     expect(result.totalProducts).toBe(1106);
   });
 
-  it('uses the local day boundaries and excludes cancelled sales', async () => {
-    const tomorrow = new Date(midnight);
-    tomorrow.setDate(tomorrow.getDate() + 1);
+  it('uses the Damascus store day across UTC midnight and excludes cancelled sales', async () => {
     sales = [
-      sale('midnight', midnight),
-      sale('last-millisecond', new Date(tomorrow.getTime() - 1)),
-      sale('yesterday', new Date(midnight.getTime() - 1)),
-      sale('tomorrow', tomorrow),
-      sale('cancelled', midnight, 'cancelled'),
+      sale('store-day-start'),
+      sale('store-day-later'),
+      sale('yesterday', '2026-11-04'),
+      sale('tomorrow', '2026-11-06'),
+      sale('cancelled', '2026-11-05', 'cancelled'),
     ];
     const result = await fetchDashboardData();
     expect(result.todaySalesCount).toBe(2);

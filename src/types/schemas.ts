@@ -54,6 +54,7 @@ export const posProductSchema = z.object({
 export const salesOrderSchema = z.object({
   id: z.string(),
   order_date: z.string(),
+  business_date: z.string(),
   total_usd: numeric,
   total_syp: numeric,
   payment_method: z.string(),

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { login } from './helpers/mockApp';
 import { mockBusiness, PRODUCT_ID } from './helpers/mockBusiness';
 import ar from '../src/i18n/locales/ar.json' with { type: 'json' };
@@ -43,7 +43,7 @@ for (const role of ['admin','manager','cashier'] as const) {
 test('cashier completes a discounted sale and the cart clears only on success', async ({ page }) => {
   const {tables,requests} = await mockBusiness(page,'cashier');
   let fail=true;
-  await page.route('**/rest/v1/rpc/complete_sale',route=>fail
+  await page.route('**/rest/v1/rpc/complete_sale_v2',route=>fail
     ? route.fulfill({contentType:'application/json',body:JSON.stringify({success:false,error:'Checkout denied'})})
     : route.fallback());
   await login(page);
@@ -59,10 +59,37 @@ test('cashier completes a discounted sale and the cart clears only on success', 
   await page.getByRole('button',{name:'Complete Sale',exact:true}).click();
   await expect(page.getByText('Sale completed successfully!',{exact:true})).toBeVisible();
   expect(tables.products.find(row=>row.id===PRODUCT_ID)?.quantity).toBe(2);
-  const checkout=requests.find(request=>request.table==='complete_sale');
-  expect(checkout?.body).toMatchObject({p_total_usd:22.5,p_total_syp:281250,
+  const checkout=requests.find(request=>request.table==='complete_sale_v2');
+  expect(checkout?.body).toMatchObject({p_payment_method:'cash',
     p_items:[{product_id:PRODUCT_ID,quantity:1,unit_price_usd:22.5,unit_price_syp:281250}]});
   await expect(page.getByRole('button',{name:'Complete Sale',exact:true})).toHaveCount(0);
+});
+
+test('offline checkout stays pending and retries the same operation after reconnecting', async ({ page }) => {
+  await mockBusiness(page,'cashier');
+  let attempts = 0;
+  const operationIds: string[] = [];
+  await page.route('**/rest/v1/rpc/complete_sale_v2',route=>{
+    attempts += 1;
+    operationIds.push(String((route.request().postDataJSON() as {p_operation_id:string}).p_operation_id));
+    return attempts === 1 ? route.abort('failed') : route.fulfill({
+      contentType:'application/json',body:JSON.stringify({success:true,order_id:'30000000-0000-4000-8000-000000000003'}),
+    });
+  });
+  await login(page);
+  await expect(page.getByRole('heading',{name:'Point of Sale',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:/Test lamp/}).click();
+  await page.getByRole('button',{name:'$25.00 1',exact:true}).click();
+  await page.context().setOffline(true);
+  await expect(page.getByRole('status')).toHaveText('Network unavailable — the sale cannot be confirmed now');
+  await page.getByRole('button',{name:'Complete Sale',exact:true}).click();
+  await expect(page.getByText('Sale result is not confirmed yet. Retry with the same operation.',{exact:true})).toBeVisible();
+  await page.context().setOffline(false);
+  await expect(page.getByRole('status')).toHaveText('Network available — the server must confirm the sale');
+  await page.getByRole('button',{name:'Check or retry sale',exact:true}).click();
+  await expect(page.getByText('Sale completed successfully!',{exact:true})).toBeVisible();
+  expect(operationIds).toHaveLength(2);
+  expect(operationIds[1]).toBe(operationIds[0]);
 });
 
 test('a failed product save preserves the entered values for retry', async ({ page }) => {
@@ -88,22 +115,22 @@ test('a failed product save preserves the entered values for retry', async ({ pa
   expect(tables.products.some(row=>row.name==='Unsaved product')).toBe(true);
 });
 
-test('a failed product deletion stays open and can be retried', async ({ page }) => {
+test('a failed product archive stays open and can be retried', async ({ page }) => {
   const {tables} = await mockBusiness(page);
   let fail=true;
-  await page.route('**/rest/v1/products?**',route=>fail && route.request().method()==='DELETE'
-    ? route.fulfill({status:403,contentType:'application/json',body:JSON.stringify({message:'Simulated delete failure'})})
+  await page.route('**/rest/v1/products?**',route=>fail && route.request().method()==='PATCH'
+    ? route.fulfill({status:403,contentType:'application/json',body:JSON.stringify({message:'Simulated archive failure'})})
     : route.fallback());
   await login(page);
   await page.goto('/inventory');
-  await page.getByRole('button',{name:'Delete Product: Test lamp',exact:true}).click();
-  await page.getByRole('button',{name:'Delete',exact:true}).click();
-  await expect(page.getByRole('alert')).toHaveText('Simulated delete failure');
-  await expect(page.getByRole('heading',{name:'Delete Product',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Archive product: Test lamp',exact:true}).click();
+  await page.getByRole('button',{name:'Archive product',exact:true}).click();
+  await expect(page.getByRole('alert')).toHaveText('Simulated archive failure');
+  await expect(page.getByRole('heading',{name:'Archive product',exact:true})).toBeVisible();
   expect(tables.products.some(row=>row.id===PRODUCT_ID)).toBe(true);
   fail=false;
-  await page.getByRole('button',{name:'Delete',exact:true}).click();
-  await expect(page.getByRole('heading',{name:'Delete Product',exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'Archive product',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Archive product',exact:true})).toHaveCount(0);
   await expect(page.getByText('Test lamp',{exact:true})).toHaveCount(0);
 });
 

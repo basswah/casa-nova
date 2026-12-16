@@ -19,6 +19,7 @@ export const usePosProducts = () => {
         supabase
           .from('products')
           .select('id, name, sku, image_url, price_usd, price_syp, quantity, is_consignment')
+          .is('archived_at', null)
           .gt('quantity', 0),
         DEFAULT_TIMEOUT_MS,
         'Fetch POS products',

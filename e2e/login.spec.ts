@@ -1,9 +1,10 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
+import { openEnglishLogin } from './fixtures';
 import { login, mockApp } from './helpers/mockApp';
 
 test.describe('Login Page', () => {
   test('shows login form when not authenticated', async ({ page }) => {
-    await page.goto('/login');
+    await openEnglishLogin(page);
     await expect(page.getByRole('heading', { name: /casa nova pos/i })).toBeVisible();
     await expect(page.getByLabel(/email/i)).toBeVisible();
     await expect(page.getByLabel(/password/i)).toBeVisible();
@@ -11,12 +12,12 @@ test.describe('Login Page', () => {
   });
 
   test('shows hint text', async ({ page }) => {
-    await page.goto('/login');
+    await openEnglishLogin(page);
     await expect(page.getByText(/store account/i)).toBeVisible();
   });
 
   test('requires email and password', async ({ page }) => {
-    await page.goto('/login');
+    await openEnglishLogin(page);
     await page.getByRole('button', { name: /login/i }).click();
     const emailInput = page.getByLabel(/email/i);
     await expect(emailInput).toHaveAttribute('required', '');
@@ -27,7 +28,7 @@ test.describe('Login Page', () => {
       status: 400, contentType: 'application/json',
       body: JSON.stringify({ code: 'invalid_credentials', message: 'Invalid login credentials' }),
     }));
-    await page.goto('/login');
+    await openEnglishLogin(page);
     const button = page.getByRole('button', { name: /^login$/i });
     await expect(button).toBeEnabled();
     await page.getByLabel(/email/i).fill('test@example.com');
@@ -39,7 +40,7 @@ test.describe('Login Page', () => {
   });
 
   test('switches the login form to Arabic without submitting it', async ({ page }) => {
-    await page.goto('/login');
+    await openEnglishLogin(page);
     await page.getByRole('button', { name: 'التبديل إلى العربية' }).click();
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     await expect(page.getByRole('button', { name: 'تسجيل الدخول', exact: true })).toBeEnabled();

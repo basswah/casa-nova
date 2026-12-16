@@ -101,7 +101,7 @@ describe('ProductList', () => {
       </I18nextProvider>
     );
 
-    await user.click(screen.getByRole('button', { name: /delete product: test product 1/i }));
+    await user.click(screen.getByRole('button', { name: /archive product: test product 1/i }));
 
     expect(onDelete).toHaveBeenCalledWith(mockProducts[0]);
   });

@@ -20,6 +20,7 @@ export interface Product {
   supplier_id: string | null;
   created_at: string;
   updated_at: string;
+  archived_at?: string | null;
 }
 
 export interface ProductName {
@@ -28,4 +29,4 @@ export interface ProductName {
 }
 
 export type NewProduct = Omit<Product, 'id' | 'created_at' | 'updated_at' | 'category'>;
-export type UpdateProduct = Partial<Omit<Product, 'id' | 'created_at' | 'updated_at' | 'category'>>;
+export type UpdateProduct = Partial<Omit<Product, 'id' | 'created_at' | 'updated_at' | 'category' | 'quantity'>>;

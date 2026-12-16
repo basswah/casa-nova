@@ -27,7 +27,7 @@ export const mockBusiness = async (page: Page, role: 'admin' | 'manager' | 'cash
     suppliers: [{ id: SUPPLIER_ID, name: 'Test supplier', contact_info: null, created_at: now }],
     settings: [['exchange_rate', '12500'], ['store_name', 'Test store'], ['store_address', 'Test address']]
       .map(([key,value]) => ({ id: crypto.randomUUID(), key, value, updated_at: now })),
-    sales_orders: [{ id: ORDER_ID, order_date: now.slice(0,10), total_usd: 90, total_syp: 1125000,
+    sales_orders: [{ id: ORDER_ID, order_date: now.slice(0,10), business_date: now.slice(0,10), total_usd: 90, total_syp: 1125000,
       payment_method: 'cash', status: 'completed', created_at: now }],
     sales_order_items: [
       { id: crypto.randomUUID(), so_id: ORDER_ID, product_id: PRODUCT_ID, quantity: 2,
@@ -40,6 +40,7 @@ export const mockBusiness = async (page: Page, role: 'admin' | 'manager' | 'cash
     purchase_orders: [], purchase_order_items: [], purchase_needs: [], purchase_returns: [], returns: [],
   };
   const requests: { table: string; method: string; body: unknown }[] = [];
+  const operationResults = new Map<string, { success: boolean; order_id: string }>();
   await page.route('**/functions/v1/manage-users/**', route => route.fulfill({
     contentType: 'application/json', body: JSON.stringify([{ id: 'test-admin', email: 'test@example.com',
       createdAt: now, lastSignIn: null, profile: { display_name: 'Test User', role, is_active: true } }]),
@@ -63,19 +64,52 @@ export const mockBusiness = async (page: Page, role: 'admin' | 'manager' | 'cash
         const ids = body.p_product_ids as string[] | null;
         return respond(tables.products.filter(row => !ids || ids.includes(String(row.id))));
       }
-      if (table === 'complete_sale') {
+      if (table === 'complete_sale_v2') {
+        const operationId = String(body.p_operation_id);
+        const existing = operationResults.get(operationId);
+        if (existing) return respond(existing);
         const id = crypto.randomUUID();
         const items = body.p_items as Record<string, unknown>[];
+        let totalUsd = 0;
+        let totalSyp = 0;
         for (const item of items) {
           const product = tables.products.find(row => row.id === item.product_id)!;
           product.quantity = Number(product.quantity) - Number(item.quantity);
+          totalUsd += Number(item.quantity) * Number(item.unit_price_usd);
+          totalSyp += Number(item.quantity) * Number(item.unit_price_syp);
           tables.sales_order_items.push({ ...item, id: crypto.randomUUID(), so_id: id, created_at: now,
             line_total_usd: Number(item.quantity) * Number(item.unit_price_usd),
             line_total_syp: Number(item.quantity) * Number(item.unit_price_syp) });
         }
-        tables.sales_orders.push({ id, total_usd: body.p_total_usd, total_syp: body.p_total_syp,
-          payment_method: 'cash', status: 'completed', order_date: now.slice(0,10), created_at: now });
-        return respond({ success: true, order_id: id });
+        tables.sales_orders.push({ id, total_usd: totalUsd, total_syp: totalSyp,
+          payment_method: body.p_payment_method ?? 'cash', status: 'completed', order_date: now.slice(0,10),
+          business_date: now.slice(0,10), created_at: now });
+        const result = { success: true, order_id: id };
+        operationResults.set(operationId, result);
+        return respond(result);
+      }
+      if (table === 'get_operation_status') {
+        const result = operationResults.get(String(body.p_operation_id));
+        return respond(result ? { found: true, result } : { found: false });
+      }
+      if (table === 'get_sales_report') {
+        return respond({ sales_summary: { total_sales_usd: 90, total_sales_syp: 1125000, transaction_count: 1 },
+          profit_summary: { profit_usd: 20, cost_coverage_ratio: 1 }, top_products: [] });
+      }
+      if (table === 'get_available_report_months') return respond([]);
+      if (table === 'get_sales_orders_page') {
+        const cursorDate = body.p_cursor_date as string | null;
+        const cursorId = body.p_cursor_id as string | null;
+        const pageSize = Number(body.p_page_size ?? 50);
+        const sorted = [...tables.sales_orders].sort((a,b) =>
+          String(b.business_date).localeCompare(String(a.business_date)) || String(b.id).localeCompare(String(a.id)));
+        const remaining = cursorDate && cursorId ? sorted.filter(row =>
+          String(row.business_date) < cursorDate || (String(row.business_date) === cursorDate && String(row.id) < cursorId)) : sorted;
+        const items = remaining.slice(0,pageSize);
+        const hasMore = remaining.length > pageSize;
+        const last = items.at(-1);
+        return respond({ items, has_more: hasMore,
+          next_cursor: hasMore && last ? { date: last.business_date, id: last.id } : null });
       }
       if (table === 'set_exchange_rate') {
         const rate=Number(body.p_rate);

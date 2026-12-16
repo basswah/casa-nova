@@ -4,6 +4,7 @@ import { ShoppingCart, Trash, Minus, Plus, X, Percent, Receipt, Tag, Package } f
 import { motion, AnimatePresence } from 'framer-motion';
 import type { Variants } from 'framer-motion';
 import type { CartItem } from '@/types/pos';
+import { priceDiscountedLines } from '@/lib/pricing';
 
 interface CartPanelProps {
   items: CartItem[];
@@ -14,6 +15,7 @@ interface CartPanelProps {
   onUpdateCustomPrice: (productId: string, field: 'usd' | 'syp', value: number, updateCurrency?: boolean) => void;
   onRemove: (productId: string) => void;
   onCheckout: () => void;
+  isOnline?: boolean;
   loading?: boolean;
   discount?: number;
   onDiscountChange?: (value: number) => void;
@@ -29,12 +31,12 @@ const itemVariant = {
 export const CartPanel = ({
   items,
   totalUsd,
-  totalSyp,
   exchangeRate,
   onUpdateQuantity,
   onUpdateCustomPrice,
   onRemove,
   onCheckout,
+  isOnline = true,
   loading,
   discount = 0,
   onDiscountChange,
@@ -48,11 +50,16 @@ export const CartPanel = ({
   const effectivePriceUsd = (item: CartItem) => item.customPriceUsd ?? item.product.price_usd;
   const effectivePriceSyp = (item: CartItem) => item.customPriceSyp ?? item.product.price_syp;
 
-  const discountFraction = discount / 100;
-  const discountUsd = totalUsd * discountFraction;
-  const discountSyp = totalSyp * discountFraction;
-  const grandTotalUsd = totalUsd - discountUsd;
-  const grandTotalSyp = totalSyp - discountSyp;
+  const pricing = priceDiscountedLines(items.map(item => ({
+    product_id: item.product.id,
+    quantity: item.quantity,
+    unit_price_usd: effectivePriceUsd(item),
+    unit_price_syp: effectivePriceSyp(item),
+  })), discount);
+  const discountUsd = totalUsd - pricing.totalUsd;
+  const grandTotalUsd = pricing.totalUsd;
+  const grandTotalSyp = pricing.totalSyp;
+  const discountedLines = new Map(pricing.items.map(item => [item.product_id, item]));
 
   return (
     <div className="h-full flex flex-col bg-brand-dark/95 backdrop-blur-2xl">
@@ -105,8 +112,9 @@ export const CartPanel = ({
           <AnimatePresence>
             {items.map((item) => {
               const hasCustomPrice = item.customPriceUsd !== undefined || item.customPriceSyp !== undefined;
-              const lineTotalUsd = effectivePriceUsd(item) * item.quantity;
-              const lineTotalSyp = effectivePriceSyp(item) * item.quantity;
+              const discountedLine = discountedLines.get(item.product.id);
+              const lineTotalUsd = discountedLine?.line_total_usd ?? 0;
+              const lineTotalSyp = discountedLine?.line_total_syp ?? 0;
 
               return (
                 <motion.div
@@ -350,6 +358,9 @@ export const CartPanel = ({
             )}
           </div>
         </motion.button>
+        <p role="status" className={`-mt-2 text-center text-[10px] ${isOnline ? 'text-emerald-400/65' : 'text-amber-300/80'}`}>
+          {isOnline ? t('pos.connectionOnline') : t('pos.connectionOffline')}
+        </p>
       </div>
     </div>
   );

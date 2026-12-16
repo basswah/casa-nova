@@ -14,11 +14,12 @@ import {
 } from '@phosphor-icons/react';
 import { useSalesOrders, useSalesOrdersItems } from '@/features/sales/hooks/useSalesOrders';
 import { useCreateReturn } from '@/features/sales/hooks/useCreateReturn';
+import { OperationUncertainError } from '@/features/sales/services/api';
 import { useProductNames } from '@/features/inventory/hooks/useProductNames';
 import { useToastStore } from '@/features/shared/store/toastSlice';
 import { EmptyState } from '@/features/shared/components/EmptyState';
 import { Skeleton } from '@/features/shared/components/Skeleton';
-import type { SalesOrder, SalesOrderItem } from '@/types/sales';
+import type { BatchReturnInput, SalesOrder, SalesOrderItem } from '@/types/sales';
 
 interface SelectedItem {
   itemId: string;
@@ -41,15 +42,16 @@ const stagger = {
 
 export const SalesHistoryPage = () => {
   const { t } = useTranslation();
-  const { data: orders = [], isLoading } = useSalesOrders();
+  const { data: orders = [], isLoading, error: ordersError } = useSalesOrders();
   // Bulk-fetch all order items in a single query (no N+1 per card).
-  const { data: itemsByOrder } = useSalesOrdersItems(orders.map((o) => o.id));
+  const { data: itemsByOrder, error: itemsError } = useSalesOrdersItems(orders.map((o) => o.id));
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [selectedItems, setSelectedItems] = useState<Record<string, SelectedItem[]>>({});
   const [batchTarget, setBatchTarget] = useState<{ soId: string } | null>(null);
   const [batchReason, setBatchReason] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [returnError, setReturnError] = useState<string | null>(null);
+  const [pendingReturn, setPendingReturn] = useState<BatchReturnInput | null>(null);
   const [showCancelled, setShowCancelled] = useState(false);
 
   const activeOrders = useMemo(
@@ -126,7 +128,8 @@ export const SalesHistoryPage = () => {
 
     setReturnError(null);
 
-    createReturn.mutate({
+    const request = pendingReturn ?? {
+      operation_id: crypto.randomUUID(),
       so_id: batchTarget.soId,
       reason: batchReason,
       items: items.map((s) => ({
@@ -136,12 +139,16 @@ export const SalesHistoryPage = () => {
         unit_price_usd: s.priceUsd,
         unit_price_syp: s.priceSyp,
       })),
-    }, {
+    };
+    setPendingReturn(request);
+    createReturn.mutate(request, {
       onSuccess: () => {
+        setPendingReturn(null);
         addToast(t('sales.returnSuccess', { defaultValue: 'Return completed successfully' }), 'success');
         onSuccess?.();
       },
       onError: (err) => {
+        if (!(err instanceof OperationUncertainError)) setPendingReturn(null);
         setReturnError(err instanceof Error ? err.message : t('common.error'));
       },
     });
@@ -157,6 +164,7 @@ export const SalesHistoryPage = () => {
   };
 
   const clearBatch = () => {
+    if (pendingReturn) return;
     setBatchTarget(null);
     setBatchReason('');
     setReturnError(null);
@@ -205,6 +213,11 @@ export const SalesHistoryPage = () => {
   return (
     <>
       <div className="max-w-5xl mx-auto space-y-6 md:space-y-8">
+        {(ordersError || itemsError) && (
+          <div role="alert" className="rounded-xl border border-red-500/30 bg-red-950/30 px-4 py-3 text-sm text-red-300">
+            {t('common.error')}: {(ordersError ?? itemsError)?.message}
+          </div>
+        )}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-xl md:text-2xl font-bold text-brand-light tracking-tight">

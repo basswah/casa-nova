@@ -1,18 +1,85 @@
 import { supabase } from '@/lib/supabase';
 import { toArray, toSingle, withTimeout, DEFAULT_TIMEOUT_MS, HEAVY_TIMEOUT_MS } from '@/lib/supabase-utils';
-import { salesOrderSchema } from '@/types/schemas';
+import { fetchAllKeysetPages, type KeysetCursor } from '@/lib/keyset-pagination';
+import { salesOrderItemSchema, salesOrderSchema } from '@/types/schemas';
 import type { UpdateSalesOrder } from '@/types/sales';
 import type { CheckoutPayload, RpcSaleResponse } from '@/types/pos';
 import type { Json } from '@/types/database';
+import type { BatchReturnInput } from '@/types/sales';
+import { z } from 'zod';
 
-export const fetchSalesOrders = async () => {
+const saleResponseSchema = z.object({
+  success: z.boolean(),
+  order_id: z.string().optional(),
+  error: z.string().optional(),
+});
+
+const operationStatusSchema = z.object({
+  found: z.boolean(),
+  result: z.unknown().optional(),
+});
+
+const parseSaleResponse = (value: unknown): RpcSaleResponse => {
+  const parsed = saleResponseSchema.safeParse(value);
+  if (!parsed.success) return { success: false, error: 'Invalid response from sale service' };
+  return parsed.data;
+};
+
+export class OperationUncertainError extends Error {
+  readonly uncertain = true;
+}
+
+export const getOperationStatus = async (operationId: string): Promise<{ found: boolean; result?: RpcSaleResponse }> => {
   const { data, error } = await withTimeout(
-    supabase.from('sales_orders').select('*').order('order_date', { ascending: false }),
+    supabase.rpc('get_operation_status', { p_operation_id: operationId }),
     DEFAULT_TIMEOUT_MS,
-    'Fetch sales orders',
+    'Check sale status',
   );
   if (error) throw new Error(error.message);
-  return toArray(data, salesOrderSchema);
+  const parsed = operationStatusSchema.safeParse(data);
+  if (!parsed.success) throw new Error('Invalid response from operation status service');
+  return {
+    found: parsed.data.found,
+    ...(parsed.data.result === undefined ? {} : { result: parseSaleResponse(parsed.data.result) }),
+  };
+};
+
+const getOperationStatusOrUnknown = (operationId: string) =>
+  getOperationStatus(operationId).catch((): { found: boolean; result?: RpcSaleResponse } => ({ found: false }));
+
+export const fetchSalesOrders = async () => {
+  return fetchAllKeysetPages(async (cursor: KeysetCursor | null, pageSize) => {
+    const { data, error } = await withTimeout(
+      supabase.rpc('get_sales_orders_page', {
+        p_cursor_date: cursor?.date ?? null,
+        p_cursor_id: cursor?.id ?? null,
+        p_page_size: pageSize,
+      }),
+      DEFAULT_TIMEOUT_MS,
+      'Fetch sales orders page',
+    );
+    if (error) throw new Error(error.message);
+    const parsedPage = z.object({ items: z.array(z.unknown()) }).parse(data);
+    return parsedPage.items.map(item => salesOrderSchema.parse(item));
+  }, order => order.business_date, 200);
+};
+
+export const fetchSalesOrderItems = async (orderIds: string[]) => {
+  if (!orderIds.length) return [];
+  const allItems: z.infer<typeof salesOrderItemSchema>[] = [];
+  for (let offset = 0; offset < orderIds.length; offset += 100) {
+    const chunk = orderIds.slice(offset, offset + 100);
+    const pageItems = await fetchAllKeysetPages<z.output<typeof salesOrderItemSchema>>(async (cursor, pageSize) => {
+      let query = supabase.from('sales_order_items').select('*').in('so_id', chunk)
+        .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(pageSize);
+      if (cursor) query = query.or(`created_at.lt.${cursor.date},and(created_at.eq.${cursor.date},id.lt.${cursor.id})`);
+      const { data, error } = await withTimeout(query, DEFAULT_TIMEOUT_MS, 'Fetch sales order item page');
+      if (error) throw new Error(error.message);
+      return toArray(data, salesOrderItemSchema).map(item => salesOrderItemSchema.parse(item));
+    }, item => item.created_at, 500);
+    allItems.push(...pageItems);
+  }
+  return allItems;
 };
 
 export const updateSalesOrder = async (id: string, payload: UpdateSalesOrder) => {
@@ -45,22 +112,76 @@ export const deleteSalesOrder = async (id: string): Promise<void> => {
  * order + items, deducts stock, and rolls the whole thing back on any failure.
  */
 export const completeSale = async (
-  totalUsd: number,
-  totalSyp: number,
+  operationId: string,
   items: CheckoutPayload['items'],
   paymentMethod: string = 'cash',
 ): Promise<RpcSaleResponse> => {
+  const saleItems: Json = items.map(item => ({
+    product_id: item.product_id,
+    quantity: item.quantity,
+    unit_price_usd: item.unit_price_usd,
+    unit_price_syp: item.unit_price_syp,
+  }));
+  try {
+    const { data, error } = await withTimeout(
+      supabase.rpc('complete_sale_v2', {
+        p_operation_id: operationId,
+        p_items: saleItems,
+        p_payment_method: paymentMethod,
+      }),
+      HEAVY_TIMEOUT_MS,
+      'Complete sale',
+    );
+
+    if (error) {
+      const status = await getOperationStatusOrUnknown(operationId);
+      if (status.found && status.result) return status.result;
+      return { success: false, uncertain: true, error: error.message };
+    }
+    const result = parseSaleResponse(data);
+    if (result.error === 'Invalid response from sale service') {
+      const status = await getOperationStatusOrUnknown(operationId);
+      if (status.found && status.result) return status.result;
+      return { success: false, uncertain: true, error: result.error };
+    }
+    return result;
+  } catch (error) {
+    const status = await getOperationStatusOrUnknown(operationId);
+    if (status.found && status.result) return status.result;
+    return { success: false, uncertain: true, error: error instanceof Error ? error.message : 'Sale result is not confirmed' };
+  }
+};
+
+export const createCustomerReturn = async (operationId: string, payload: Omit<BatchReturnInput, 'operation_id'>): Promise<RpcSaleResponse> => {
+  const items: Json = payload.items.map(item => ({
+    item_id: item.item_id,
+    product_id: item.product_id,
+    quantity: item.quantity,
+  }));
   const { data, error } = await withTimeout(
-    supabase.rpc('complete_sale', {
-      p_total_usd: totalUsd,
-      p_total_syp: totalSyp,
-      p_items: items as unknown as Json,
-      p_payment_method: paymentMethod,
+    supabase.rpc('create_return_v2', {
+      p_operation_id: operationId,
+      p_so_id: payload.so_id,
+      p_reason: payload.reason,
+      p_items: items,
     }),
     HEAVY_TIMEOUT_MS,
-    'Complete sale',
-  );
-
-  if (error) return { success: false, error: error.message };
-  return (data as unknown as RpcSaleResponse) ?? { success: false, error: 'Empty response' };
+    'Create customer return',
+  ).catch(async (err: unknown) => {
+    const status = await getOperationStatusOrUnknown(operationId);
+    if (status.found && status.result) return { data: status.result, error: null };
+    throw new OperationUncertainError(err instanceof Error ? err.message : 'Return result is not confirmed');
+  });
+  if (error) {
+    const status = await getOperationStatusOrUnknown(operationId);
+    if (status.found && status.result) return status.result;
+    throw new OperationUncertainError(error.message);
+  }
+  const result = parseSaleResponse(data);
+  if (!result.success && result.error === 'Invalid response from sale service') {
+    const status = await getOperationStatusOrUnknown(operationId);
+    if (status.found && status.result) return status.result;
+    throw new OperationUncertainError(result.error);
+  }
+  return result;
 };

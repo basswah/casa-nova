@@ -5,12 +5,10 @@ import { LOW_STOCK_THRESHOLD } from '@/lib/constants';
 import type { DashboardData } from '@/types/dashboard';
 import type { SalesOrder } from '@/types/sales';
 import type { PurchaseOrder } from '@/types/purchases';
+import { formatStoreDate } from '@/lib/store-day';
 
 const fetchTodayTotals = async () => {
-  const start = new Date();
-  start.setHours(0, 0, 0, 0);
-  const end = new Date(start);
-  end.setDate(end.getDate() + 1);
+  const storeDate = formatStoreDate();
   let offset = 0;
   let todaySalesUsd = 0;
   let todaySalesSyp = 0;
@@ -21,8 +19,7 @@ const fetchTodayTotals = async () => {
       supabase.from('sales_orders')
         .select('total_usd, total_syp', { count: 'exact' })
         .eq('status', 'completed')
-        .gte('created_at', start.toISOString())
-        .lt('created_at', end.toISOString())
+        .eq('business_date', storeDate)
         .order('id')
         .range(offset, offset + 499),
       DEFAULT_TIMEOUT_MS, 'Dashboard daily sales',

@@ -77,14 +77,33 @@ export const useDeleteProduct = () => {
   return useMutation({
     mutationFn: async (id: string) => {
       const { error } = await withTimeout(
-        supabase.from('products').delete().eq('id', id),
+        supabase.from('products').update({ archived_at: new Date().toISOString() }).eq('id', id),
         HEAVY_TIMEOUT_MS,
-        'Delete product',
+        'Archive product',
       );
       if (error) throw new Error(error.message);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['pos-products'] });
+    },
+  });
+};
+
+export const useRestoreProduct = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await withTimeout(
+        supabase.from('products').update({ archived_at: null }).eq('id', id),
+        HEAVY_TIMEOUT_MS,
+        'Restore product',
+      );
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['products'] });
+      queryClient.invalidateQueries({ queryKey: ['pos-products'] });
     },
   });
 };

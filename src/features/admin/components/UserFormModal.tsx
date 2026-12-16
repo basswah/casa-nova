@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { adminApi } from '@/lib/admin-api';
+import { adminApi, AdminApiError } from '@/lib/admin-api';
 import type { AdminUser } from '@/types/user-management';
 
 interface UserFormModalProps {
@@ -41,6 +41,7 @@ export const UserFormModal = ({ editUser, onClose, onSaved }: UserFormModalProps
       }
       onSaved();
     } catch (err) {
+      if (err instanceof AdminApiError && err.partialUpdate) setPassword('');
       setError(err instanceof Error ? err.message : t('common.error'));
     } finally {
       setSaving(false);

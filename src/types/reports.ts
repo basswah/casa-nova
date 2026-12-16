@@ -5,6 +5,7 @@ export interface SalesSummary {
 
 export interface ProfitSummary {
   profitUsd: number;
+  costCoverageRatio?: number;
 }
 
 export interface TopProduct {
@@ -15,6 +16,7 @@ export interface TopProduct {
   totalUsd: number;
   totalSyp: number;
   profitUsd: number;
+  profitCoverageRatio?: number;
 }
 
 export interface DateRange {

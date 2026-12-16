@@ -16,10 +16,20 @@ import { usePosCart } from '@/features/pos/hooks/usePosCart';
 import { ProductGrid } from '@/features/pos/components/ProductGrid';
 import { CartPanel } from '@/features/pos/components/CartPanel';
 import { completeSale } from '@/features/sales/services/api';
+import { salesQueryKeys } from '@/features/sales/hooks/useSalesOrders';
+import { reportQueryKeys } from '@/features/reports/hooks/useReports';
 import { useSettings } from '@/features/settings/hooks/useSettingsQuery';
 import { useToastStore } from '@/features/shared/store/toastSlice';
 import { Skeleton } from '@/features/shared/components/Skeleton';
 import type { CartItem } from '@/types/pos';
+import type { CheckoutPayload, RpcSaleResponse } from '@/types/pos';
+import { priceDiscountedLines } from '@/lib/pricing';
+import { useNetworkStatus } from '@/lib/use-network-status';
+
+interface PendingCheckout {
+  operationId: string;
+  items: CheckoutPayload['items'];
+}
 
 const easeOutExpo: Easing = [0.16, 1, 0.3, 1];
 
@@ -41,8 +51,10 @@ export const PosPage = () => {
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const [checkingOut, setCheckingOut] = useState(false);
+  const [pendingCheckout, setPendingCheckout] = useState<PendingCheckout | null>(null);
   const [discount, setDiscount] = useState(0);
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const isOnline = useNetworkStatus();
   const { data: products = [], isLoading, error } = usePosProducts();
   const queryClient = useQueryClient();
   const { data: settings } = useSettings();
@@ -62,42 +74,45 @@ export const PosPage = () => {
   }, [products, cart]);
 
   const handleCheckout = useCallback(async () => {
-    if (cart.items.length === 0) return;
+    if (cart.items.length === 0 && !pendingCheckout) return;
 
     setCheckingOut(true);
     try {
-      const effectivePriceUsd = (item: CartItem) => item.customPriceUsd ?? item.product.price_usd;
-      const effectivePriceSyp = (item: CartItem) => item.customPriceSyp ?? item.product.price_syp;
+      const request = pendingCheckout ?? (() => {
+        const effectivePriceUsd = (item: CartItem) => item.customPriceUsd ?? item.product.price_usd;
+        const effectivePriceSyp = (item: CartItem) => item.customPriceSyp ?? item.product.price_syp;
+        const pricing = priceDiscountedLines(cart.items.map(item => ({
+          product_id: item.product.id,
+          quantity: item.quantity,
+          unit_price_usd: effectivePriceUsd(item),
+          unit_price_syp: effectivePriceSyp(item),
+        })), discount);
+        return {
+          operationId: crypto.randomUUID(),
+          items: pricing.items.map(({ product_id, quantity, unit_price_usd, unit_price_syp }) => ({
+            product_id, quantity, unit_price_usd, unit_price_syp,
+          })),
+        };
+      })();
+      setPendingCheckout(request);
 
-      const factor = 1 - discount / 100;
-
-      const items = cart.items.map((item) => ({
-        product_id: item.product.id,
-        quantity: item.quantity,
-        unit_price_usd: effectivePriceUsd(item) * factor,
-        unit_price_syp: effectivePriceSyp(item) * factor,
-      }));
-
-      const discountedTotalUsd = cart.totalUsd * factor;
-      const discountedTotalSyp = cart.totalSyp * factor;
-
-      const result = await completeSale(discountedTotalUsd, discountedTotalSyp, items);
+      const result: RpcSaleResponse = await completeSale(request.operationId, request.items);
 
       if (!result.success) {
+        if (!result.uncertain) setPendingCheckout(null);
         throw new Error(result.error || t('common.error'));
       }
 
+      setPendingCheckout(null);
       cart.clearCart();
       setSearch('');
       setDiscount(0);
       setIsCartOpen(false);
       queryClient.invalidateQueries({ queryKey: ['pos-products'] });
       queryClient.invalidateQueries({ queryKey: ['products'] });
-      queryClient.invalidateQueries({ queryKey: ['sales-orders'] });
+      queryClient.invalidateQueries({ queryKey: salesQueryKeys.orders });
+      queryClient.invalidateQueries({ queryKey: reportQueryKeys.all });
       queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-      queryClient.invalidateQueries({
-        predicate: (q) => String(q.queryKey[0]).startsWith('report-'),
-      });
       queryClient.invalidateQueries({ queryKey: ['consignment-sales'] });
 
       addToast(t('pos.saleComplete'), 'success');
@@ -106,7 +121,7 @@ export const PosPage = () => {
     } finally {
       setCheckingOut(false);
     }
-  }, [cart, discount, addToast, queryClient, t]);
+  }, [cart, discount, addToast, queryClient, t, pendingCheckout]);
 
   const handleCloseCart = useCallback(() => setIsCartOpen(false), []);
 
@@ -378,7 +393,7 @@ export const PosPage = () => {
             >
               {/* Mobile drag handle */}
               <div className="sm:hidden w-10 h-1 rounded-full bg-brand-muted/15 mx-auto mt-3 shrink-0" />
-              <div className="flex-1 overflow-hidden">
+              <div className="relative flex-1 overflow-hidden">
                 <CartPanel
                   items={cart.items}
                   totalUsd={cart.totalUsd}
@@ -388,11 +403,24 @@ export const PosPage = () => {
                   onUpdateCustomPrice={cart.updateCustomPrice}
                   onRemove={cart.removeFromCart}
                   onCheckout={handleCheckout}
+                  isOnline={isOnline}
                   loading={checkingOut}
                   discount={discount}
                   onDiscountChange={setDiscount}
                   onClose={handleCloseCart}
                 />
+                {pendingCheckout && !checkingOut && (
+                  <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 bg-brand-dark/95 p-8 text-center">
+                    <p className="text-sm text-brand-light">{t('pos.salePending')}</p>
+                    <button
+                      type="button"
+                      onClick={handleCheckout}
+                      className="rounded-xl bg-brand-gold px-4 py-3 text-sm font-bold text-brand-black"
+                    >
+                      {t('pos.retrySale')}
+                    </button>
+                  </div>
+                )}
               </div>
             </motion.div>
           </motion.div>

@@ -4,8 +4,13 @@ const migrations = [
   '202610180001_harden_create_return.sql',
   '202610180002_role_based_access.sql',
   '202611040001_security_hardening.sql',
+  '202612150001_reporting_pagination.sql',
+  '202612150002_admin_partial_update_audit.sql',
 ].map(name => readFileSync(`supabase/migrations/${name}`, 'utf8')).join('\n');
-const tests = readFileSync('supabase/tests/role_access.sql', 'utf8');
+const tests = [
+  'supabase/tests/role_access.sql',
+  'supabase/tests/reporting.sql',
+].map(path => readFileSync(path, 'utf8')).join('\n');
 const begin = "BEGIN;\nSET LOCAL lock_timeout = '5s';\nSET LOCAL statement_timeout = '45s';\n";
 mkdirSync('.security', { recursive: true });
 writeFileSync('.security/preview.sql', `${begin}${migrations}\n${tests}\nROLLBACK;\nSELECT 'Security preview passed; all changes rolled back' AS result;\n`);

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { login } from './helpers/mockApp';
 import { mockBusiness, PRODUCT_ID } from './helpers/mockBusiness';
 

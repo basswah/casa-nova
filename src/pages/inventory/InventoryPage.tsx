@@ -12,7 +12,7 @@ import {
   TrendUp,
   Archive,
 } from '@phosphor-icons/react';
-import { useProducts, useCreateProduct, useUpdateProduct, useDeleteProduct } from '@/features/inventory/hooks/useProducts';
+import { useProducts, useCreateProduct, useUpdateProduct, useDeleteProduct, useRestoreProduct } from '@/features/inventory/hooks/useProducts';
 import { useCategories, useCreateCategory, useUpdateCategory, useDeleteCategory } from '@/features/inventory/hooks/useCategories';
 import { ProductList } from '@/features/inventory/components/ProductList';
 import { ProductForm } from '@/features/inventory/components/ProductForm';
@@ -21,6 +21,7 @@ import { DeleteConfirmDialog } from '@/features/shared/components/DeleteConfirmD
 import { Skeleton } from '@/features/shared/components/Skeleton';
 import { EmptyState } from '@/features/shared/components/EmptyState';
 import type { Product, NewProduct } from '@/types/inventory';
+import { useToastStore } from '@/features/shared/store/toastSlice';
 
 const easeOutExpo: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
@@ -110,6 +111,8 @@ export const InventoryPage = () => {
   const createProductMutation = useCreateProduct();
   const updateProductMutation = useUpdateProduct();
   const deleteProductMutation = useDeleteProduct();
+  const restoreProductMutation = useRestoreProduct();
+  const addToast = useToastStore((state) => state.addToast);
   const createCategoryMutation = useCreateCategory();
   const updateCategoryMutation = useUpdateCategory();
   const deleteCategoryMutation = useDeleteCategory();
@@ -121,20 +124,22 @@ export const InventoryPage = () => {
   const [search, setSearch] = useState('');
   const [consignmentFilter, setConsignmentFilter] = useState<'all' | 'consignment' | 'regular'>('all');
   const [isSearchFocused, setIsSearchFocused] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
 
   useEffect(() => { document.title = `${t('nav.title')} — ${t('inventory.title')}`; }, [t]);
 
+  const activeProducts = useMemo(() => products.filter((p) => !p.archived_at), [products]);
   const stats = useMemo(() => ({
-    totalProducts: products.length,
-    outOfStockCount: products.filter((p) => p.quantity === 0).length,
-    totalValueUsd: products.filter((p) => !p.is_consignment).reduce((sum, p) => sum + p.price_usd * p.quantity, 0),
-    categoryCount: new Set(products.filter((p) => p.category?.name).map((p) => p.category!.name)).size,
-    consignmentCount: products.filter((p) => p.is_consignment).length,
-    regularCount: products.filter((p) => !p.is_consignment).length,
-  }), [products]);
+    totalProducts: activeProducts.length,
+    outOfStockCount: activeProducts.filter((p) => p.quantity === 0).length,
+    totalValueUsd: activeProducts.filter((p) => !p.is_consignment).reduce((sum, p) => sum + p.price_usd * p.quantity, 0),
+    categoryCount: new Set(activeProducts.filter((p) => p.category?.name).map((p) => p.category!.name)).size,
+    consignmentCount: activeProducts.filter((p) => p.is_consignment).length,
+    regularCount: activeProducts.filter((p) => !p.is_consignment).length,
+  }), [activeProducts]);
 
   const filtered = useMemo(() => {
-    let result = products;
+    let result = products.filter((p) => showArchived ? Boolean(p.archived_at) : !p.archived_at);
 
     if (consignmentFilter === 'consignment') {
       result = result.filter((p) => p.is_consignment);
@@ -149,7 +154,7 @@ export const InventoryPage = () => {
       (p.sku && p.sku.toLowerCase().includes(q)) ||
       (p.category?.name && p.category.name.toLowerCase().includes(q))
     );
-  }, [products, search, consignmentFilter]);
+  }, [products, search, consignmentFilter, showArchived]);
 
   const handleAdd = useCallback(() => {
     setEditingProduct(null);
@@ -180,6 +185,15 @@ export const InventoryPage = () => {
       // Keep the confirmation open so the mutation error can be retried.
     }
   }, [deleteTarget, deleteProductMutation]);
+
+  const handleRestore = useCallback(async (product: Product) => {
+    try {
+      await restoreProductMutation.mutateAsync(product.id);
+      addToast(t('inventory.restoreSuccess', { defaultValue: 'Product restored' }), 'success');
+    } catch (err) {
+      addToast(err instanceof Error ? err.message : t('common.error'), 'error');
+    }
+  }, [restoreProductMutation, addToast, t]);
 
   return (
     <div className="min-h-[100dvh]">
@@ -214,6 +228,15 @@ export const InventoryPage = () => {
           </div>
 
           <div className="flex items-center gap-3">
+            <motion.button
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={() => setShowArchived((value) => !value)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 bg-brand-dark/80 border border-brand-border/40 text-brand-muted font-medium rounded-xl hover:text-brand-light transition-all text-sm"
+            >
+              <Archive size={16} weight="bold" />
+              {showArchived ? t('inventory.showActive') : t('inventory.showArchived')}
+            </motion.button>
             <motion.button
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
@@ -427,6 +450,7 @@ export const InventoryPage = () => {
             products={filtered}
             onEdit={handleEdit}
             onDelete={handleDeleteRequest}
+            onRestore={handleRestore}
           />
         </motion.div>
       )}
@@ -462,8 +486,9 @@ export const InventoryPage = () => {
       {/* Delete Confirmation */}
       <DeleteConfirmDialog
         open={!!deleteTarget}
-        title={t('inventory.deleteProduct')}
-        message={t('inventory.deleteConfirm', { name: deleteTarget?.name })}
+        title={t('inventory.archiveProduct')}
+        message={t('inventory.archiveConfirm', { name: deleteTarget?.name })}
+        confirmLabel={t('inventory.archiveProduct')}
         onConfirm={handleDeleteConfirm}
         onClose={() => setDeleteTarget(null)}
         loading={deleteProductMutation.isPending}

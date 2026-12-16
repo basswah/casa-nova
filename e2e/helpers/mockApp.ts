@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { openEnglishLogin } from '../fixtures';
 
 export const mockApp = async (
   page: Page,
@@ -48,7 +49,7 @@ export const mockApp = async (
 };
 
 export const login = async (page: Page) => {
-  await page.goto('/login');
+  await openEnglishLogin(page);
   await page.getByLabel(/email/i).fill('test@example.com');
   await page.getByLabel(/password/i).fill('password123');
   await page.getByRole('button', { name: /^login$/i }).click();

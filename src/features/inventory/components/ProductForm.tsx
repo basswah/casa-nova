@@ -99,8 +99,9 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
         imageUrl = await uploadProductImage(selectedFile);
       }
 
-      const payload = {
-        ...data,
+      const { quantity, ...catalogFields } = data;
+      const sharedFields = {
+        ...catalogFields,
         sku: isEdit ? product.sku : newSku,
         image_url: imageUrl,
         category_id: data.category_id || null,
@@ -109,6 +110,9 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
         cost_syp: computedCostSyp,
       };
 
+      const payload: NewProduct | UpdateProduct = isEdit
+        ? sharedFields
+        : { ...sharedFields, quantity };
       await onSubmit(payload);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Something went wrong';
@@ -330,6 +334,7 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
                       id="pf-qty"
                       type="number"
                       {...register('quantity', { valueAsNumber: true })}
+                      disabled={isEdit}
                       className="w-full px-4 py-3 bg-brand-black/50 border border-brand-border/50 rounded-xl text-sm text-brand-light font-mono focus:outline-none focus:ring-2 focus:ring-brand-gold/30 focus:border-brand-gold/50 transition-all duration-300"
                       placeholder="0"
                     />

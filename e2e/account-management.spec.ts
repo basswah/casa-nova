@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { login, mockApp } from './helpers/mockApp';
 import ar from '../src/i18n/locales/ar.json' with { type: 'json' };
 

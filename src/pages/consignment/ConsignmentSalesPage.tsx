@@ -105,8 +105,9 @@ export const ConsignmentSalesPage = () => {
     const settlement = settlements.find((s) => s.supplier_id === supplierId);
     if (!settlement) return;
 
-    const unsettledItems = settlement.items.filter((i) => !i.is_settled);
-    if (unsettledItems.length === 0) return;
+    const hasPending = settlement.items.some((i) => !i.is_settled);
+    if (!hasPending || supplierId === '__unverified__') return;
+    const unsettledItems = settlement.items.filter((i) => !i.is_settled && i.kind === 'sale');
 
     try {
       await settleAllMutation.mutateAsync({
@@ -291,7 +292,7 @@ export const ConsignmentSalesPage = () => {
         <div className="space-y-4">
           {filteredSettlements.map((settlement) => {
             const isExpanded = expandedSupplier === settlement.supplier_id;
-            const hasUnsettled = settlement.unsettled_cost_usd > 0;
+            const hasUnsettled = settlement.items.some((item) => !item.is_settled);
 
             return (
               <motion.div
@@ -386,8 +387,12 @@ export const ConsignmentSalesPage = () => {
                                     <Package size={14} weight="duotone" className="text-brand-muted/50" />
                                   </div>
                                   <div>
-                                    <p className="text-sm font-medium text-brand-light">{item.product_name}</p>
+                                    <p className="text-sm font-medium text-brand-light">
+                                      {item.kind === 'return_adjustment' && `${t('consignment.returnAdjustment', 'Return adjustment')}: `}
+                                      {item.product_name}
+                                    </p>
                                     <p className="text-[10px] text-brand-muted/40 font-mono">{item.product_sku ?? '—'}</p>
+                                    {item.legacy_cost && <p className="text-[10px] text-amber-300/70">{t('consignment.legacyCostReview', 'Legacy cost needs review')}</p>}
                                   </div>
                                 </div>
                               </td>
@@ -440,7 +445,7 @@ export const ConsignmentSalesPage = () => {
                             </span>
                           </div>
                         </div>
-                        {hasUnsettled && (
+                        {hasUnsettled && settlement.supplier_id !== '__unverified__' && (
                           <motion.button
                             whileHover={{ scale: 1.02 }}
                             whileTap={{ scale: 0.98 }}

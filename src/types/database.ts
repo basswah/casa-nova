@@ -40,6 +40,39 @@ export interface Database {
           },
         ];
       };
+      admin_user_update_failures: {
+        Row: {
+          id: string;
+          actor_id: string;
+          target_id: string;
+          auth_fields: string[];
+          profile_fields: string[];
+          failed_stage: string;
+          failure_code: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          actor_id: string;
+          target_id: string;
+          auth_fields: string[];
+          profile_fields: string[];
+          failed_stage: string;
+          failure_code: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          actor_id?: string;
+          target_id?: string;
+          auth_fields?: string[];
+          profile_fields?: string[];
+          failed_stage?: string;
+          failure_code?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       settings: {
         Row: {
           id: string;
@@ -95,6 +128,7 @@ export interface Database {
           supplier_id: string | null;
           created_at: string;
           updated_at: string;
+          archived_at: string | null;
         };
         Insert: {
           id?: string;
@@ -111,6 +145,7 @@ export interface Database {
           supplier_id?: string | null;
           created_at?: string;
           updated_at?: string;
+          archived_at?: string | null;
         };
         Update: {
           id?: string;
@@ -127,6 +162,7 @@ export interface Database {
           supplier_id?: string | null;
           created_at?: string;
           updated_at?: string;
+          archived_at?: string | null;
         };
         Relationships: [
           {
@@ -259,6 +295,7 @@ export interface Database {
         Row: {
           id: string;
           order_date: string;
+          business_date: string;
           total_usd: number;
           total_syp: number;
           payment_method: string;
@@ -269,6 +306,7 @@ export interface Database {
         Insert: {
           id?: string;
           order_date?: string;
+          business_date?: string;
           total_usd?: number;
           total_syp?: number;
           payment_method?: string;
@@ -279,6 +317,7 @@ export interface Database {
         Update: {
           id?: string;
           order_date?: string;
+          business_date?: string;
           total_usd?: number;
           total_syp?: number;
           payment_method?: string;
@@ -309,6 +348,14 @@ export interface Database {
           is_settled: boolean;
           settled_at: string | null;
           settled_by: string | null;
+          product_name_snapshot: string | null;
+          product_sku_snapshot: string | null;
+          unit_cost_usd_snapshot: number | null;
+          unit_cost_syp_snapshot: number | null;
+          supplier_id_snapshot: string | null;
+          supplier_name_snapshot: string | null;
+          is_consignment_snapshot: boolean | null;
+          snapshot_source: string;
         };
         Insert: {
           id?: string;
@@ -321,6 +368,14 @@ export interface Database {
           is_settled?: boolean;
           settled_at?: string | null;
           settled_by?: string | null;
+          product_name_snapshot?: string | null;
+          product_sku_snapshot?: string | null;
+          unit_cost_usd_snapshot?: number | null;
+          unit_cost_syp_snapshot?: number | null;
+          supplier_id_snapshot?: string | null;
+          supplier_name_snapshot?: string | null;
+          is_consignment_snapshot?: boolean | null;
+          snapshot_source?: string;
         };
         Update: {
           id?: string;
@@ -333,6 +388,14 @@ export interface Database {
           is_settled?: boolean;
           settled_at?: string | null;
           settled_by?: string | null;
+          product_name_snapshot?: string | null;
+          product_sku_snapshot?: string | null;
+          unit_cost_usd_snapshot?: number | null;
+          unit_cost_syp_snapshot?: number | null;
+          supplier_id_snapshot?: string | null;
+          supplier_name_snapshot?: string | null;
+          is_consignment_snapshot?: boolean | null;
+          snapshot_source?: string;
         };
         Relationships: [
           {
@@ -474,6 +537,51 @@ export interface Database {
           },
         ];
       };
+      business_operations: {
+        Row: {
+          operation_id: string;
+          operation_type: string;
+          actor_id: string;
+          payload: Json;
+          result: Json;
+          created_at: string;
+        };
+        Insert: {
+          operation_id: string;
+          operation_type: string;
+          actor_id: string;
+          payload: Json;
+          result: Json;
+          created_at?: string;
+        };
+        Update: {
+          operation_id?: string;
+          operation_type?: string;
+          actor_id?: string;
+          payload?: Json;
+          result?: Json;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      consignment_settlements: {
+        Row: { id: string; supplier_id: string | null; supplier_name_snapshot: string; total_cost_usd: number | null; total_cost_syp: number | null; status: string; has_legacy_cost: boolean; created_by: string | null; created_at: string };
+        Insert: { id?: string; supplier_id?: string | null; supplier_name_snapshot: string; total_cost_usd?: number | null; total_cost_syp?: number | null; status: string; has_legacy_cost?: boolean; created_by?: string | null; created_at?: string };
+        Update: { id?: string; supplier_id?: string | null; supplier_name_snapshot?: string; total_cost_usd?: number | null; total_cost_syp?: number | null; status?: string; has_legacy_cost?: boolean; created_by?: string | null; created_at?: string };
+        Relationships: [];
+      };
+      consignment_settlement_items: {
+        Row: { id: string; settlement_id: string; sales_order_item_id: string | null; product_name_snapshot: string; supplier_id_snapshot: string | null; quantity: number; unit_cost_usd_snapshot: number | null; unit_cost_syp_snapshot: number | null; line_total_usd: number | null; line_total_syp: number | null; source: string; created_at: string };
+        Insert: { id?: string; settlement_id: string; sales_order_item_id?: string | null; product_name_snapshot: string; supplier_id_snapshot?: string | null; quantity: number; unit_cost_usd_snapshot?: number | null; unit_cost_syp_snapshot?: number | null; line_total_usd?: number | null; line_total_syp?: number | null; source: string; created_at?: string };
+        Update: { id?: string; settlement_id?: string; sales_order_item_id?: string | null; product_name_snapshot?: string; supplier_id_snapshot?: string | null; quantity?: number; unit_cost_usd_snapshot?: number | null; unit_cost_syp_snapshot?: number | null; line_total_usd?: number | null; line_total_syp?: number | null; source?: string; created_at?: string };
+        Relationships: [];
+      };
+      consignment_settlement_adjustments: {
+        Row: { id: string; settlement_id: string | null; sales_order_item_id: string | null; return_id: string | null; supplier_id: string | null; supplier_name_snapshot: string | null; product_name_snapshot: string; quantity_delta: number; unit_cost_usd_snapshot: number | null; unit_cost_syp_snapshot: number | null; amount_usd: number | null; amount_syp: number | null; source: string; created_by: string | null; created_at: string };
+        Insert: { id?: string; settlement_id?: string | null; sales_order_item_id?: string | null; return_id?: string | null; supplier_id?: string | null; supplier_name_snapshot?: string | null; product_name_snapshot: string; quantity_delta: number; unit_cost_usd_snapshot?: number | null; unit_cost_syp_snapshot?: number | null; amount_usd?: number | null; amount_syp?: number | null; source: string; created_by?: string | null; created_at?: string };
+        Update: { id?: string; settlement_id?: string | null; sales_order_item_id?: string | null; return_id?: string | null; supplier_id?: string | null; supplier_name_snapshot?: string | null; product_name_snapshot?: string; quantity_delta?: number; unit_cost_usd_snapshot?: number | null; unit_cost_syp_snapshot?: number | null; amount_usd?: number | null; amount_syp?: number | null; source?: string; created_by?: string | null; created_at?: string };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -502,6 +610,34 @@ export interface Database {
         };
         Returns: Json;
       };
+      complete_sale_v2: {
+        Args: { p_operation_id: string; p_items: Json; p_payment_method: string };
+        Returns: Json;
+      };
+      create_return_v2: {
+        Args: { p_operation_id: string; p_so_id: string; p_reason: string; p_items: Json };
+        Returns: Json;
+      };
+      get_operation_status: {
+        Args: { p_operation_id: string };
+        Returns: Json;
+      };
+      create_consignment_settlement: {
+        Args: { p_operation_id: string; p_supplier_id: string; p_sales_item_ids: string[] };
+        Returns: Json;
+      };
+      get_sales_report: {
+        Args: { p_start_date: string; p_end_date: string; p_top_limit?: number };
+        Returns: Json;
+      };
+      get_sales_orders_page: {
+        Args: { p_cursor_date?: string | null; p_cursor_id?: string | null; p_page_size?: number };
+        Returns: Json;
+      };
+      get_available_report_months: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
       bulk_update_syp_prices: {
         Args: { p_rate: number };
         Returns: number;
@@ -517,6 +653,22 @@ export interface Database {
           p_unit_cost_usd: number;
           p_unit_cost_syp: number;
         };
+        Returns: Json;
+      };
+      create_purchase_invoice: {
+        Args: { p_order: Json; p_items: Json };
+        Returns: Json;
+      };
+      create_purchase_return: {
+        Args: { p_return: Json };
+        Returns: Json;
+      };
+      delete_purchase_return: {
+        Args: { p_return_id: string };
+        Returns: Json;
+      };
+      adjust_stock: {
+        Args: { p_product_id: string; p_delta: number; p_reason: string };
         Returns: Json;
       };
     };

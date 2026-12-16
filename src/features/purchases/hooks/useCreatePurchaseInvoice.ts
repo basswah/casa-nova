@@ -1,7 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/lib/supabase';
-import { withTimeout, HEAVY_TIMEOUT_MS } from '@/lib/supabase-utils';
-import { resolveProduct } from '../services/stock';
+import { receivePurchaseInvoice } from '../services/stock';
 
 interface InvoiceItem {
   product_id: string | null;
@@ -30,51 +28,11 @@ export const useCreatePurchaseInvoice = () => {
       items: InvoiceItem[];
       userId: string | null;
     }) => {
-      const { data: orderData, error: orderError } = await withTimeout(
-        supabase
-          .from('purchase_orders')
-          .insert({ ...order, status: 'received', created_by: userId })
-          .select()
-          .single(),
-        HEAVY_TIMEOUT_MS,
-        'Create purchase invoice',
-      );
-      if (orderError) throw new Error(orderError.message);
-
-      const resolvedItems = await Promise.all(
-        items.map(async (item) => ({ ...item, product_id: await resolveProduct(item) })),
-      );
-
-      const itemsWithPoId = resolvedItems.map((i) => ({
-        product_id: i.product_id,
-        quantity: i.quantity,
-        unit_price_usd: i.unit_price_usd,
-        unit_price_syp: i.unit_price_syp,
-        po_id: orderData.id,
-      }));
-
-      const { error: itemsError } = await withTimeout(
-        supabase.from('purchase_order_items').insert(itemsWithPoId),
-        HEAVY_TIMEOUT_MS,
-        'Insert purchase invoice items',
-      );
-      if (itemsError) throw new Error(itemsError.message);
-
-      for (const item of resolvedItems) {
-        const { error } = await withTimeout(
-          supabase.rpc('receive_stock', {
-            p_product_id: item.product_id,
-            p_quantity: item.quantity,
-            p_unit_cost_usd: item.unit_price_usd,
-            p_unit_cost_syp: item.unit_price_syp,
-          }),
-          HEAVY_TIMEOUT_MS,
-          'Receive stock for invoice',
-        );
-        if (error) throw new Error(error.message);
-      }
-
-      return orderData;
+      const orderId = await receivePurchaseInvoice({
+        order: { supplier_id: order.supplier_id, order_date: order.order_date, created_by: userId },
+        items,
+      });
+      return { ...order, id: orderId, status: 'received' };
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['purchase-orders'] });

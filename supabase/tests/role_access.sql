@@ -1,5 +1,4 @@
 -- Transactional integration tests. The runner always rolls these fixtures back.
-CREATE TEMP TABLE security_test_context(value text);
 CREATE FUNCTION pg_temp.assert_true(value boolean, message text) RETURNS void
 LANGUAGE plpgsql AS $$ BEGIN
   IF value IS DISTINCT FROM true THEN RAISE EXCEPTION 'Security test failed: %', message; END IF;
@@ -107,12 +106,105 @@ SELECT pg_temp.must_deny('INSERT INTO public.settings(key,value) VALUES(''__forb
 UPDATE public.settings SET value='bad' WHERE key='__security_test_'||current_setting('test.product');
 SELECT pg_temp.assert_true((SELECT value='before' FROM public.settings WHERE key='__security_test_'||current_setting('test.product')),'manager settings update rejected');
 SELECT pg_temp.assert_true((SELECT count(*)=1 FROM public.suppliers WHERE id=current_setting('test.supplier')::uuid),'manager supplier read allowed');
+SELECT set_config('test.purchase_failure',public.create_purchase_invoice(
+  jsonb_build_object('supplier_id',current_setting('test.supplier'),'order_date',CURRENT_DATE,'created_by',current_setting('test.manager')),
+  jsonb_build_array(
+    jsonb_build_object('product_id',current_setting('test.product'),'product_name','Security test','quantity',2,'unit_price_usd',5,'unit_price_syp',500),
+    jsonb_build_object('product_id',current_setting('test.product'),'product_name','Security test','quantity',0,'unit_price_usd',5,'unit_price_syp',500)
+  ))::text,true);
+SELECT pg_temp.assert_true(NOT (current_setting('test.purchase_failure')::jsonb->>'success')::boolean,'invalid later invoice line is rejected');
+SELECT pg_temp.assert_true((SELECT quantity=101 FROM public.products WHERE id=current_setting('test.product')::uuid),'failed invoice rolls back earlier stock receipts');
+SELECT pg_temp.assert_true((SELECT count(*)=0 FROM public.purchase_orders WHERE created_by=current_setting('test.manager')::uuid),'failed invoice rolls back order header');
+SELECT pg_temp.assert_true((SELECT count(*)=0 FROM public.purchase_order_items i JOIN public.purchase_orders o ON o.id=i.po_id WHERE o.created_by=current_setting('test.manager')::uuid),'failed invoice rolls back invoice lines');
+SELECT set_config('test.purchase_success',public.create_purchase_invoice(
+  jsonb_build_object('supplier_id',current_setting('test.supplier'),'order_date',CURRENT_DATE,'created_by',current_setting('test.manager')),
+  jsonb_build_array(jsonb_build_object('product_id',current_setting('test.product'),'product_name','Security test','quantity',2,'unit_price_usd',5,'unit_price_syp',500)))::text,true);
+SELECT pg_temp.assert_true((current_setting('test.purchase_success')::jsonb->>'success')::boolean,'purchase invoice succeeds');
+SELECT pg_temp.assert_true((SELECT quantity=103 FROM public.products WHERE id=current_setting('test.product')::uuid),'purchase invoice receives stock');
+SELECT set_config('test.purchase_return',public.create_purchase_return(jsonb_build_object(
+  'product_id',current_setting('test.product'),'po_id',(current_setting('test.purchase_success')::jsonb->>'order_id'),
+  'quantity',1,'unit_price_usd',5,'unit_price_syp',500,'reason','test'))::text,true);
+SELECT pg_temp.assert_true((current_setting('test.purchase_return')::jsonb->>'success')::boolean,'purchase return succeeds');
+SELECT pg_temp.assert_true((SELECT quantity=102 FROM public.products WHERE id=current_setting('test.product')::uuid),'purchase return deducts stock');
+SELECT pg_temp.assert_true((public.delete_purchase_return((current_setting('test.purchase_return')::jsonb->'purchase_return'->>'id')::uuid)->>'success')::boolean,'purchase return deletion succeeds');
+SELECT pg_temp.assert_true((SELECT quantity=103 FROM public.products WHERE id=current_setting('test.product')::uuid),'deleting purchase return restores stock');
+SELECT set_config('test.expected_sale_cost',(
+  SELECT x->>'cost_usd' FROM public.manager_product_data(ARRAY[current_setting('test.product')::uuid]) x),true);
+SELECT set_config('test.sale_operation',gen_random_uuid()::text,true);
+SELECT set_config('test.sale_v2_result',public.complete_sale_v2(
+  current_setting('test.sale_operation')::uuid,
+  jsonb_build_array(jsonb_build_object('product_id',current_setting('test.product'),'quantity',1,'unit_price_usd',10,'unit_price_syp',100000)),
+  'cash')::text,true);
+SELECT pg_temp.assert_true((current_setting('test.sale_v2_result')::jsonb->>'success')::boolean,'idempotent sale succeeds');
+SELECT pg_temp.assert_true((public.complete_sale_v2(
+  current_setting('test.sale_operation')::uuid,
+  jsonb_build_array(jsonb_build_object('product_id',current_setting('test.product'),'quantity',1,'unit_price_usd',10,'unit_price_syp',100000)),
+  'cash')->>'order_id')=current_setting('test.sale_v2_result')::jsonb->>'order_id','same sale operation returns same order');
+SELECT pg_temp.assert_true((SELECT quantity=102 FROM public.products WHERE id=current_setting('test.product')::uuid),'sale retry deducts stock once');
+SELECT pg_temp.assert_true((SELECT product_name_snapshot='Security test'
+  AND unit_cost_usd_snapshot=current_setting('test.expected_sale_cost')::numeric
+  AND snapshot_source='sale_transaction' FROM public.sales_order_items
+  WHERE so_id=(current_setting('test.sale_v2_result')::jsonb->>'order_id')::uuid),'sale line captures immutable name and cost');
+UPDATE public.products SET name='Renamed after sale',cost_usd=99 WHERE id=current_setting('test.product')::uuid;
+SELECT pg_temp.assert_true((SELECT product_name_snapshot='Security test'
+  AND unit_cost_usd_snapshot=current_setting('test.expected_sale_cost')::numeric
+  FROM public.sales_order_items WHERE so_id=(current_setting('test.sale_v2_result')::jsonb->>'order_id')::uuid),'catalog changes do not rewrite sale snapshot');
+UPDATE public.products SET name='Security test',cost_usd=4 WHERE id=current_setting('test.product')::uuid;
+SELECT pg_temp.assert_true(NOT (public.complete_sale_v2(
+  current_setting('test.sale_operation')::uuid,
+  jsonb_build_array(jsonb_build_object('product_id',current_setting('test.product'),'quantity',2,'unit_price_usd',10,'unit_price_syp',100000)),
+  'cash')->>'success')::boolean,'sale operation ID rejects a different payload');
+SELECT set_config('test.return_operation',gen_random_uuid()::text,true);
+SELECT set_config('test.return_v2_items',jsonb_build_array((SELECT jsonb_build_object(
+  'item_id',id,'product_id',product_id,'quantity',1) FROM public.sales_order_items
+  WHERE so_id=(current_setting('test.sale_v2_result')::jsonb->>'order_id')::uuid))::text,true);
+SELECT pg_temp.assert_true((public.create_return_v2(current_setting('test.return_operation')::uuid,
+  (current_setting('test.sale_v2_result')::jsonb->>'order_id')::uuid,'test',current_setting('test.return_v2_items')::jsonb)->>'success')::boolean,'idempotent customer return succeeds');
+SELECT pg_temp.assert_true((public.create_return_v2(current_setting('test.return_operation')::uuid,
+  (current_setting('test.sale_v2_result')::jsonb->>'order_id')::uuid,'test',current_setting('test.return_v2_items')::jsonb)->>'success')::boolean,'same return operation returns prior success');
+SELECT pg_temp.assert_true((SELECT quantity=103 FROM public.products WHERE id=current_setting('test.product')::uuid),'customer return retry restores stock once');
+SELECT pg_temp.assert_true((public.get_operation_status(current_setting('test.sale_operation')::uuid)->>'found')::boolean,'operation status is available to its actor');
+UPDATE public.products SET archived_at=now() WHERE id=current_setting('test.product')::uuid;
+SELECT pg_temp.assert_true(NOT (public.complete_sale_v2(gen_random_uuid(),jsonb_build_array(
+  jsonb_build_object('product_id',current_setting('test.product'),'quantity',1,'unit_price_usd',10,'unit_price_syp',100000)),
+  'cash')->>'success')::boolean,'archived product cannot be sold');
+UPDATE public.products SET archived_at=NULL WHERE id=current_setting('test.product')::uuid;
+
+SELECT set_config('test.consignment_product',gen_random_uuid()::text,true);
+INSERT INTO public.products(id,name,price_usd,price_syp,cost_usd,cost_syp,quantity,is_consignment,supplier_id)
+VALUES(current_setting('test.consignment_product')::uuid,'Consignment snapshot test',10,1000,7,700,2,true,current_setting('test.supplier')::uuid);
+SELECT set_config('test.consignment_sale_operation',gen_random_uuid()::text,true);
+SELECT set_config('test.consignment_sale',public.complete_sale_v2(current_setting('test.consignment_sale_operation')::uuid,
+  jsonb_build_array(jsonb_build_object('product_id',current_setting('test.consignment_product'),'quantity',1,'unit_price_usd',10,'unit_price_syp',1000)),
+  'cash')::text,true);
+SELECT pg_temp.assert_true((current_setting('test.consignment_sale')::jsonb->>'success')::boolean,'consignment sale captures');
+SELECT set_config('test.consignment_line',(
+  SELECT id::text FROM public.sales_order_items WHERE so_id=(current_setting('test.consignment_sale')::jsonb->>'order_id')::uuid),true);
+SELECT set_config('test.settlement_operation',gen_random_uuid()::text,true);
+SELECT set_config('test.first_settlement',public.create_consignment_settlement(
+  current_setting('test.settlement_operation')::uuid,current_setting('test.supplier')::uuid,
+  ARRAY[current_setting('test.consignment_line')::uuid])::text,true);
+SELECT pg_temp.assert_true((current_setting('test.first_settlement')::jsonb->>'success')::boolean,'consignment settlement succeeds');
+SELECT pg_temp.assert_true((SELECT is_settled FROM public.sales_order_items WHERE id=current_setting('test.consignment_line')::uuid),'settlement marks the sale line');
+SELECT set_config('test.consignment_return_operation',gen_random_uuid()::text,true);
+SELECT pg_temp.assert_true((public.create_return_v2(current_setting('test.consignment_return_operation')::uuid,
+  (current_setting('test.consignment_sale')::jsonb->>'order_id')::uuid,'returned after settlement',
+  jsonb_build_array(jsonb_build_object('item_id',current_setting('test.consignment_line'),
+    'product_id',current_setting('test.consignment_product'),'quantity',1)))->>'success')::boolean,'consignment return after settlement succeeds');
+SELECT pg_temp.assert_true((SELECT amount_usd=-7 AND settlement_id IS NULL
+  FROM public.consignment_settlement_adjustments WHERE return_id=(SELECT id FROM public.returns
+    WHERE so_id=(current_setting('test.consignment_sale')::jsonb->>'order_id')::uuid)),'settled return records a pending supplier credit');
+SELECT set_config('test.adjustment_settlement_operation',gen_random_uuid()::text,true);
+SELECT set_config('test.adjustment_settlement',public.create_consignment_settlement(
+  current_setting('test.adjustment_settlement_operation')::uuid,current_setting('test.supplier')::uuid,ARRAY[]::uuid[])::text,true);
+SELECT pg_temp.assert_true((current_setting('test.adjustment_settlement')::jsonb->>'success')::boolean,'pending supplier credit can be settled in next cycle');
+SELECT pg_temp.assert_true((current_setting('test.adjustment_settlement')::jsonb->>'total_cost_usd')::numeric=-7,'next settlement carries the return credit');
 RESET ROLE;
 
 SELECT pg_temp.login(current_setting('test.disabled'),'authenticated');
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.assert_true(NOT public.has_app_role(ARRAY['admin','manager','cashier']),'disabled role rejected');
-SELECT pg_temp.assert_true((SELECT count(*)=0 FROM public.products),'disabled catalog blocked');
+SELECT pg_temp.assert_true((SELECT count(id)=0 FROM public.products),'disabled catalog blocked');
 SELECT pg_temp.assert_true((SELECT count(*)=0 FROM public.sales_orders),'disabled history blocked');
 SELECT pg_temp.assert_true((SELECT count(*)=0 FROM public.settings),'disabled settings blocked');
 SELECT pg_temp.assert_true(NOT (public.complete_sale(10,100000,jsonb_build_array(jsonb_build_object(
@@ -122,7 +214,7 @@ RESET ROLE;
 
 SELECT pg_temp.login(gen_random_uuid()::text,'authenticated');
 SET LOCAL ROLE authenticated;
-SELECT pg_temp.assert_true((SELECT count(*)=0 FROM public.products),'missing profile catalog blocked');
+SELECT pg_temp.assert_true((SELECT count(id)=0 FROM public.products),'missing profile catalog blocked');
 SELECT pg_temp.assert_true((SELECT count(*)=0 FROM public.sales_orders),'missing profile history blocked');
 RESET ROLE;
 

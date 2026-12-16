@@ -1,8 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
-import { toArray, toSingle, withTimeout, DEFAULT_TIMEOUT_MS, HEAVY_TIMEOUT_MS } from '@/lib/supabase-utils';
+import { toArray, toSingle, withTimeout, DEFAULT_TIMEOUT_MS } from '@/lib/supabase-utils';
 import { purchaseReturnSchema } from '@/types/schemas';
-import { deductStockForReturn, restoreStockForReturn } from '../services/stock';
+import { createPurchaseReturn, deletePurchaseReturn } from '../services/stock';
 import type { NewPurchaseReturn, PurchaseReturn } from '@/types/purchases';
 
 export const usePurchaseReturns = () => {
@@ -31,17 +31,7 @@ export const useCreatePurchaseReturn = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (payload: NewPurchaseReturn) => {
-      const { data, error } = await withTimeout(
-        supabase.from('purchase_returns').insert(payload).select().single(),
-        HEAVY_TIMEOUT_MS,
-        'Create purchase return',
-      );
-      if (error) throw new Error(error.message);
-
-      if (payload.product_id) {
-        await deductStockForReturn(payload.product_id, payload.quantity);
-      }
-
+      const data = await createPurchaseReturn(payload);
       return toSingle(data, purchaseReturnSchema);
     },
     onSuccess: () => {
@@ -56,16 +46,7 @@ export const useDeletePurchaseReturn = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (ret: PurchaseReturn) => {
-      const { error } = await withTimeout(
-        supabase.from('purchase_returns').delete().eq('id', ret.id),
-        HEAVY_TIMEOUT_MS,
-        'Delete purchase return',
-      );
-      if (error) throw new Error(error.message);
-
-      if (ret.product_id) {
-        await restoreStockForReturn(ret.product_id, ret.quantity);
-      }
+      await deletePurchaseReturn(ret.id);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['purchase-returns'] });

@@ -4,35 +4,34 @@ import { motion, AnimatePresence, type Variants } from 'framer-motion';
 import { CalendarDots, CaretDown, ArrowRight, X, Check } from '@phosphor-icons/react';
 import { useAvailableMonths } from '@/features/reports/hooks/useReports';
 import type { DateRange } from '@/types/reports';
+import { addCalendarDays, formatStoreDate } from '@/lib/store-day';
 
 interface DatePresetsProps {
   value: DateRange;
   onChange: (range: DateRange) => void;
 }
 
-const today = () => new Date().toISOString().split('T')[0];
+const today = () => formatStoreDate();
 
 const thisWeek = () => {
-  const now = new Date();
-  const start = new Date(now);
-  start.setDate(now.getDate() - now.getDay());
-  return { start: start.toISOString().split('T')[0], end: today() };
+  const end = today();
+  const day = new Date(`${end}T12:00:00.000Z`).getUTCDay();
+  return { start: addCalendarDays(end, -day), end };
 };
 
 const thisMonth = () => {
-  const now = new Date();
-  const start = new Date(now.getFullYear(), now.getMonth(), 1);
-  return { start: start.toISOString().split('T')[0], end: today() };
+  const end = today();
+  return { start: `${end.slice(0, 7)}-01`, end };
 };
 
-const fullYear = (y = new Date().getFullYear()) => {
+const fullYear = (y = Number(today().slice(0, 4))) => {
   return { start: `${y}-01-01`, end: `${y}-12-31` };
 };
 
 const monthRange = (y: number, m: number) => {
-  const start = new Date(y, m, 1);
-  const end = new Date(y, m + 1, 0);
-  return { start: start.toISOString().split('T')[0], end: end.toISOString().split('T')[0] };
+  const start = `${y}-${String(m + 1).padStart(2, '0')}-01`;
+  const endDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return { start, end: `${y}-${String(m + 1).padStart(2, '0')}-${String(endDay).padStart(2, '0')}` };
 };
 
 const MONTHS_KEYS = [

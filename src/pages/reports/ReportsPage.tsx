@@ -2,14 +2,15 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChartBar, ArrowRight, ArrowClockwise, Sparkle } from '@phosphor-icons/react';
-import { useSalesSummary, useProfitSummary, useTopProducts } from '@/features/reports/hooks/useReports';
+import { useSalesReport } from '@/features/reports/hooks/useReports';
 import { DatePresets } from '@/features/reports/components/DatePresets';
 import { SalesSummaryCard } from '@/features/reports/components/SalesSummaryCard';
 import { ProfitSummaryCard } from '@/features/reports/components/ProfitSummaryCard';
 import { TopProductsTable } from '@/features/reports/components/TopProductsTable';
 import type { DateRange } from '@/types/reports';
+import { formatStoreDate } from '@/lib/store-day';
 
-const today = () => new Date().toISOString().split('T')[0];
+const today = () => formatStoreDate();
 
 const easeOutExpo = [0.16, 1, 0.3, 1] as const;
 
@@ -33,12 +34,10 @@ export const ReportsPage = () => {
 
   useEffect(() => { document.title = `${t('nav.title')} — ${t('reports.title')}`; }, [t]);
 
-  const { data: salesData, isLoading: salesLoading, isFetching: salesFetching } = useSalesSummary(range);
-  const { data: profitData, isLoading: profitLoading, isFetching: profitFetching } = useProfitSummary(range);
-  const { data: topProducts, isLoading: topLoading, isFetching: topFetching } = useTopProducts(range);
-
-  const isAnyLoading = salesLoading || profitLoading || topLoading;
-  const isAnyFetching = salesFetching || profitFetching || topFetching;
+  const { data: report, isLoading, isFetching, error } = useSalesReport(range);
+  const salesData = report?.salesSummary;
+  const profitData = report?.profitSummary;
+  const topProducts = report?.topProducts;
 
   return (
     <div className="min-h-[100dvh] relative overflow-x-hidden">
@@ -50,6 +49,11 @@ export const ReportsPage = () => {
       </div>
 
       <div className="relative px-5 md:px-8 lg:px-12 pt-8 md:pt-12 pb-16 md:pb-24 max-w-[1600px] mx-auto">
+        {error && (
+          <div role="alert" className="mb-5 rounded-xl border border-red-500/30 bg-red-950/30 px-4 py-3 text-sm text-red-300">
+            {t('common.error')}: {error.message}
+          </div>
+        )}
         {/* Hero Header */}
         <motion.div
           initial="initial"
@@ -62,7 +66,7 @@ export const ReportsPage = () => {
               {t('reports.title')}
             </span>
             <AnimatePresence>
-              {isAnyFetching && !isAnyLoading && (
+              {isFetching && !isLoading && (
                 <motion.div
                   initial={{ opacity: 0, scale: 0.8 }}
                   animate={{ opacity: 1, scale: 1 }}
@@ -102,13 +106,13 @@ export const ReportsPage = () => {
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-4 mb-8 md:mb-12 relative z-0"
         >
           <motion.div variants={scaleIn}>
-            <SalesSummaryCard data={salesData} loading={salesLoading} />
+            <SalesSummaryCard data={salesData} loading={isLoading} />
           </motion.div>
           <motion.div variants={scaleIn}>
-            <ProfitSummaryCard data={profitData} loading={profitLoading} />
+            <ProfitSummaryCard data={profitData} loading={isLoading} />
           </motion.div>
           <motion.div variants={scaleIn} className="sm:col-span-2 lg:col-span-1">
-            <TopProductsTable data={topProducts} loading={topLoading} compact />
+            <TopProductsTable data={topProducts} loading={isLoading} compact />
           </motion.div>
         </motion.div>
 
@@ -143,7 +147,7 @@ export const ReportsPage = () => {
           </motion.div>
 
           <motion.div variants={fadeSlideUp}>
-            <TopProductsTable data={topProducts} loading={topLoading} />
+            <TopProductsTable data={topProducts} loading={isLoading} />
           </motion.div>
         </motion.div>
       </div>

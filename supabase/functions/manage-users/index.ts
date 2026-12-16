@@ -187,20 +187,53 @@ serve(async (req) => {
       const authUpdates: AuthUpdate = {}
       if (email) authUpdates.email = email
       if (password) authUpdates.password = password
+      let authUpdated = false
       if (Object.keys(authUpdates).length > 0) {
         const { error: updateError } = await supabase.auth.admin.updateUserById(id, authUpdates)
         if (updateError) throw new Error(updateError.message)
+        authUpdated = true
       }
 
-      if (displayName !== undefined || role !== undefined || isActive !== undefined) {
+      const profileFields = [
+        ...(displayName !== undefined ? ['display_name'] : []),
+        ...(role !== undefined ? ['role'] : []),
+        ...(isActive !== undefined ? ['is_active'] : []),
+      ]
+      if (profileFields.length > 0) {
         const { error: profileError } = await supabase.rpc('admin_update_profile', {
           p_actor_id: caller.id, p_user_id: id, p_display_name: displayName ?? null,
           p_role: role ?? null, p_is_active: isActive ?? null,
         })
-        if (profileError) throw new Error(profileError.message)
+        if (profileError) {
+          if (authUpdated) {
+            const failureCode = profileError.code && /^[0-9A-Z]{5}$/.test(profileError.code)
+              ? profileError.code
+              : 'profile_update_failed'
+            const { error: auditError } = await supabase.from('admin_user_update_failures').insert({
+              actor_id: caller.id,
+              target_id: id,
+              auth_fields: Object.keys(authUpdates),
+              profile_fields: profileFields,
+              failed_stage: 'profile_update',
+              failure_code: failureCode,
+            })
+            if (auditError) console.error('Could not record partial admin user update', {
+              actor_id: caller.id, target_id: id, code: auditError.code ?? 'audit_insert_failed',
+            })
+            return jsonResponse({
+              error: 'Authentication updated, but profile update failed. Refresh users before retrying.',
+              partial_update: {
+                auth_updated: true,
+                profile_updated: false,
+                audit_recorded: !auditError,
+              },
+            }, 409, req)
+          }
+          throw new Error('Could not update user profile')
+        }
       }
 
-      return jsonResponse({ success: true }, 200, req)
+      return jsonResponse({ success: true, auth_updated: authUpdated, profile_updated: profileFields.length > 0 }, 200, req)
     }
 
     throw new Error("Not found")

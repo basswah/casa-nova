@@ -86,3 +86,30 @@ to check the migration and integration tests with a final rollback. This
 includes invalid rates, overflow rollback, legacy client writes, permissions,
 old products and historical-record integrity. The generated apply script is
 for an explicitly approved deployment; do not run it during preview testing.
+
+## Purchase inventory and operation retry updates
+
+`202612140001_atomic_purchase_inventory.sql` adds the audited inventory
+movement table and atomic purchase invoice/return RPCs. `202612140002_idempotent_sales.sql`
+adds idempotent sale and customer-return RPCs while retaining the existing
+version-one RPCs for older clients. `202612140003_history_archive_settlements.sql`
+adds immutable sale snapshots, product archiving, Damascus business dates and
+audited consignment settlements with return credits. Apply migrations 001, 002,
+then 003 through the Supabase SQL Editor. Do not mark the application deployment
+ready until the database functions and the updated client are both available.
+
+After all three migrations are applied, regenerate `.security/verify.sql` with
+`node scripts/prepare-security-sql.mjs` and run it using
+`scripts/security-db.ps1 -SqlFile .security/verify.sql`. This script wraps
+`supabase/tests/role_access.sql` in a transaction and rolls back its fixtures.
+The purchase and retry integration assertions in that test file require the
+corresponding migration functions to exist.
+
+The hosted Casa Nova project received `202612150001_reporting_pagination.sql` followed by
+`202612150002_admin_partial_update_audit.sql` after
+`202612140003_history_archive_settlements.sql` on 2026-12-16. The first adds role-gated
+aggregate/report-month RPCs and a deterministic sales-history page RPC. The
+second adds a service-role write and admin-only read audit for partial account
+updates. Regenerate `.security/verify.sql` and run it again; it now includes
+reporting and audit access assertions alongside the role-access suite. The
+1,001-row keyset boundary and tied-date behavior are covered by local Vitest.

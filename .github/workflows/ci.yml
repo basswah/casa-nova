@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test -- --maxWorkers=2
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+
+  database-and-edge-function:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: supabase/setup-cli@v3
+        with:
+          version: v2.stable
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno check supabase/functions/manage-users/index.ts
+      - run: supabase start
+      - run: supabase db reset
+      - run: node scripts/prepare-security-sql.mjs
+      - run: sudo apt-get update && sudo apt-get install --yes postgresql-client
+      - run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f .security/verify.sql
+      - if: always()
+        run: supabase stop --no-backup

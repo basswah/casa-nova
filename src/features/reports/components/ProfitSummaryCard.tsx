@@ -107,6 +107,11 @@ export const ProfitSummaryCard = ({ data, loading }: ProfitSummaryCardProps) => 
           <p className={`mt-1 text-xs font-medium ${isPositive ? 'text-emerald-400/60' : 'text-red-400/60'}`}>
             {isPositive ? t('reports.netProfit', 'Net Profit') : t('reports.netLoss', 'Net Loss')}
           </p>
+          {(data?.costCoverageRatio ?? 1) < 1 && (
+            <p className="mt-1 text-[10px] text-amber-300/70">
+              {t('reports.legacyCostCoverage', { percent: Math.round((data?.costCoverageRatio ?? 0) * 100) })}
+            </p>
+          )}
         </div>
 
         {/* Divider */}

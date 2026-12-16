@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures';
 import { login, mockApp } from './helpers/mockApp';
 
 test('loads dashboard totals after login and restores the session on reload', async ({ page }) => {

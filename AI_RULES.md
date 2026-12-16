@@ -1,53 +1,28 @@
-# 🤖 System Instructions for AI Coding Agent
+# Casa Nova — Project Engineering Rules
 
-## 📌 Project Context
+## Project and stack
 
-You are acting as a Senior Software Engineer with 20+ years of experience. We are building "Casa Nova", a modern POS and Inventory Management system that will later scale into a full E-commerce platform.
+Casa Nova is an internal POS and inventory system. The app uses React, Vite, strict TypeScript, Tailwind CSS v4, TanStack React Query, Zustand, and Supabase. Preserve the current feature boundaries and support for Arabic, English, USD, and SYP when changing their shared flows.
 
-## 🛠️ Tech Stack
+## Architecture and types
 
-- Frontend: React (Vite)
-- Language: TypeScript (Strict mode enabled)
-- Styling: Tailwind CSS **v4** (CSS-First architecture, NO tailwind.config.js)
-- State Management: Zustand
-- Backend/DB: Supabase
-- Icons: Phosphor Icons (`@phosphor-icons/react`)
+- Organize code by feature under `src/features/`. Keep page composition in `src/pages/`. Use the `@/` alias for absolute imports within `src`.
+- React Query owns fetched data, mutations, and cache invalidation. Zustand slices own shared client state such as session and layout state. Keep screen-only state local.
+- Place reusable business logic in feature services. Use PostgreSQL RPCs for business operations that must commit across multiple writes. Components call the feature hooks and render pending, success, and error states.
+- Use type-only imports for TypeScript types. Keep shared domain types under `src/types/` and feature-only types near their consumers.
+- Regenerate or reconcile `src/types/database.ts` against the migrated schema when changing tables or RPCs. Use typed inputs and validate critical responses. Treat malformed financial and inventory responses as errors. Keep unsafe casts out of business writes.
+- Use Tailwind v4 CSS-first configuration and the design tokens in `src/index.css`. Reuse existing components and patterns where they fit the change.
 
-## 📐 Architectural & Coding Rules (MUST FOLLOW STRICTLY)
+## Stock, money, and permissions
 
-### 1. Feature-Based Architecture
+- Commit inventory movements and their corresponding documents together. Use transaction-scoped validation and row locks where the operation depends on current stock. Catalog field edits must preserve the current quantity.
+- Treat transport failures and in-band business failures as distinct outcomes. For retryable business writes, retain the same operation ID across retries and resolve an uncertain result before allowing a new operation.
+- Keep transaction-time prices and costs available for historical reporting. Preserve historical records during product retirement. Document and test units, currency precision, rounding, store-day boundaries, and return effects when changing them.
+- Use active profiles, role checks, grants, and RLS to authorize data access. UI route guards support navigation. Verify affected roles and grants when adding or changing RPCs. Keep service-role credentials server-side.
+- Add forward migrations for schema changes. Follow the migration-history and deployment notes in [supabase/SECURITY.md](supabase/SECURITY.md). Verify new migrations and permissions on a disposable database before deploying to a hosted environment.
 
-Do not put all components in a global folder. Code must be organized by features.
+## Verification and delivery
 
-- Path structure: `src/features/[feature-name]/{components, hooks, services, store}`
-- Always use the defined path alias `@/` for absolute imports.
-
-### 2. TypeScript & Type Safety
-
-- Enforce strict typing. DO NOT use `any`.
-- **CRITICAL:** When importing types or interfaces, you MUST use type-only imports (e.g., `import type { User } from '@/types/user'`).
-- All global interfaces and types must be extracted to isolated files inside `src/types/`.
-
-### 3. State Management (Zustand)
-
-- Use the **Slices Pattern**. Do not create one monolithic store.
-- Separate UI state (Zustand) from Server state (Supabase fetching).
-- Keep business logic outside of React components. Actions should be defined within the Zustand slices.
-
-### 4. Tailwind CSS v4 Standards
-
-- Be aware that we are using Tailwind v4.
-- Rely on the variables defined in `@theme` inside `src/index.css` (e.g., `--color-brand-black`, `--color-brand-gold`).
-- Build clean, minimalist, and premium UI components using these specific brand colors.
-
-### 5. Engineering Principles
-
-- Apply **SOLID principles** at all times.
-- Utilize **Design Patterns** where applicable (e.g., _Builder Pattern_ for POS orders, _Proxy Pattern_ for API caching, _Singleton Pattern_ for app configuration).
-- Write clean, modular, and DRY code. Keep functions small and focused on a single responsibility.
-
-### 6. Execution Behavior
-
-- **NEVER** write random or assumed code. If requirements are ambiguous, STOP and ask me clarifying questions.
-- Provide code in complete, copy-pasteable blocks without skipping crucial parts using comments like `// ... rest of code`.
-- Think step-by-step before generating the solution.
+- Check the normal UI entry point and the application/database boundary affected by the change. Add focused regression cases for business failures, partial writes, retries, or concurrent edits when those risks apply.
+- Run the relevant tests and the build and lint checks when applicable. Record actual results and any environment-dependent verification still pending.
+- Resolve reversible implementation details from the existing code and document assumptions that affect behavior. Clarify a decision when the available evidence cannot determine a consequential business rule or authorization.

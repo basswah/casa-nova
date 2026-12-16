@@ -1,6 +1,7 @@
 export interface SalesOrder {
   id: string;
   order_date: string;
+  business_date: string;
   total_usd: number;
   total_syp: number;
   payment_method: 'cash';
@@ -35,6 +36,7 @@ export interface ReturnItem {
 }
 
 export interface BatchReturnInput {
+  operation_id: string;
   so_id: string;
   reason: string;
   items: ReturnItem[];

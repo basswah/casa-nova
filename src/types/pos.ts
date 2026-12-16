@@ -32,4 +32,5 @@ export interface RpcSaleResponse {
   success: boolean;
   order_id?: string;
   error?: string;
+  uncertain?: boolean;
 }
