@@ -45,8 +45,16 @@ full local migration replay, SQL regression suite, and Deno type check.
 21. `202612140003_history_archive_settlements.sql`
 22. `202612150001_reporting_pagination.sql`
 23. `202612150002_admin_partial_update_audit.sql`
+24. `202612160001_idempotent_purchases.sql`
 
 ## Hosted database
+
+The purchase-retry migration `202612160001_idempotent_purchases.sql` must be
+applied before deploying the client that uses the new purchase and adjustment
+RPCs. Apply only that file in the hosted SQL Editor, then verify the functions
+and columns exist. The migration preserves legacy RPCs and records voided
+returns and stock adjustments for audit. The CI regression suite exercises
+replay, conflicts, role denial and stock effects in a rolled-back transaction.
 
 Phase three was applied to the hosted Casa Nova project on 2026-12-16 after
 the SQL preview and role tests passed. The hosted migration list was empty,
