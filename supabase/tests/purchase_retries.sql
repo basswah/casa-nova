@@ -37,11 +37,14 @@ SELECT pg_temp.assert_true(NOT (public.delete_purchase_return(current_setting('t
   'legacy void cannot restore stock twice');
 SELECT pg_temp.assert_true((SELECT voided_at IS NOT NULL FROM public.purchase_returns
   WHERE id=current_setting('test.purchase_return_id')::uuid),'void retains audit record');
-SELECT set_config('test.adjust_id',gen_random_uuid()::text,true);
+-- Stock movement IDs have their own namespace, independent of document operations.
+SELECT set_config('test.adjust_id',current_setting('test.purchase_v2_id'),true);
 SELECT pg_temp.assert_true((public.adjust_stock(current_setting('test.adjust_id')::uuid,
   current_setting('test.product')::uuid,1,'test adjustment')->>'success')::boolean,'stock adjustment succeeds');
 SELECT pg_temp.assert_true((public.adjust_stock(current_setting('test.adjust_id')::uuid,
   current_setting('test.product')::uuid,1,'test adjustment')->>'success')::boolean,'stock adjustment replay');
+SELECT pg_temp.assert_true(NOT (public.adjust_stock(current_setting('test.adjust_id')::uuid,
+  current_setting('test.product')::uuid,2,'test adjustment')->>'success')::boolean,'stock adjustment conflict rejected');
 SELECT pg_temp.assert_true((SELECT quantity=current_setting('test.purchase_start_quantity')::integer+3
   FROM public.products WHERE id=current_setting('test.product')::uuid),'replays restore and adjust stock once');
 RESET ROLE;

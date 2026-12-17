@@ -543,6 +543,12 @@ export interface Database {
           },
         ];
       };
+      inventory_movements: {
+        Row: { id: string; product_id: string; quantity_delta: number; reason: string; created_by: string; created_at: string; operation_id: string | null; result_quantity: number | null };
+        Insert: { id?: string; product_id: string; quantity_delta: number; reason: string; created_by: string; created_at?: string; operation_id?: string | null; result_quantity?: number | null };
+        Update: { id?: string; product_id?: string; quantity_delta?: number; reason?: string; created_by?: string; created_at?: string; operation_id?: string | null; result_quantity?: number | null };
+        Relationships: [];
+      };
       business_operations: {
         Row: {
           operation_id: string;

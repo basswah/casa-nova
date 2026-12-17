@@ -1,6 +1,10 @@
 -- Retry-safe purchase and stock operations. Keep legacy RPCs for older clients.
 ALTER TABLE public.purchase_returns ADD COLUMN IF NOT EXISTS voided_at timestamptz;
 ALTER TABLE public.purchase_returns ADD COLUMN IF NOT EXISTS voided_by uuid REFERENCES auth.users(id);
+ALTER TABLE public.inventory_movements ADD COLUMN IF NOT EXISTS operation_id uuid;
+ALTER TABLE public.inventory_movements ADD COLUMN IF NOT EXISTS result_quantity integer;
+CREATE UNIQUE INDEX IF NOT EXISTS inventory_movements_operation_id_idx
+  ON public.inventory_movements(operation_id) WHERE operation_id IS NOT NULL;
 
 CREATE OR REPLACE FUNCTION public._purchase_operation_replay(p_id uuid,p_type text,p_payload jsonb)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
@@ -120,16 +124,28 @@ $$;
 
 CREATE OR REPLACE FUNCTION public.adjust_stock(p_operation_id uuid,p_product_id uuid,p_delta integer,p_reason text)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
-DECLARE v_result jsonb; v_payload jsonb;
+DECLARE v_existing public.inventory_movements%ROWTYPE; v_quantity integer;
 BEGIN
-  v_payload:=jsonb_build_object('product_id',p_product_id,'delta',p_delta,'reason',p_reason);
-  v_result:=public._purchase_operation_replay(p_operation_id,'stock_adjustment',v_payload);
-  IF v_result IS NOT NULL THEN RETURN v_result; END IF;
-  v_result:=public.adjust_stock(p_product_id,p_delta,p_reason);
-  IF (v_result->>'success')::boolean IS DISTINCT FROM true THEN RETURN v_result; END IF;
-  INSERT INTO public.business_operations(operation_id,operation_type,actor_id,payload,result)
-  VALUES(p_operation_id,'stock_adjustment',auth.uid(),v_payload,v_result);
-  RETURN v_result;
+  IF NOT public.has_app_role(ARRAY['admin','manager']) THEN RAISE EXCEPTION 'Forbidden'; END IF;
+  IF p_operation_id IS NULL OR p_product_id IS NULL OR p_delta IS NULL OR p_delta=0
+     OR p_reason IS NULL OR length(btrim(p_reason))=0 THEN RAISE EXCEPTION 'Invalid stock adjustment'; END IF;
+  PERFORM pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('stock:'||p_operation_id::text,0));
+  SELECT * INTO v_existing FROM public.inventory_movements WHERE operation_id=p_operation_id;
+  IF FOUND THEN
+    IF v_existing.created_by IS DISTINCT FROM auth.uid() OR v_existing.product_id IS DISTINCT FROM p_product_id
+       OR v_existing.quantity_delta IS DISTINCT FROM p_delta OR v_existing.reason IS DISTINCT FROM btrim(p_reason) THEN
+      RAISE EXCEPTION 'Operation ID conflict';
+    END IF;
+    RETURN jsonb_build_object('success',true,'quantity',v_existing.result_quantity);
+  END IF;
+  SELECT quantity INTO v_quantity FROM public.products WHERE id=p_product_id FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Product not found'; END IF;
+  IF v_quantity+p_delta<0 THEN RAISE EXCEPTION 'Insufficient stock'; END IF;
+  v_quantity:=v_quantity+p_delta;
+  UPDATE public.products SET quantity=v_quantity,updated_at=now() WHERE id=p_product_id;
+  INSERT INTO public.inventory_movements(product_id,quantity_delta,reason,created_by,operation_id,result_quantity)
+  VALUES(p_product_id,p_delta,btrim(p_reason),auth.uid(),p_operation_id,v_quantity);
+  RETURN jsonb_build_object('success',true,'quantity',v_quantity);
 EXCEPTION WHEN OTHERS THEN RETURN jsonb_build_object('success',false,'error',SQLERRM);
 END;
 $$;
