@@ -10,6 +10,7 @@ const migrations = [
 const tests = [
   'supabase/tests/role_access.sql',
   'supabase/tests/reporting.sql',
+  'supabase/tests/purchase_retries.sql',
 ].map(path => readFileSync(path, 'utf8')).join('\n');
 const begin = "BEGIN;\nSET LOCAL lock_timeout = '5s';\nSET LOCAL statement_timeout = '45s';\n";
 mkdirSync('.security', { recursive: true });

@@ -81,6 +81,9 @@
     "users": "Users"
   },
   "inventory": {
+    "adjustStock": "Adjust stock",
+    "adjustQuantity": "Quantity change (positive or negative)",
+    "adjustReason": "Adjustment reason",
     "title": "Inventory",
     "addProduct": "+ Add Product",
     "editProduct": "Edit Product",

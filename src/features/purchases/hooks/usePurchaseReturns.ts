@@ -4,6 +4,7 @@ import { toArray, toSingle, withTimeout, DEFAULT_TIMEOUT_MS } from '@/lib/supaba
 import { purchaseReturnSchema } from '@/types/schemas';
 import { createPurchaseReturn, deletePurchaseReturn } from '../services/stock';
 import type { NewPurchaseReturn, PurchaseReturn } from '@/types/purchases';
+import { useRetryableOperation } from '@/lib/use-retryable-operation';
 
 export const usePurchaseReturns = () => {
   return useQuery({
@@ -17,6 +18,7 @@ export const usePurchaseReturns = () => {
             product:products(id, name),
             purchase_order:purchase_orders(id, order_date)
           `)
+          .is('voided_at', null)
           .order('created_at', { ascending: false }),
         DEFAULT_TIMEOUT_MS,
         'Fetch purchase returns',
@@ -29,9 +31,10 @@ export const usePurchaseReturns = () => {
 
 export const useCreatePurchaseReturn = () => {
   const qc = useQueryClient();
+  const retryable = useRetryableOperation();
   return useMutation({
     mutationFn: async (payload: NewPurchaseReturn) => {
-      const data = await createPurchaseReturn(payload);
+      const data = await retryable(payload, id => createPurchaseReturn(id, payload));
       return toSingle(data, purchaseReturnSchema);
     },
     onSuccess: () => {
@@ -44,9 +47,10 @@ export const useCreatePurchaseReturn = () => {
 
 export const useDeletePurchaseReturn = () => {
   const qc = useQueryClient();
+  const retryable = useRetryableOperation();
   return useMutation({
     mutationFn: async (ret: PurchaseReturn) => {
-      await deletePurchaseReturn(ret.id);
+      await retryable(ret.id, id => deletePurchaseReturn(id, ret.id));
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['purchase-returns'] });

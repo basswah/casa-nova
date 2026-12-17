@@ -20,7 +20,7 @@ interface ItemRow {
 interface PurchaseOrderFormProps {
   open: boolean;
   onClose: () => void;
-  onSubmit: (order: { supplier_id: string; order_date: string; total_usd: number; total_syp: number; status: string }, items: { product_id: string | null; product_name: string; quantity: number; unit_price_usd: number; unit_price_syp: number }[]) => void;
+  onSubmit: (order: { supplier_id: string; order_date: string; total_usd: number; total_syp: number; status: string }, items: { product_id: string | null; product_name: string; quantity: number; unit_price_usd: number; unit_price_syp: number }[]) => Promise<void>;
 }
 
 let nextKey = 1;
@@ -113,7 +113,7 @@ export const PurchaseOrderForm = ({ open, onClose, onSubmit }: PurchaseOrderForm
         totalSyp += item.unit_price_syp * item.quantity;
       });
 
-      onSubmit(
+      await onSubmit(
         {
           supplier_id: formData.supplier_id,
           order_date: new Date().toISOString().split('T')[0],

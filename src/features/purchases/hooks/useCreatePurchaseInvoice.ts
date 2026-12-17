@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { receivePurchaseInvoice } from '../services/stock';
+import { useRetryableOperation } from '@/lib/use-retryable-operation';
 
 interface InvoiceItem {
   product_id: string | null;
@@ -11,6 +12,7 @@ interface InvoiceItem {
 
 export const useCreatePurchaseInvoice = () => {
   const qc = useQueryClient();
+  const retryable = useRetryableOperation();
 
   return useMutation({
     mutationFn: async ({
@@ -28,10 +30,10 @@ export const useCreatePurchaseInvoice = () => {
       items: InvoiceItem[];
       userId: string | null;
     }) => {
-      const orderId = await receivePurchaseInvoice({
+      const orderId = await retryable({ order, items, userId }, id => receivePurchaseInvoice(id, {
         order: { supplier_id: order.supplier_id, order_date: order.order_date, created_by: userId },
         items,
-      });
+      }));
       return { ...order, id: orderId, status: 'received' };
     },
     onSuccess: () => {

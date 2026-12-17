@@ -499,6 +499,8 @@ export interface Database {
           reason: string | null;
           created_by: string | null;
           created_at: string;
+          voided_at: string | null;
+          voided_by: string | null;
         };
         Insert: {
           id?: string;
@@ -510,6 +512,8 @@ export interface Database {
           reason?: string | null;
           created_by?: string | null;
           created_at?: string;
+          voided_at?: string | null;
+          voided_by?: string | null;
         };
         Update: {
           id?: string;
@@ -521,6 +525,8 @@ export interface Database {
           reason?: string | null;
           created_by?: string | null;
           created_at?: string;
+          voided_at?: string | null;
+          voided_by?: string | null;
         };
         Relationships: [
           {
@@ -659,6 +665,18 @@ export interface Database {
         Args: { p_order: Json; p_items: Json };
         Returns: Json;
       };
+      create_purchase_invoice_v2: {
+        Args: { p_operation_id: string; p_order: Json; p_items: Json };
+        Returns: Json;
+      };
+      create_purchase_return_v2: {
+        Args: { p_operation_id: string; p_return: Json };
+        Returns: Json;
+      };
+      void_purchase_return: {
+        Args: { p_operation_id: string; p_return_id: string };
+        Returns: Json;
+      };
       create_purchase_return: {
         Args: { p_return: Json };
         Returns: Json;
@@ -668,7 +686,8 @@ export interface Database {
         Returns: Json;
       };
       adjust_stock: {
-        Args: { p_product_id: string; p_delta: number; p_reason: string };
+        Args: { p_product_id: string; p_delta: number; p_reason: string }
+          | { p_operation_id: string; p_product_id: string; p_delta: number; p_reason: string };
         Returns: Json;
       };
     };

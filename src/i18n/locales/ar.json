@@ -81,6 +81,9 @@
     "users": "المستخدمين"
   },
   "inventory": {
+    "adjustStock": "تصحيح الجرد",
+    "adjustQuantity": "فرق الكمية (موجب أو سالب)",
+    "adjustReason": "سبب التصحيح",
     "title": "المخزون",
     "addProduct": "+ إضافة منتج",
     "editProduct": "تعديل المنتج",

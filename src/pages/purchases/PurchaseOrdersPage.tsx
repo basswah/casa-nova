@@ -144,6 +144,7 @@ export const PurchaseOrdersPage = () => {
       addToast(t('purchases.invoiceCreated', 'Invoice created and stock updated'), 'success');
     } catch (err) {
       addToast(err instanceof Error ? err.message : t('common.error'), 'error');
+      throw err;
     }
   };
 

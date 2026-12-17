@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
-import { PencilSimple, Trash, Tag, Cube, ArrowCounterClockwise } from '@phosphor-icons/react';
+import { PencilSimple, Trash, Tag, Cube, ArrowCounterClockwise, SlidersHorizontal } from '@phosphor-icons/react';
 import type { Product } from '@/types/inventory';
 
 const LOW_STOCK_THRESHOLD = 5;
@@ -10,6 +10,7 @@ interface ProductListProps {
   onEdit: (product: Product) => void;
   onDelete: (product: Product) => void;
   onRestore?: (product: Product) => void;
+  onAdjust?: (product: Product) => void;
 }
 
 const easeOutExpo: [number, number, number, number] = [0.16, 1, 0.3, 1];
@@ -23,7 +24,7 @@ const stagger = {
   animate: { transition: { staggerChildren: 0.06 } },
 };
 
-export const ProductList = ({ products, onEdit, onDelete, onRestore }: ProductListProps) => {
+export const ProductList = ({ products, onEdit, onDelete, onRestore, onAdjust }: ProductListProps) => {
   const { t } = useTranslation();
 
   return (
@@ -162,6 +163,11 @@ export const ProductList = ({ products, onEdit, onDelete, onRestore }: ProductLi
 
               {/* Action Buttons */}
               <div className="flex gap-2">
+                {!isArchived && onAdjust && <button type="button" onClick={() => onAdjust(product)}
+                  aria-label={`${t('inventory.adjustStock')}: ${product.name}`} title={t('inventory.adjustStock')}
+                  className="rounded-xl border border-brand-border px-3 text-brand-gold">
+                  <SlidersHorizontal size={16} />
+                </button>}
                 {!isArchived && <motion.button
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}

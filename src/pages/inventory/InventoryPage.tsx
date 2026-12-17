@@ -16,6 +16,8 @@ import { useProducts, useCreateProduct, useUpdateProduct, useDeleteProduct, useR
 import { useCategories, useCreateCategory, useUpdateCategory, useDeleteCategory } from '@/features/inventory/hooks/useCategories';
 import { ProductList } from '@/features/inventory/components/ProductList';
 import { ProductForm } from '@/features/inventory/components/ProductForm';
+import { StockAdjustmentForm } from '@/features/inventory/components/StockAdjustmentForm';
+import { useAdjustStock } from '@/features/inventory/hooks/useAdjustStock';
 import { CategoryManager } from '@/features/inventory/components/CategoryManager';
 import { DeleteConfirmDialog } from '@/features/shared/components/DeleteConfirmDialog';
 import { Skeleton } from '@/features/shared/components/Skeleton';
@@ -112,6 +114,8 @@ export const InventoryPage = () => {
   const updateProductMutation = useUpdateProduct();
   const deleteProductMutation = useDeleteProduct();
   const restoreProductMutation = useRestoreProduct();
+  const adjustStock = useAdjustStock();
+  const [adjustTarget, setAdjustTarget] = useState<Product | null>(null);
   const addToast = useToastStore((state) => state.addToast);
   const createCategoryMutation = useCreateCategory();
   const updateCategoryMutation = useUpdateCategory();
@@ -451,11 +455,15 @@ export const InventoryPage = () => {
             onEdit={handleEdit}
             onDelete={handleDeleteRequest}
             onRestore={handleRestore}
+            onAdjust={setAdjustTarget}
           />
         </motion.div>
       )}
 
       {/* Product Form Modal */}
+      {adjustTarget && <StockAdjustmentForm key={adjustTarget.id} product={adjustTarget}
+        onClose={() => setAdjustTarget(null)} loading={adjustStock.isPending}
+        onSubmit={async input => { await adjustStock.mutateAsync(input); addToast(t('common.saved'), 'success'); }} />}
       <ProductForm
         open={formOpen}
         onClose={handleCloseForm}
