@@ -25,6 +25,7 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test -- --maxWorkers=2
+      - run: node --test scripts/backup-archive.node-test.mjs
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e -- --workers=2
 
