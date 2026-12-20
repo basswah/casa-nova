@@ -9,6 +9,8 @@
 3. نفّذ `node scripts/backup-supabase.mjs verify <backup-stem>` باستخدام الاسم الذي تطبعه الأداة.
 4. لاختبار البيانات محلياً شغّل Supabase المحلي عبر Docker ثم نفّذ `node scripts/check-supabase-backup-restore.mjs <backup-stem>`.
 
+على جهاز Windows الحالي شُغّل المشروع المحلي باستخدام `supabase start --exclude vector,logflare` لأن جامع السجلات يحاول الاتصال بواجهة Docker عبر TCP غير مفعّلة. تبقى قاعدة البيانات وخدمات المصادقة والتخزين متاحة. لا تفعّل منفذ Docker غير المحمي لأجل السجلات. عند إيقاف المشروع استخدم `supabase stop --project-id casa-nova-pos` للحفاظ على البيانات المحلية.
+
 تُحفظ الملفات المشفرة وملفات المفاتيح المحمية في `.security/backups`. تربط حماية DPAPI المفتاح بحساب Windows وبيئته. احتفظ بنسخة مستقلة مشفرة وفق سياسة المؤسسة، مع آلية استرداد مفاتيح جرى اختبارها على جهاز مستقل.
 
 ## نطاق الاختبار والاستعادة
