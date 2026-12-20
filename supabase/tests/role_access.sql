@@ -75,7 +75,8 @@ SELECT pg_temp.must_deny('SELECT cost_usd FROM public.products','cashier cost co
 SELECT pg_temp.must_deny('SELECT * FROM public.manager_product_data(NULL)','cashier product detail RPC');
 SELECT pg_temp.must_deny('UPDATE public.profiles SET role=''admin'' WHERE id=auth.uid()','self promotion');
 SELECT pg_temp.must_deny('INSERT INTO public.products(name) VALUES(''bad'')','cashier creates product');
-UPDATE public.products SET quantity=0 WHERE id=current_setting('test.product')::uuid;
+SELECT pg_temp.must_deny(format('UPDATE public.products SET quantity=0 WHERE id=%L',
+  current_setting('test.product')),'cashier direct stock update denied');
 SELECT pg_temp.assert_true((SELECT quantity=100 FROM public.products WHERE id=current_setting('test.product')::uuid),'cashier stock write blocked');
 SELECT set_config('test.checkout', public.complete_sale(0,0,jsonb_build_array(jsonb_build_object(
   'product_id',current_setting('test.product'),'quantity',2,'unit_price_usd',10,'unit_price_syp',100000)))::text,true);
@@ -99,8 +100,11 @@ RESET ROLE;
 SELECT pg_temp.login(current_setting('test.manager'),'authenticated');
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.assert_true((SELECT (x->>'cost_usd')::numeric=4 FROM public.manager_product_data(ARRAY[current_setting('test.product')::uuid]) x),'manager reads costs via guarded RPC');
-UPDATE public.products SET quantity=101 WHERE id=current_setting('test.product')::uuid;
-SELECT pg_temp.assert_true((SELECT quantity=101 FROM public.products WHERE id=current_setting('test.product')::uuid),'manager stock write allowed');
+SELECT pg_temp.must_deny(format('UPDATE public.products SET quantity=101 WHERE id=%L',
+  current_setting('test.product')),'manager direct stock update denied');
+SELECT pg_temp.assert_true((public.adjust_stock(current_setting('test.product')::uuid,1,'Security test adjustment')
+  ->>'success')::boolean,'manager audited stock adjustment allowed');
+SELECT pg_temp.assert_true((SELECT quantity=101 FROM public.products WHERE id=current_setting('test.product')::uuid),'manager stock adjustment applied');
 SELECT pg_temp.must_deny('UPDATE public.profiles SET role=''admin'' WHERE id=auth.uid()','manager cannot promote');
 SELECT pg_temp.must_deny('INSERT INTO public.settings(key,value) VALUES(''__forbidden_test'',''bad'')','manager settings insert rejected');
 UPDATE public.settings SET value='bad' WHERE key='__security_test_'||current_setting('test.product');
@@ -199,6 +203,9 @@ SELECT set_config('test.adjustment_settlement',public.create_consignment_settlem
   current_setting('test.adjustment_settlement_operation')::uuid,current_setting('test.supplier')::uuid,ARRAY[]::uuid[])::text,true);
 SELECT pg_temp.assert_true((current_setting('test.adjustment_settlement')::jsonb->>'success')::boolean,'pending supplier credit can be settled in next cycle');
 SELECT pg_temp.assert_true((current_setting('test.adjustment_settlement')::jsonb->>'total_cost_usd')::numeric=-7,'next settlement carries the return credit');
+SELECT pg_temp.assert_true(public.create_consignment_settlement(
+  current_setting('test.adjustment_settlement_operation')::uuid,current_setting('test.supplier')::uuid,ARRAY[]::uuid[])
+  =current_setting('test.adjustment_settlement')::jsonb,'credit-only settlement replays after credit is settled');
 RESET ROLE;
 
 SELECT pg_temp.login(current_setting('test.disabled'),'authenticated');

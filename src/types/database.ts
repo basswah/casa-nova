@@ -294,6 +294,7 @@ export interface Database {
       sales_orders: {
         Row: {
           id: string;
+          invoice_number: number;
           order_date: string;
           business_date: string;
           total_usd: number;
@@ -305,6 +306,7 @@ export interface Database {
         };
         Insert: {
           id?: string;
+          invoice_number?: number;
           order_date?: string;
           business_date?: string;
           total_usd?: number;
@@ -316,6 +318,7 @@ export interface Database {
         };
         Update: {
           id?: string;
+          invoice_number?: number;
           order_date?: string;
           business_date?: string;
           total_usd?: number;
@@ -415,6 +418,7 @@ export interface Database {
       returns: {
         Row: {
           id: string;
+          sales_order_item_id: string | null;
           so_id: string;
           product_id: string;
           quantity: number;
@@ -425,6 +429,7 @@ export interface Database {
         };
         Insert: {
           id?: string;
+          sales_order_item_id?: string | null;
           so_id: string;
           product_id: string;
           quantity: number;
@@ -435,6 +440,7 @@ export interface Database {
         };
         Update: {
           id?: string;
+          sales_order_item_id?: string | null;
           so_id?: string;
           product_id?: string;
           quantity?: number;
@@ -444,6 +450,12 @@ export interface Database {
           created_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "returns_sales_order_item_id_fkey";
+            columns: ["sales_order_item_id"];
+            referencedRelation: "sales_order_items";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "returns_so_id_fkey";
             columns: ["so_id"];
@@ -541,13 +553,22 @@ export interface Database {
             referencedRelation: "purchase_orders";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "purchase_returns_voided_by_fkey";
+            columns: ["voided_by"];
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
         ];
       };
       inventory_movements: {
         Row: { id: string; product_id: string; quantity_delta: number; reason: string; created_by: string; created_at: string; operation_id: string | null; result_quantity: number | null };
         Insert: { id?: string; product_id: string; quantity_delta: number; reason: string; created_by: string; created_at?: string; operation_id?: string | null; result_quantity?: number | null };
         Update: { id?: string; product_id?: string; quantity_delta?: number; reason?: string; created_by?: string; created_at?: string; operation_id?: string | null; result_quantity?: number | null };
-        Relationships: [];
+        Relationships: [
+          { foreignKeyName: "inventory_movements_product_id_fkey"; columns: ["product_id"]; referencedRelation: "products"; referencedColumns: ["id"] },
+          { foreignKeyName: "inventory_movements_created_by_fkey"; columns: ["created_by"]; referencedRelation: "users"; referencedColumns: ["id"] },
+        ];
       };
       business_operations: {
         Row: {
@@ -631,7 +652,7 @@ export interface Database {
         Returns: Json;
       };
       get_operation_status: {
-        Args: { p_operation_id: string };
+        Args: { p_operation_id: string; p_operation_type?: string };
         Returns: Json;
       };
       create_consignment_settlement: {

@@ -41,7 +41,7 @@ export const ConsignmentSalesPage = () => {
     const grouped = new Map<string, ConsignmentSaleItem[]>();
 
     for (const item of sales) {
-      const key = item.supplier_id ?? 'unknown';
+      const key = item.supplier_id ?? '__unverified__';
       const existing = grouped.get(key) ?? [];
       grouped.set(key, [...existing, item]);
     }
@@ -49,14 +49,15 @@ export const ConsignmentSalesPage = () => {
     const result: SupplierSettlement[] = [];
 
     for (const [supplierId, items] of grouped) {
-      const supplierName = items[0]?.supplier_name ?? t('consignment.unknownSupplier', 'Unknown Supplier');
+      const supplierName = items[0]?.supplier_name ?? (supplierId === '__unverified__'
+        ? t('consignment.unverifiedHistory') : t('consignment.unknownSupplier'));
       const total_quantity = items.reduce((sum, i) => sum + i.quantity, 0);
-      const total_cost_usd = items.reduce((sum, i) => sum + (i.cost_usd * i.quantity), 0);
-      const total_cost_syp = items.reduce((sum, i) => sum + (i.cost_syp * i.quantity), 0);
+      const total_cost_usd = items.reduce((sum, i) => sum + ((i.cost_usd ?? 0) * i.quantity), 0);
+      const total_cost_syp = items.reduce((sum, i) => sum + ((i.cost_syp ?? 0) * i.quantity), 0);
       const settled_quantity = items.filter((i) => i.is_settled).reduce((sum, i) => sum + i.quantity, 0);
       const unsettled_quantity = items.filter((i) => !i.is_settled).reduce((sum, i) => sum + i.quantity, 0);
-      const settled_cost_usd = items.filter((i) => i.is_settled).reduce((sum, i) => sum + (i.cost_usd * i.quantity), 0);
-      const unsettled_cost_usd = items.filter((i) => !i.is_settled).reduce((sum, i) => sum + (i.cost_usd * i.quantity), 0);
+      const settled_cost_usd = items.filter((i) => i.is_settled).reduce((sum, i) => sum + ((i.cost_usd ?? 0) * i.quantity), 0);
+      const unsettled_cost_usd = items.filter((i) => !i.is_settled).reduce((sum, i) => sum + ((i.cost_usd ?? 0) * i.quantity), 0);
 
       result.push({
         supplier_id: supplierId,
@@ -184,7 +185,7 @@ export const ConsignmentSalesPage = () => {
               <Clock size={16} weight="duotone" className="text-amber-400/80" />
             </div>
             <span className="text-[10px] font-medium text-amber-400/60 uppercase tracking-wider">
-              {t('consignment.unsettled', 'Unsettled')}
+              {t('consignment.verifiedUnsettled')}
             </span>
           </div>
           <p className="text-2xl font-bold text-amber-300 font-mono">
@@ -201,7 +202,7 @@ export const ConsignmentSalesPage = () => {
               <Check size={16} weight="duotone" className="text-emerald-400/80" />
             </div>
             <span className="text-[10px] font-medium text-emerald-400/60 uppercase tracking-wider">
-              {t('consignment.settled', 'Settled')}
+              {t('consignment.verifiedSettled')}
             </span>
           </div>
           <p className="text-2xl font-bold text-emerald-300 font-mono">
@@ -224,6 +225,12 @@ export const ConsignmentSalesPage = () => {
           <p className="text-2xl font-bold text-brand-light font-mono">{settlements.length}</p>
         </motion.div>
       </motion.div>
+
+      {sales.some(item => item.legacy_cost) && (
+        <p role="status" className="mb-6 rounded-xl border border-amber-700/40 bg-amber-950/20 p-4 text-sm text-amber-300">
+          {t('consignment.unverifiedNotice')}
+        </p>
+      )}
 
       {/* Search */}
       <motion.div
@@ -321,7 +328,9 @@ export const ConsignmentSalesPage = () => {
 
                   <div className="flex items-center gap-6">
                     <div className="text-right hidden sm:block">
-                      {hasUnsettled ? (
+                      {settlement.supplier_id === '__unverified__' ? (
+                        <p className="text-lg text-amber-300">—</p>
+                      ) : hasUnsettled ? (
                         <p className="text-lg font-bold text-amber-300 font-mono">
                           ${settlement.unsettled_cost_usd.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                         </p>
@@ -401,12 +410,12 @@ export const ConsignmentSalesPage = () => {
                               </td>
                               <td className="text-right px-3 py-3">
                                 <span className="text-sm font-mono text-brand-muted/70">
-                                  ${item.cost_usd.toFixed(2)}
+                                  {item.cost_usd === null ? '—' : `$${item.cost_usd.toFixed(2)}`}
                                 </span>
                               </td>
                               <td className="text-right px-5 py-3">
                                 <span className="text-sm font-mono font-medium text-brand-light">
-                                  ${(item.cost_usd * item.quantity).toFixed(2)}
+                                  {item.cost_usd === null ? '—' : `$${(item.cost_usd * item.quantity).toFixed(2)}`}
                                 </span>
                               </td>
                               <td className="text-center px-5 py-3">
@@ -435,13 +444,13 @@ export const ConsignmentSalesPage = () => {
                           <div>
                             <span className="text-brand-muted/50">{t('consignment.settled', 'Settled')}: </span>
                             <span className="font-mono text-emerald-400 font-medium">
-                              {settlement.settled_quantity} ({settlement.settled_cost_usd.toFixed(2)} USD)
+                              {settlement.settled_quantity} {settlement.supplier_id !== '__unverified__' && `(${settlement.settled_cost_usd.toFixed(2)} USD)`}
                             </span>
                           </div>
                           <div>
                             <span className="text-brand-muted/50">{t('consignment.unsettled', 'Unsettled')}: </span>
                             <span className="font-mono text-amber-400 font-medium">
-                              {settlement.unsettled_quantity} ({settlement.unsettled_cost_usd.toFixed(2)} USD)
+                              {settlement.unsettled_quantity} {settlement.supplier_id !== '__unverified__' && `(${settlement.unsettled_cost_usd.toFixed(2)} USD)`}
                             </span>
                           </div>
                         </div>

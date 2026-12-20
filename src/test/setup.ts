@@ -8,6 +8,7 @@ import ar from '@/i18n/locales/ar.json';
 
 afterEach(() => {
   cleanup();
+  sessionStorage.clear();
 });
 
 beforeAll(async () => {
@@ -26,15 +27,6 @@ beforeAll(async () => {
   });
 
   Object.defineProperty(window, 'localStorage', {
-    value: {
-      getItem: vi.fn(() => null),
-      setItem: vi.fn(),
-      removeItem: vi.fn(),
-      clear: vi.fn(),
-    },
-  });
-
-  Object.defineProperty(window, 'sessionStorage', {
     value: {
       getItem: vi.fn(() => null),
       setItem: vi.fn(),

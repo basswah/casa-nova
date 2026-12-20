@@ -1,4 +1,20 @@
 {
+  "pendingOperations": {
+    "title": "عملية غير مؤكدة",
+    "confirmed": "تم تأكيد العملية.",
+    "rejected": "تم رفض العملية.",
+    "storageError": "تعذّرت قراءة العمليات المحفوظة. تتوقف الطلبات الجديدة حتى تتوفر مساحة التخزين.",
+    "checkRetry": "تحقق / أعد المحاولة",
+    "types": {
+      "sale": "بيع",
+      "sales_return": "مرتجع مبيعات",
+      "purchase_invoice": "فاتورة مشتريات",
+      "purchase_return": "مرتجع مشتريات",
+      "purchase_return_void": "إلغاء مرتجع مشتريات",
+      "stock_adjustment": "تعديل المخزون",
+      "consignment_settlement": "تسوية الأمانة"
+    }
+  },
 "common": {
     "loading": "جارٍ التحميل...",
     "error": "خطأ",
@@ -173,8 +189,12 @@
     "cancelConfirm": "هل أنت متأكد من إلغاء الفاتورة \"{{name}}\"? سيتم تغيير الحالة إلى ملغي.",
     "noSupplier": "غير محدد",
     "cancelInvoice": "إلغاء الفاتورة",
+    "cancelPendingConfirm": "هل تريد إلغاء الفاتورة المعلّقة؟",
+    "onlyPendingCancellation": "يمكن إلغاء الفواتير المعلّقة فقط.",
+    "receivedCancellationNotice": "الفاتورة مستلمة. إلغاؤها يتطلب عكس حركة المخزون.",
     "cancelling": "جارٍ الإلغاء...",
     "filterAll": "الكل",
+    "filterPending": "قيد الانتظار",
     "filterReceived": "مستلم",
     "filterCancelled": "ملغي",
     "subtitle": "إدارة فواتير الموردين والمخزون الوارد",
@@ -447,6 +467,10 @@
     "settled": "مسددة",
     "returnAdjustment": "تعديل مرتجع",
     "legacyCostReview": "تكلفة السجل القديم تحتاج مراجعة",
+    "unverifiedHistory": "سجلات تاريخية غير موثقة",
+    "unverifiedNotice": "بعض السجلات لا تثبت تكلفة البيع أو المورد أو صفة الأمانة. يلزم الرجوع إلى مستندات المتجر قبل تسويتها.",
+    "verifiedUnsettled": "غير مسدد بالقيم الموثقة",
+    "verifiedSettled": "مسدد بالقيم الموثقة",
     "suppliers": "الموردين",
     "searchPlaceholder": "بحث بالمورد أو المنتج...",
     "noSales": "لا توجد مبيعات برسم البيع بعد",

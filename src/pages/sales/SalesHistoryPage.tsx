@@ -20,6 +20,8 @@ import { useToastStore } from '@/features/shared/store/toastSlice';
 import { EmptyState } from '@/features/shared/components/EmptyState';
 import { Skeleton } from '@/features/shared/components/Skeleton';
 import type { BatchReturnInput, SalesOrder, SalesOrderItem } from '@/types/sales';
+import { pendingOperationEvent, PendingStorageError } from '@/lib/pending-operations';
+import { getOperationActor } from '@/lib/operation-actor';
 
 interface SelectedItem {
   itemId: string;
@@ -51,7 +53,7 @@ export const SalesHistoryPage = () => {
   const [batchReason, setBatchReason] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [returnError, setReturnError] = useState<string | null>(null);
-  const [pendingReturn, setPendingReturn] = useState<BatchReturnInput | null>(null);
+  const [pendingReturn, setPendingReturn] = useState<Omit<BatchReturnInput, 'operation_id'> | null>(null);
   const [showCancelled, setShowCancelled] = useState(false);
 
   const activeOrders = useMemo(
@@ -60,6 +62,20 @@ export const SalesHistoryPage = () => {
   );
 
   const createReturn = useCreateReturn();
+  useEffect(() => {
+    const onResolved = (event: Event) => {
+      const detail = (event as CustomEvent<{ actorId: string; type: string; outcome?: string }>).detail;
+      if (detail.actorId !== getOperationActor() || detail.type !== 'sales_return' || !detail.outcome) return;
+      setPendingReturn(null);
+      if (detail.outcome === 'success') {
+        setBatchTarget(null);
+        setBatchReason('');
+        setSelectedItems({});
+      }
+    };
+    window.addEventListener(pendingOperationEvent, onResolved);
+    return () => window.removeEventListener(pendingOperationEvent, onResolved);
+  }, []);
   const { data: allProducts } = useProductNames();
   const addToast = useToastStore((s) => s.addToast);
 
@@ -129,7 +145,6 @@ export const SalesHistoryPage = () => {
     setReturnError(null);
 
     const request = pendingReturn ?? {
-      operation_id: crypto.randomUUID(),
       so_id: batchTarget.soId,
       reason: batchReason,
       items: items.map((s) => ({
@@ -148,7 +163,7 @@ export const SalesHistoryPage = () => {
         onSuccess?.();
       },
       onError: (err) => {
-        if (!(err instanceof OperationUncertainError)) setPendingReturn(null);
+        if (!(err instanceof OperationUncertainError) && !(err instanceof PendingStorageError && err.resultConfirmed)) setPendingReturn(null);
         setReturnError(err instanceof Error ? err.message : t('common.error'));
       },
     });

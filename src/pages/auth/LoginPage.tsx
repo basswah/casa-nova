@@ -35,7 +35,6 @@ export const LoginPage = () => {
     setError(null);
     try {
       await signIn(email, password);
-      navigate('/', { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : t('auth.loginError'));
     }

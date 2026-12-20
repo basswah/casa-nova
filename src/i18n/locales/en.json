@@ -1,4 +1,20 @@
 {
+  "pendingOperations": {
+    "title": "Unconfirmed operation",
+    "confirmed": "Operation confirmed.",
+    "rejected": "Operation rejected.",
+    "storageError": "Saved operations cannot be read. New requests are blocked until storage is available.",
+    "checkRetry": "Check / retry",
+    "types": {
+      "sale": "Sale",
+      "sales_return": "Sales return",
+      "purchase_invoice": "Purchase invoice",
+      "purchase_return": "Purchase return",
+      "purchase_return_void": "Void purchase return",
+      "stock_adjustment": "Stock adjustment",
+      "consignment_settlement": "Consignment settlement"
+    }
+  },
   "common": {
     "loading": "Loading...",
     "error": "Error",
@@ -173,8 +189,12 @@
     "cancelConfirm": "Are you sure you want to cancel invoice \"{{name}}\"? Status will be changed to cancelled.",
     "noSupplier": "Not specified",
     "cancelInvoice": "Cancel Invoice",
+    "cancelPendingConfirm": "Cancel this pending invoice?",
+    "onlyPendingCancellation": "Only pending purchase invoices can be cancelled.",
+    "receivedCancellationNotice": "This invoice has been received. Cancellation requires reversing the stock movement.",
     "cancelling": "Cancelling...",
     "filterAll": "All",
+    "filterPending": "Pending",
     "filterReceived": "Received",
     "filterCancelled": "Cancelled",
     "subtitle": "Manage supplier invoices and incoming stock",
@@ -447,6 +467,10 @@
     "settled": "Settled",
     "returnAdjustment": "Return adjustment",
     "legacyCostReview": "Legacy cost needs review",
+    "unverifiedHistory": "Unverified historical records",
+    "unverifiedNotice": "Some records lack verified sale costs, supplier or consignment status. Review store documents before settlement.",
+    "verifiedUnsettled": "Unsettled verified amounts",
+    "verifiedSettled": "Settled verified amounts",
     "suppliers": "Suppliers",
     "searchPlaceholder": "Search by supplier or product...",
     "noSales": "No consignment sales yet",

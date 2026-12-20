@@ -2,6 +2,7 @@
 
 > إعداد: مراجعة هندسية بمعايير مهندس برمجيات خبرة 20+ سنة
 > التاريخ: 2026-07-11
+> تحديث 2026-12-18: تقرير تاريخي؛ حُذفت خارطة الإصلاح القديمة بعد مراجعة التنفيذ. راجع [خطة ديسمبر](docs/superpowers/plans/2026-12-14-pos-remediation.md) و[حالة النشر](docs/release-verification-2026-12-17.md).
 > النطاق: تحليل كامل للمعمارية، الواجهة، الـ Backend، جودة الكود، الأمان، والأخطاء + خطة إصلاح
 
 ---
@@ -33,34 +34,6 @@
 | L5 | كود ميّت (returns utils) | ✅ | حُذف `fixReturnedOrders`/`clearReturns` |
 | L6 | `withTimeout` مكرر 3× | ✅ | نُقل إلى `lib/supabase-utils` |
 | L7 | تعارض توثيق الأيقونات | ✅ | AI_RULES حُدّث إلى Phosphor |
-
-### ⚠️ خطوات يدوية مطلوبة منك
-1. **تشغيل الـ migrations الجديدة** على Supabase (SQL Editor أو `supabase db push`):
-   - `202607110001_fix_profiles_rls.sql` (إصلاح RLS recursion)
-   - `202607110002_complete_sale_v2.sql` (RPC البيع المحسّن)
-   - `202607110003_create_return.sql` (RPC المرتجعات الذرّي)
-2. **نقل ملفي SQL القديمين** `purchase_needs.sql` و`purchase_returns.sql` إلى مجلد `migrations/` بترقيم مناسب (إن لم يُطبّقا بعد).
-
-### 🔶 مشاكل متبقية (أولوية أقل، لم تُنفّذ بعد)
-- **H6 الجزئي**: `useReceiveStock` أُعيد كتابته ليستخدم RPC ذرّي (تم). تحويل `usePurchaseReturns`/`useCreatePurchaseInvoice` لـ RPC أيضاً (تم).
-- **بقية الملاحظات الطفيفة**:
-  - `usePosProducts` لا يزال يجلب `cost_usd/cost_syp` (كشف بيانات التكلفة للعميل) — يُفضّل حذفهما من الـ select.
-  - منع الـ admin من تعطيل/تخفيض نفسه في edge function (حماية تفضيلية).
-  - `supabase/functions/manage-users` يحتاج `ALLOWED_ORIGINS` مضبوطاً في أسرار المشروع ليعمل CORS المحصور.
-
----
-
-## 📦 الـ migrations الجديدة المضافة (تشغيل على Supabase مطلوب)
-
-| الملف | الغرض |
-|------|-------|
-| `202607110001_fix_profiles_rls.sql` | إصلاح recursion في RLS عبر `is_admin()` (SECURITY DEFINER) |
-| `202607110002_complete_sale_v2.sql` | RPC البيع الذرّي بمعاملات `payment_method` + `created_by` |
-| `202607110003_create_return.sql` | RPC المرتجعات الذرّي (تسجيل + استعادة مخزون + إلغاء فارغ) |
-| `202607110004_bulk_update_syp_prices.sql` | تحديث أسعار SYP جماعي بـ UPDATE ذرّي واحد |
-| `202607110005_receive_stock.sql` | استلام مخزون ذرّي بتكلفة متوسط-مرجّحة (FOR UPDATE) |
-
-**ملاحظة**: شغّلها عبر `supabase db push` أو بلصقها في SQL Editor. الكود الواجهة يعتمد عليها الآن.
 
 ## 🧹 التنظيف المنجز
 - حذف الكود الميت: `fixReturnedOrders.ts`, `clearReturns.ts`, `ProtectedLayout.tsx`.
@@ -287,33 +260,6 @@ const cardVariant = {
 | L7 | تعارض توثيق: AI_RULES يذكر Lucide بينما المستخدم Phosphor | `AI_RULES.md:14` |
 | L8 | `dir` غير متسق (LoginPage نعم، ProfilePage لا) | متعدد |
 | L9 | SW registration يبتلع كل الأخطاء بصمت | `main.tsx:20` |
-
----
-
-## 7. خطة الإصلاح المقترحة (Roadmap)
-
-### المرحلة 0 — إصلاح عاجل (اليوم)
-1. **C1**: إصلاح أخطاء `ease` بإضافة `as const` + `satisfies Variants` ← لإعادة البناء للعمل.
-2. **H9**: نقل `setMobileOpen(false)` خارج التأثير المتزامن.
-3. **C5**: تطبيق دالة `is_admin()` لإصلاح recursion في RLS.
-
-### المرحلة 1 — سلامة البيانات (الأسبوع 1)
-4. **C2**: تحويل `completeSale` لاستخدام `supabase.rpc('complete_sale', ...)` الموجود.
-5. **C3**: تطبيق الخصم على مستوى البند قبل الإرسال.
-6. **C4**: إنشاء RPC `create_return` ذرّي واستبدال المنطق اليدوي.
-7. **H6/H7**: تحويل استلام المخزون وتحديث الأسعار الجماعي إلى RPCs ذرّية.
-
-### المرحلة 2 — المرونة والأمان (الأسبوع 2)
-8. **C6/L6**: إنشاء `withTimeout` مشترك في `lib/` وتطبيقه على كل الـ hooks.
-9. **M1**: إضافة Error Boundary حول `Outlet`.
-10. **M2**: ضبط `QueryClient` (staleTime معقول + retry predicate يتجاهل 4xx).
-11. **5.4**: تقييد CORS + تعقيم رسائل الأخطاء + رموز HTTP صحيحة في edge function.
-
-### المرحلة 3 — الجودة والتنظيف (مستمر)
-12. **H1/H2**: نقل `fixReturnedOrders` لـ migration لمرة واحدة + join البنود بدل N+1.
-13. **H4/H5**: نقل العتبات لـ settings + إضافة `created_by`.
-14. **M3**: استبدال `as T` بتحقق Zod عند حدود البيانات.
-15. **L1-L9**: تنظيف console.log، إعادة تسمية الشعار، توحيد الأيقونات، حذف الكود الميت، تحديث AI_RULES.
 
 ---
 

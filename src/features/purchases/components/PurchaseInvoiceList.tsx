@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { MagnifyingGlass, WarningCircle } from '@phosphor-icons/react';
 import { usePurchaseOrders } from '@/features/purchases/hooks/usePurchaseOrders';
 import { useUpdatePurchaseOrderStatus } from '@/features/purchases/hooks/useUpdatePurchaseOrderStatus';
+import { useToastStore } from '@/features/shared/store/toastSlice';
 import { EmptyState } from '@/features/shared/components/EmptyState';
 import type { PurchaseOrder } from '@/types/purchases';
 
@@ -12,12 +13,13 @@ interface PurchaseInvoiceListProps {
   onAddInvoice: () => void;
 }
 
-type FilterStatus = 'all' | 'received' | 'cancelled';
+type FilterStatus = 'all' | 'pending' | 'received' | 'cancelled';
 
 export const PurchaseInvoiceList = ({ onView, onAddInvoice }: PurchaseInvoiceListProps) => {
   const { t } = useTranslation();
   const { data: orders = [], isLoading, error } = usePurchaseOrders();
   const updateOrderStatus = useUpdatePurchaseOrderStatus();
+  const addToast = useToastStore((s) => s.addToast);
   const [filterStatus, setFilterStatus] = useState<FilterStatus>('all');
   const [search, setSearch] = useState('');
 
@@ -33,13 +35,16 @@ export const PurchaseInvoiceList = ({ onView, onAddInvoice }: PurchaseInvoiceLis
   });
 
   const handleDeleteRequest = (order: PurchaseOrder) => {
-    if (confirm(t('purchases.cancelConfirm', 'Cancel this invoice?'))) {
-      updateOrderStatus.mutateAsync({ id: order.id, status: 'cancelled' }).catch(() => {});
+    if (order.status === 'pending' && confirm(t('purchases.cancelPendingConfirm'))) {
+      updateOrderStatus.mutateAsync({ id: order.id, status: 'cancelled' })
+        .then(() => addToast(t('common.success'), 'success'))
+        .catch((err: unknown) => addToast(err instanceof Error ? err.message : t('common.error'), 'error'));
     }
   };
 
   const filterTabs: { key: FilterStatus; label: string }[] = [
     { key: 'all', label: t('purchases.filterAll') },
+    { key: 'pending', label: t('purchases.filterPending') },
     { key: 'received', label: t('purchases.filterReceived') },
     { key: 'cancelled', label: t('purchases.filterCancelled') },
   ];
@@ -185,9 +190,9 @@ export const PurchaseInvoiceList = ({ onView, onAddInvoice }: PurchaseInvoiceLis
                     >
                       {t('common.view')}
                     </button>
-                    {order.status === 'received' && (
+                    {order.status === 'pending' && (
                       <button
-                        onClick={() => handleDeleteRequest(order)}
+                        onClick={(event) => { event.stopPropagation(); handleDeleteRequest(order); }}
                         className="flex-1 px-3 py-2 text-xs font-medium text-red-400 bg-red-400/5 hover:bg-red-400/10 rounded-xl transition-all duration-200 active:scale-[0.97]"
                       >
                         {t('common.cancel')}

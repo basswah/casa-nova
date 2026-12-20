@@ -5,14 +5,9 @@ import type { ZodSchema } from 'zod';
  * each item against a Zod schema at runtime.
  */
 export function toArray<T>(data: unknown, schema?: ZodSchema<T>): T[] {
-  if (!data || !Array.isArray(data)) return [];
+  if (!Array.isArray(data)) throw new Error('Invalid database response. Expected an array.');
   if (!schema) return data as T[];
-  const parsed = schema.array().safeParse(data);
-  if (!parsed.success) {
-    console.warn('[toArray] Validation failed, returning raw data:', parsed.error.flatten());
-    return data as T[];
-  }
-  return parsed.data;
+  return schema.array().parse(data);
 }
 
 /**
@@ -21,12 +16,7 @@ export function toArray<T>(data: unknown, schema?: ZodSchema<T>): T[] {
  */
 export function toSingle<T>(data: unknown, schema?: ZodSchema<T>): T {
   if (!schema) return data as T;
-  const parsed = schema.safeParse(data);
-  if (!parsed.success) {
-    console.warn('[toSingle] Validation failed, returning raw data:', parsed.error.flatten());
-    return data as T;
-  }
-  return parsed.data;
+  return schema.parse(data);
 }
 
 /** Default timeout for standard Supabase requests (ms). */
@@ -38,15 +28,20 @@ export const HEAVY_TIMEOUT_MS = 30000;
  * Races a promise against a timeout so hung network requests reject cleanly
  * instead of leaving the UI stuck forever.
  */
-export function withTimeout<T>(
+export async function withTimeout<T>(
   promise: PromiseLike<T>,
   ms: number = DEFAULT_TIMEOUT_MS,
   label = 'Request',
 ): Promise<T> {
-  return Promise.race([
-    Promise.resolve(promise),
-    new Promise<T>((_, reject) =>
-      setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms),
-    ),
-  ]);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      Promise.resolve(promise),
+      new Promise<T>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
 }

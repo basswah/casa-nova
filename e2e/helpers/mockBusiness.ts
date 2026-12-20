@@ -7,8 +7,9 @@ const SUPPLIER_ID = '10000000-0000-4000-8000-000000000003';
 const ORDER_ID = '10000000-0000-4000-8000-000000000004';
 const CONSIGNMENT_ID = '10000000-0000-4000-8000-000000000005';
 
-export const mockBusiness = async (page: Page, role: 'admin' | 'manager' | 'cashier' = 'admin') => {
-  await mockApp(page, role);
+export const mockBusiness = async (page: Page, role: 'admin' | 'manager' | 'cashier' = 'admin',
+  options: { getUserId?: () => string } = {}) => {
+  await mockApp(page, role, options);
   const now = new Date().toISOString();
   const category = { id: CATEGORY_ID, name: 'Test category', created_at: now };
   const tables: Record<string, Record<string, unknown>[]> = {

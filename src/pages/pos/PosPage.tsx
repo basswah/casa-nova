@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { AnimatePresence, motion, type Easing } from 'framer-motion';
 import {
   ShoppingCart,
@@ -15,7 +15,10 @@ import { usePosProducts } from '@/features/pos/hooks/usePosProducts';
 import { usePosCart } from '@/features/pos/hooks/usePosCart';
 import { ProductGrid } from '@/features/pos/components/ProductGrid';
 import { CartPanel } from '@/features/pos/components/CartPanel';
-import { completeSale } from '@/features/sales/services/api';
+import { completeSale, OperationUncertainError } from '@/features/sales/services/api';
+import { useRetryableOperation } from '@/lib/use-retryable-operation';
+import { OperationRejected, PendingOperationConflict, PendingStorageError, pendingOperationEvent } from '@/lib/pending-operations';
+import { getOperationActor } from '@/lib/operation-actor';
 import { salesQueryKeys } from '@/features/sales/hooks/useSalesOrders';
 import { reportQueryKeys } from '@/features/reports/hooks/useReports';
 import { useSettings } from '@/features/settings/hooks/useSettingsQuery';
@@ -27,7 +30,6 @@ import { priceDiscountedLines } from '@/lib/pricing';
 import { useNetworkStatus } from '@/lib/use-network-status';
 
 interface PendingCheckout {
-  operationId: string;
   items: CheckoutPayload['items'];
 }
 
@@ -52,6 +54,8 @@ export const PosPage = () => {
   const [search, setSearch] = useState('');
   const [checkingOut, setCheckingOut] = useState(false);
   const [pendingCheckout, setPendingCheckout] = useState<PendingCheckout | null>(null);
+  const retryable = useRetryableOperation('sale');
+  const checkoutLock = useRef(false);
   const [discount, setDiscount] = useState(0);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const isOnline = useNetworkStatus();
@@ -64,6 +68,16 @@ export const PosPage = () => {
   const totalQty = cart.items.reduce((sum, i) => sum + i.quantity, 0);
 
   useEffect(() => { document.title = `${t('nav.title')} — ${t('pos.title')}`; }, [t]);
+  useEffect(() => {
+    const onResolved = (event: Event) => {
+      const detail = (event as CustomEvent<{ actorId: string; type: string; outcome?: string }>).detail;
+      if (detail.actorId !== getOperationActor() || detail.type !== 'sale' || !detail.outcome) return;
+      if (detail.outcome === 'success' && pendingCheckout) cart.clearCart();
+      setPendingCheckout(null);
+    };
+    window.addEventListener(pendingOperationEvent, onResolved);
+    return () => window.removeEventListener(pendingOperationEvent, onResolved);
+  }, [cart, pendingCheckout]);
 
   const metrics = useMemo(() => {
     const totalItems = products.length;
@@ -74,8 +88,9 @@ export const PosPage = () => {
   }, [products, cart]);
 
   const handleCheckout = useCallback(async () => {
-    if (cart.items.length === 0 && !pendingCheckout) return;
+    if (checkoutLock.current || (cart.items.length === 0 && !pendingCheckout)) return;
 
+    checkoutLock.current = true;
     setCheckingOut(true);
     try {
       const request = pendingCheckout ?? (() => {
@@ -88,7 +103,6 @@ export const PosPage = () => {
           unit_price_syp: effectivePriceSyp(item),
         })), discount);
         return {
-          operationId: crypto.randomUUID(),
           items: pricing.items.map(({ product_id, quantity, unit_price_usd, unit_price_syp }) => ({
             product_id, quantity, unit_price_usd, unit_price_syp,
           })),
@@ -96,12 +110,14 @@ export const PosPage = () => {
       })();
       setPendingCheckout(request);
 
-      const result: RpcSaleResponse = await completeSale(request.operationId, request.items);
-
-      if (!result.success) {
-        if (!result.uncertain) setPendingCheckout(null);
-        throw new Error(result.error || t('common.error'));
-      }
+      await retryable({ items: request.items, paymentMethod: 'cash' }, async operationId => {
+        const result: RpcSaleResponse = await completeSale(operationId, request.items);
+        if (!result.success) {
+          if (result.uncertain) throw new OperationUncertainError(result.error || t('common.error'));
+          throw new OperationRejected(result.error || t('common.error'));
+        }
+        return result;
+      });
 
       setPendingCheckout(null);
       cart.clearCart();
@@ -117,11 +133,15 @@ export const PosPage = () => {
 
       addToast(t('pos.saleComplete'), 'success');
     } catch (err) {
+      if (err instanceof OperationRejected || (err instanceof PendingStorageError && !err.resultConfirmed) || err instanceof PendingOperationConflict) {
+        setPendingCheckout(null);
+      }
       addToast(err instanceof Error ? err.message : t('common.error'), 'error');
     } finally {
+      checkoutLock.current = false;
       setCheckingOut(false);
     }
-  }, [cart, discount, addToast, queryClient, t, pendingCheckout]);
+  }, [cart, discount, addToast, queryClient, t, pendingCheckout, retryable]);
 
   const handleCloseCart = useCallback(() => setIsCartOpen(false), []);
 

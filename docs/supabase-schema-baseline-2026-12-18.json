@@ -1,0 +1,4269 @@
+{
+  "captured_at": "2026-12-18",
+  "project_ref": "zhdvyvazcatflllvvwno",
+  "source": "Supabase MCP read-only catalog query",
+  "tables": [
+    {
+      "rls": true,
+      "name": "account_access_audit",
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "admin_user_update_failures",
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "business_operations",
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "categories",
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "consignment_settlement_adjustments",
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "consignment_settlement_items",
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "consignment_settlements",
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "inventory_movements",
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "products",
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "profiles",
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "purchase_needs",
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "purchase_order_items",
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "purchase_orders",
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "purchase_returns",
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "returns",
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "sales_order_items",
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "sales_orders",
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "settings",
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "suppliers",
+      "force_rls": false
+    }
+  ],
+  "columns": [
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "account_access_audit",
+      "column": "id",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "account_access_audit",
+      "column": "actor_id",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "account_access_audit",
+      "column": "target_id",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "account_access_audit",
+      "column": "previous_role",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "account_access_audit",
+      "column": "new_role",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "bool",
+      "type": "boolean",
+      "scale": null,
+      "table": "account_access_audit",
+      "column": "previous_active",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "bool",
+      "type": "boolean",
+      "scale": null,
+      "table": "account_access_audit",
+      "column": "new_active",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "timestamptz",
+      "type": "timestamp with time zone",
+      "scale": null,
+      "table": "account_access_audit",
+      "column": "created_at",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "admin_user_update_failures",
+      "column": "id",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "admin_user_update_failures",
+      "column": "actor_id",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "admin_user_update_failures",
+      "column": "target_id",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "_text",
+      "type": "ARRAY",
+      "scale": null,
+      "table": "admin_user_update_failures",
+      "column": "auth_fields",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "_text",
+      "type": "ARRAY",
+      "scale": null,
+      "table": "admin_user_update_failures",
+      "column": "profile_fields",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "admin_user_update_failures",
+      "column": "failed_stage",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "admin_user_update_failures",
+      "column": "failure_code",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "timestamptz",
+      "type": "timestamp with time zone",
+      "scale": null,
+      "table": "admin_user_update_failures",
+      "column": "created_at",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "business_operations",
+      "column": "operation_id",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "business_operations",
+      "column": "operation_type",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "business_operations",
+      "column": "actor_id",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "jsonb",
+      "type": "jsonb",
+      "scale": null,
+      "table": "business_operations",
+      "column": "payload",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "jsonb",
+      "type": "jsonb",
+      "scale": null,
+      "table": "business_operations",
+      "column": "result",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "timestamptz",
+      "type": "timestamp with time zone",
+      "scale": null,
+      "table": "business_operations",
+      "column": "created_at",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "categories",
+      "column": "id",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "categories",
+      "column": "name",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "timestamptz",
+      "type": "timestamp with time zone",
+      "scale": null,
+      "table": "categories",
+      "column": "created_at",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "consignment_settlement_adjustments",
+      "column": "id",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "consignment_settlement_adjustments",
+      "column": "settlement_id",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "consignment_settlement_adjustments",
+      "column": "sales_order_item_id",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "consignment_settlement_adjustments",
+      "column": "return_id",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "consignment_settlement_adjustments",
+      "column": "supplier_id",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "consignment_settlement_adjustments",
+      "column": "supplier_name_snapshot",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "consignment_settlement_adjustments",
+      "column": "product_name_snapshot",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "int4",
+      "type": "integer",
+      "scale": 0,
+      "table": "consignment_settlement_adjustments",
+      "column": "quantity_delta",
+      "nullable": "NO",
+      "precision": 32
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 6,
+      "table": "consignment_settlement_adjustments",
+      "column": "unit_cost_usd_snapshot",
+      "nullable": "YES",
+      "precision": 14
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 6,
+      "table": "consignment_settlement_adjustments",
+      "column": "unit_cost_syp_snapshot",
+      "nullable": "YES",
+      "precision": 16
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 2,
+      "table": "consignment_settlement_adjustments",
+      "column": "amount_usd",
+      "nullable": "YES",
+      "precision": 14
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 0,
+      "table": "consignment_settlement_adjustments",
+      "column": "amount_syp",
+      "nullable": "YES",
+      "precision": 16
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "consignment_settlement_adjustments",
+      "column": "source",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "consignment_settlement_adjustments",
+      "column": "created_by",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "timestamptz",
+      "type": "timestamp with time zone",
+      "scale": null,
+      "table": "consignment_settlement_adjustments",
+      "column": "created_at",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "consignment_settlement_items",
+      "column": "id",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "consignment_settlement_items",
+      "column": "settlement_id",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "consignment_settlement_items",
+      "column": "sales_order_item_id",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "consignment_settlement_items",
+      "column": "product_name_snapshot",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "consignment_settlement_items",
+      "column": "supplier_id_snapshot",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "int4",
+      "type": "integer",
+      "scale": 0,
+      "table": "consignment_settlement_items",
+      "column": "quantity",
+      "nullable": "NO",
+      "precision": 32
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 6,
+      "table": "consignment_settlement_items",
+      "column": "unit_cost_usd_snapshot",
+      "nullable": "YES",
+      "precision": 14
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 6,
+      "table": "consignment_settlement_items",
+      "column": "unit_cost_syp_snapshot",
+      "nullable": "YES",
+      "precision": 16
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 2,
+      "table": "consignment_settlement_items",
+      "column": "line_total_usd",
+      "nullable": "YES",
+      "precision": 14
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 0,
+      "table": "consignment_settlement_items",
+      "column": "line_total_syp",
+      "nullable": "YES",
+      "precision": 16
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "consignment_settlement_items",
+      "column": "source",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "timestamptz",
+      "type": "timestamp with time zone",
+      "scale": null,
+      "table": "consignment_settlement_items",
+      "column": "created_at",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "consignment_settlements",
+      "column": "id",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "consignment_settlements",
+      "column": "supplier_id",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "consignment_settlements",
+      "column": "supplier_name_snapshot",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 2,
+      "table": "consignment_settlements",
+      "column": "total_cost_usd",
+      "nullable": "YES",
+      "precision": 14
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 0,
+      "table": "consignment_settlements",
+      "column": "total_cost_syp",
+      "nullable": "YES",
+      "precision": 16
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "consignment_settlements",
+      "column": "status",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "bool",
+      "type": "boolean",
+      "scale": null,
+      "table": "consignment_settlements",
+      "column": "has_legacy_cost",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "consignment_settlements",
+      "column": "created_by",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "timestamptz",
+      "type": "timestamp with time zone",
+      "scale": null,
+      "table": "consignment_settlements",
+      "column": "created_at",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "inventory_movements",
+      "column": "id",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "inventory_movements",
+      "column": "product_id",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "int4",
+      "type": "integer",
+      "scale": 0,
+      "table": "inventory_movements",
+      "column": "quantity_delta",
+      "nullable": "NO",
+      "precision": 32
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "inventory_movements",
+      "column": "reason",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "inventory_movements",
+      "column": "created_by",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "timestamptz",
+      "type": "timestamp with time zone",
+      "scale": null,
+      "table": "inventory_movements",
+      "column": "created_at",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "products",
+      "column": "id",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "products",
+      "column": "name",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "products",
+      "column": "sku",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "products",
+      "column": "category_id",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 2,
+      "table": "products",
+      "column": "price_usd",
+      "nullable": "NO",
+      "precision": 10
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 2,
+      "table": "products",
+      "column": "price_syp",
+      "nullable": "NO",
+      "precision": 10
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 2,
+      "table": "products",
+      "column": "cost_usd",
+      "nullable": "NO",
+      "precision": 10
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 2,
+      "table": "products",
+      "column": "cost_syp",
+      "nullable": "NO",
+      "precision": 10
+    },
+    {
+      "udt": "int4",
+      "type": "integer",
+      "scale": 0,
+      "table": "products",
+      "column": "quantity",
+      "nullable": "NO",
+      "precision": 32
+    },
+    {
+      "udt": "timestamptz",
+      "type": "timestamp with time zone",
+      "scale": null,
+      "table": "products",
+      "column": "created_at",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "timestamptz",
+      "type": "timestamp with time zone",
+      "scale": null,
+      "table": "products",
+      "column": "updated_at",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "bool",
+      "type": "boolean",
+      "scale": null,
+      "table": "products",
+      "column": "is_consignment",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "products",
+      "column": "supplier_id",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "products",
+      "column": "image_url",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "timestamptz",
+      "type": "timestamp with time zone",
+      "scale": null,
+      "table": "products",
+      "column": "archived_at",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "profiles",
+      "column": "id",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "profiles",
+      "column": "email",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "profiles",
+      "column": "display_name",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "profiles",
+      "column": "role",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "bool",
+      "type": "boolean",
+      "scale": null,
+      "table": "profiles",
+      "column": "is_active",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "timestamptz",
+      "type": "timestamp with time zone",
+      "scale": null,
+      "table": "profiles",
+      "column": "created_at",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "timestamptz",
+      "type": "timestamp with time zone",
+      "scale": null,
+      "table": "profiles",
+      "column": "updated_at",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "purchase_needs",
+      "column": "id",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "purchase_needs",
+      "column": "name",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "int4",
+      "type": "integer",
+      "scale": 0,
+      "table": "purchase_needs",
+      "column": "quantity",
+      "nullable": "NO",
+      "precision": 32
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "purchase_needs",
+      "column": "notes",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "purchase_needs",
+      "column": "status",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "purchase_needs",
+      "column": "created_by",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "timestamptz",
+      "type": "timestamp with time zone",
+      "scale": null,
+      "table": "purchase_needs",
+      "column": "created_at",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "purchase_order_items",
+      "column": "id",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "purchase_order_items",
+      "column": "po_id",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "purchase_order_items",
+      "column": "product_id",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "int4",
+      "type": "integer",
+      "scale": 0,
+      "table": "purchase_order_items",
+      "column": "quantity",
+      "nullable": "NO",
+      "precision": 32
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 2,
+      "table": "purchase_order_items",
+      "column": "unit_price_usd",
+      "nullable": "NO",
+      "precision": 10
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 2,
+      "table": "purchase_order_items",
+      "column": "unit_price_syp",
+      "nullable": "NO",
+      "precision": 10
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 2,
+      "table": "purchase_order_items",
+      "column": "line_total_usd",
+      "nullable": "YES",
+      "precision": 12
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 2,
+      "table": "purchase_order_items",
+      "column": "line_total_syp",
+      "nullable": "YES",
+      "precision": 12
+    },
+    {
+      "udt": "timestamptz",
+      "type": "timestamp with time zone",
+      "scale": null,
+      "table": "purchase_order_items",
+      "column": "created_at",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "purchase_orders",
+      "column": "id",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "purchase_orders",
+      "column": "supplier_id",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "date",
+      "type": "date",
+      "scale": null,
+      "table": "purchase_orders",
+      "column": "order_date",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 2,
+      "table": "purchase_orders",
+      "column": "total_usd",
+      "nullable": "NO",
+      "precision": 12
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 2,
+      "table": "purchase_orders",
+      "column": "total_syp",
+      "nullable": "NO",
+      "precision": 12
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "purchase_orders",
+      "column": "status",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "timestamptz",
+      "type": "timestamp with time zone",
+      "scale": null,
+      "table": "purchase_orders",
+      "column": "created_at",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "purchase_orders",
+      "column": "created_by",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "purchase_returns",
+      "column": "id",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "purchase_returns",
+      "column": "product_id",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "purchase_returns",
+      "column": "po_id",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "int4",
+      "type": "integer",
+      "scale": 0,
+      "table": "purchase_returns",
+      "column": "quantity",
+      "nullable": "NO",
+      "precision": 32
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 2,
+      "table": "purchase_returns",
+      "column": "unit_price_usd",
+      "nullable": "NO",
+      "precision": 12
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 0,
+      "table": "purchase_returns",
+      "column": "unit_price_syp",
+      "nullable": "NO",
+      "precision": 15
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "purchase_returns",
+      "column": "reason",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "purchase_returns",
+      "column": "created_by",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "timestamptz",
+      "type": "timestamp with time zone",
+      "scale": null,
+      "table": "purchase_returns",
+      "column": "created_at",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "returns",
+      "column": "id",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "returns",
+      "column": "so_id",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "returns",
+      "column": "product_id",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "int4",
+      "type": "integer",
+      "scale": 0,
+      "table": "returns",
+      "column": "quantity",
+      "nullable": "NO",
+      "precision": 32
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 6,
+      "table": "returns",
+      "column": "unit_price_usd",
+      "nullable": "NO",
+      "precision": 14
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 6,
+      "table": "returns",
+      "column": "unit_price_syp",
+      "nullable": "NO",
+      "precision": 16
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "returns",
+      "column": "reason",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "timestamptz",
+      "type": "timestamp with time zone",
+      "scale": null,
+      "table": "returns",
+      "column": "created_at",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "sales_order_items",
+      "column": "id",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "sales_order_items",
+      "column": "so_id",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "sales_order_items",
+      "column": "product_id",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "int4",
+      "type": "integer",
+      "scale": 0,
+      "table": "sales_order_items",
+      "column": "quantity",
+      "nullable": "NO",
+      "precision": 32
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 6,
+      "table": "sales_order_items",
+      "column": "unit_price_usd",
+      "nullable": "NO",
+      "precision": 14
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 6,
+      "table": "sales_order_items",
+      "column": "unit_price_syp",
+      "nullable": "NO",
+      "precision": 16
+    },
+    {
+      "udt": "timestamptz",
+      "type": "timestamp with time zone",
+      "scale": null,
+      "table": "sales_order_items",
+      "column": "created_at",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "bool",
+      "type": "boolean",
+      "scale": null,
+      "table": "sales_order_items",
+      "column": "is_settled",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "timestamptz",
+      "type": "timestamp with time zone",
+      "scale": null,
+      "table": "sales_order_items",
+      "column": "settled_at",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "sales_order_items",
+      "column": "settled_by",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 2,
+      "table": "sales_order_items",
+      "column": "line_total_usd",
+      "nullable": "YES",
+      "precision": 12
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 2,
+      "table": "sales_order_items",
+      "column": "line_total_syp",
+      "nullable": "YES",
+      "precision": 12
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "sales_order_items",
+      "column": "product_name_snapshot",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "sales_order_items",
+      "column": "product_sku_snapshot",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 6,
+      "table": "sales_order_items",
+      "column": "unit_cost_usd_snapshot",
+      "nullable": "YES",
+      "precision": 14
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 6,
+      "table": "sales_order_items",
+      "column": "unit_cost_syp_snapshot",
+      "nullable": "YES",
+      "precision": 16
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "sales_order_items",
+      "column": "supplier_id_snapshot",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "sales_order_items",
+      "column": "supplier_name_snapshot",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "bool",
+      "type": "boolean",
+      "scale": null,
+      "table": "sales_order_items",
+      "column": "is_consignment_snapshot",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "sales_order_items",
+      "column": "snapshot_source",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "sales_orders",
+      "column": "id",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "date",
+      "type": "date",
+      "scale": null,
+      "table": "sales_orders",
+      "column": "order_date",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 2,
+      "table": "sales_orders",
+      "column": "total_usd",
+      "nullable": "NO",
+      "precision": 12
+    },
+    {
+      "udt": "numeric",
+      "type": "numeric",
+      "scale": 2,
+      "table": "sales_orders",
+      "column": "total_syp",
+      "nullable": "NO",
+      "precision": 12
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "sales_orders",
+      "column": "payment_method",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "sales_orders",
+      "column": "status",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "timestamptz",
+      "type": "timestamp with time zone",
+      "scale": null,
+      "table": "sales_orders",
+      "column": "created_at",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "int4",
+      "type": "integer",
+      "scale": 0,
+      "table": "sales_orders",
+      "column": "invoice_number",
+      "nullable": "NO",
+      "precision": 32
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "sales_orders",
+      "column": "created_by",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "date",
+      "type": "date",
+      "scale": null,
+      "table": "sales_orders",
+      "column": "business_date",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "settings",
+      "column": "id",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "settings",
+      "column": "key",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "settings",
+      "column": "value",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "timestamptz",
+      "type": "timestamp with time zone",
+      "scale": null,
+      "table": "settings",
+      "column": "updated_at",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "uuid",
+      "type": "uuid",
+      "scale": null,
+      "table": "suppliers",
+      "column": "id",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "suppliers",
+      "column": "name",
+      "nullable": "NO",
+      "precision": null
+    },
+    {
+      "udt": "text",
+      "type": "text",
+      "scale": null,
+      "table": "suppliers",
+      "column": "contact_info",
+      "nullable": "YES",
+      "precision": null
+    },
+    {
+      "udt": "timestamptz",
+      "type": "timestamp with time zone",
+      "scale": null,
+      "table": "suppliers",
+      "column": "created_at",
+      "nullable": "YES",
+      "precision": null
+    }
+  ],
+  "indexes": [
+    {
+      "name": "account_access_audit_pkey",
+      "table": "account_access_audit",
+      "definition": "CREATE UNIQUE INDEX account_access_audit_pkey ON public.account_access_audit USING btree (id)"
+    },
+    {
+      "name": "admin_user_update_failures_created_at_idx",
+      "table": "admin_user_update_failures",
+      "definition": "CREATE INDEX admin_user_update_failures_created_at_idx ON public.admin_user_update_failures USING btree (created_at DESC)"
+    },
+    {
+      "name": "admin_user_update_failures_pkey",
+      "table": "admin_user_update_failures",
+      "definition": "CREATE UNIQUE INDEX admin_user_update_failures_pkey ON public.admin_user_update_failures USING btree (id)"
+    },
+    {
+      "name": "business_operations_pkey",
+      "table": "business_operations",
+      "definition": "CREATE UNIQUE INDEX business_operations_pkey ON public.business_operations USING btree (operation_id)"
+    },
+    {
+      "name": "categories_pkey",
+      "table": "categories",
+      "definition": "CREATE UNIQUE INDEX categories_pkey ON public.categories USING btree (id)"
+    },
+    {
+      "name": "consignment_adjustments_pending_idx",
+      "table": "consignment_settlement_adjustments",
+      "definition": "CREATE INDEX consignment_adjustments_pending_idx ON public.consignment_settlement_adjustments USING btree (supplier_id, created_at) WHERE (settlement_id IS NULL)"
+    },
+    {
+      "name": "consignment_settlement_adjustments_pkey",
+      "table": "consignment_settlement_adjustments",
+      "definition": "CREATE UNIQUE INDEX consignment_settlement_adjustments_pkey ON public.consignment_settlement_adjustments USING btree (id)"
+    },
+    {
+      "name": "consignment_settlement_adjustments_return_id_key",
+      "table": "consignment_settlement_adjustments",
+      "definition": "CREATE UNIQUE INDEX consignment_settlement_adjustments_return_id_key ON public.consignment_settlement_adjustments USING btree (return_id)"
+    },
+    {
+      "name": "consignment_settlement_item_once_idx",
+      "table": "consignment_settlement_items",
+      "definition": "CREATE UNIQUE INDEX consignment_settlement_item_once_idx ON public.consignment_settlement_items USING btree (sales_order_item_id) WHERE (sales_order_item_id IS NOT NULL)"
+    },
+    {
+      "name": "consignment_settlement_items_pkey",
+      "table": "consignment_settlement_items",
+      "definition": "CREATE UNIQUE INDEX consignment_settlement_items_pkey ON public.consignment_settlement_items USING btree (id)"
+    },
+    {
+      "name": "consignment_settlements_pkey",
+      "table": "consignment_settlements",
+      "definition": "CREATE UNIQUE INDEX consignment_settlements_pkey ON public.consignment_settlements USING btree (id)"
+    },
+    {
+      "name": "inventory_movements_pkey",
+      "table": "inventory_movements",
+      "definition": "CREATE UNIQUE INDEX inventory_movements_pkey ON public.inventory_movements USING btree (id)"
+    },
+    {
+      "name": "idx_products_is_consignment",
+      "table": "products",
+      "definition": "CREATE INDEX idx_products_is_consignment ON public.products USING btree (is_consignment)"
+    },
+    {
+      "name": "idx_products_supplier_id",
+      "table": "products",
+      "definition": "CREATE INDEX idx_products_supplier_id ON public.products USING btree (supplier_id)"
+    },
+    {
+      "name": "products_pkey",
+      "table": "products",
+      "definition": "CREATE UNIQUE INDEX products_pkey ON public.products USING btree (id)"
+    },
+    {
+      "name": "products_sku_key",
+      "table": "products",
+      "definition": "CREATE UNIQUE INDEX products_sku_key ON public.products USING btree (sku)"
+    },
+    {
+      "name": "profiles_pkey",
+      "table": "profiles",
+      "definition": "CREATE UNIQUE INDEX profiles_pkey ON public.profiles USING btree (id)"
+    },
+    {
+      "name": "idx_purchase_needs_created_at",
+      "table": "purchase_needs",
+      "definition": "CREATE INDEX idx_purchase_needs_created_at ON public.purchase_needs USING btree (created_at DESC)"
+    },
+    {
+      "name": "idx_purchase_needs_status",
+      "table": "purchase_needs",
+      "definition": "CREATE INDEX idx_purchase_needs_status ON public.purchase_needs USING btree (status)"
+    },
+    {
+      "name": "purchase_needs_pkey",
+      "table": "purchase_needs",
+      "definition": "CREATE UNIQUE INDEX purchase_needs_pkey ON public.purchase_needs USING btree (id)"
+    },
+    {
+      "name": "purchase_order_items_pkey",
+      "table": "purchase_order_items",
+      "definition": "CREATE UNIQUE INDEX purchase_order_items_pkey ON public.purchase_order_items USING btree (id)"
+    },
+    {
+      "name": "purchase_orders_pkey",
+      "table": "purchase_orders",
+      "definition": "CREATE UNIQUE INDEX purchase_orders_pkey ON public.purchase_orders USING btree (id)"
+    },
+    {
+      "name": "idx_purchase_returns_created_at",
+      "table": "purchase_returns",
+      "definition": "CREATE INDEX idx_purchase_returns_created_at ON public.purchase_returns USING btree (created_at DESC)"
+    },
+    {
+      "name": "idx_purchase_returns_po",
+      "table": "purchase_returns",
+      "definition": "CREATE INDEX idx_purchase_returns_po ON public.purchase_returns USING btree (po_id)"
+    },
+    {
+      "name": "idx_purchase_returns_product",
+      "table": "purchase_returns",
+      "definition": "CREATE INDEX idx_purchase_returns_product ON public.purchase_returns USING btree (product_id)"
+    },
+    {
+      "name": "purchase_returns_pkey",
+      "table": "purchase_returns",
+      "definition": "CREATE UNIQUE INDEX purchase_returns_pkey ON public.purchase_returns USING btree (id)"
+    },
+    {
+      "name": "returns_pkey",
+      "table": "returns",
+      "definition": "CREATE UNIQUE INDEX returns_pkey ON public.returns USING btree (id)"
+    },
+    {
+      "name": "sales_order_items_pkey",
+      "table": "sales_order_items",
+      "definition": "CREATE UNIQUE INDEX sales_order_items_pkey ON public.sales_order_items USING btree (id)"
+    },
+    {
+      "name": "sales_orders_business_date_id_page_idx",
+      "table": "sales_orders",
+      "definition": "CREATE INDEX sales_orders_business_date_id_page_idx ON public.sales_orders USING btree (business_date DESC, id DESC)"
+    },
+    {
+      "name": "sales_orders_business_day_idx",
+      "table": "sales_orders",
+      "definition": "CREATE INDEX sales_orders_business_day_idx ON public.sales_orders USING btree (business_date, status, id)"
+    },
+    {
+      "name": "sales_orders_pkey",
+      "table": "sales_orders",
+      "definition": "CREATE UNIQUE INDEX sales_orders_pkey ON public.sales_orders USING btree (id)"
+    },
+    {
+      "name": "settings_key_key",
+      "table": "settings",
+      "definition": "CREATE UNIQUE INDEX settings_key_key ON public.settings USING btree (key)"
+    },
+    {
+      "name": "settings_pkey",
+      "table": "settings",
+      "definition": "CREATE UNIQUE INDEX settings_pkey ON public.settings USING btree (id)"
+    },
+    {
+      "name": "suppliers_pkey",
+      "table": "suppliers",
+      "definition": "CREATE UNIQUE INDEX suppliers_pkey ON public.suppliers USING btree (id)"
+    }
+  ],
+  "policies": [
+    {
+      "cmd": "SELECT",
+      "name": "admin_read_access_audit",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "account_access_audit",
+      "using": "has_app_role(ARRAY['admin'::text])"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "admin_user_update_failures_admin_read",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "admin_user_update_failures",
+      "using": "is_admin()"
+    },
+    {
+      "cmd": "ALL",
+      "name": "categories_manager_write",
+      "check": "has_app_role(ARRAY['admin'::text, 'manager'::text])",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "categories",
+      "using": "has_app_role(ARRAY['admin'::text, 'manager'::text])"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "categories_staff_read",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "categories",
+      "using": "has_app_role(ARRAY['admin'::text, 'manager'::text, 'cashier'::text])"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "consignment_settlement_adjustments_manager_read",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "consignment_settlement_adjustments",
+      "using": "has_app_role(ARRAY['admin'::text, 'manager'::text])"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "consignment_settlement_items_manager_read",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "consignment_settlement_items",
+      "using": "has_app_role(ARRAY['admin'::text, 'manager'::text])"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "consignment_settlements_manager_read",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "consignment_settlements",
+      "using": "has_app_role(ARRAY['admin'::text, 'manager'::text])"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "inventory_movements_manager_read",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "inventory_movements",
+      "using": "has_app_role(ARRAY['admin'::text, 'manager'::text])"
+    },
+    {
+      "cmd": "ALL",
+      "name": "products_manager_write",
+      "check": "has_app_role(ARRAY['admin'::text, 'manager'::text])",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "products",
+      "using": "has_app_role(ARRAY['admin'::text, 'manager'::text])"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "products_staff_read",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "products",
+      "using": "has_app_role(ARRAY['admin'::text, 'manager'::text, 'cashier'::text])"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "profiles_read_admin",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "profiles",
+      "using": "has_app_role(ARRAY['admin'::text])"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "profiles_read_own",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "profiles",
+      "using": "(id = auth.uid())"
+    },
+    {
+      "cmd": "ALL",
+      "name": "manager_access",
+      "check": "has_app_role(ARRAY['admin'::text, 'manager'::text])",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "purchase_needs",
+      "using": "has_app_role(ARRAY['admin'::text, 'manager'::text])"
+    },
+    {
+      "cmd": "ALL",
+      "name": "manager_access",
+      "check": "has_app_role(ARRAY['admin'::text, 'manager'::text])",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "purchase_order_items",
+      "using": "has_app_role(ARRAY['admin'::text, 'manager'::text])"
+    },
+    {
+      "cmd": "ALL",
+      "name": "manager_access",
+      "check": "has_app_role(ARRAY['admin'::text, 'manager'::text])",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "purchase_orders",
+      "using": "has_app_role(ARRAY['admin'::text, 'manager'::text])"
+    },
+    {
+      "cmd": "ALL",
+      "name": "manager_access",
+      "check": "has_app_role(ARRAY['admin'::text, 'manager'::text])",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "purchase_returns",
+      "using": "has_app_role(ARRAY['admin'::text, 'manager'::text])"
+    },
+    {
+      "cmd": "ALL",
+      "name": "manager_write",
+      "check": "has_app_role(ARRAY['admin'::text, 'manager'::text])",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "returns",
+      "using": "has_app_role(ARRAY['admin'::text, 'manager'::text])"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "staff_read",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "returns",
+      "using": "has_app_role(ARRAY['admin'::text, 'manager'::text, 'cashier'::text])"
+    },
+    {
+      "cmd": "ALL",
+      "name": "manager_write",
+      "check": "has_app_role(ARRAY['admin'::text, 'manager'::text])",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "sales_order_items",
+      "using": "has_app_role(ARRAY['admin'::text, 'manager'::text])"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "staff_read",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "sales_order_items",
+      "using": "has_app_role(ARRAY['admin'::text, 'manager'::text, 'cashier'::text])"
+    },
+    {
+      "cmd": "ALL",
+      "name": "manager_write",
+      "check": "has_app_role(ARRAY['admin'::text, 'manager'::text])",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "sales_orders",
+      "using": "has_app_role(ARRAY['admin'::text, 'manager'::text])"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "staff_read",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "sales_orders",
+      "using": "has_app_role(ARRAY['admin'::text, 'manager'::text, 'cashier'::text])"
+    },
+    {
+      "cmd": "ALL",
+      "name": "settings_admin_write",
+      "check": "has_app_role(ARRAY['admin'::text])",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "settings",
+      "using": "has_app_role(ARRAY['admin'::text])"
+    },
+    {
+      "cmd": "SELECT",
+      "name": "settings_staff_read",
+      "check": null,
+      "roles": [
+        "authenticated"
+      ],
+      "table": "settings",
+      "using": "has_app_role(ARRAY['admin'::text, 'manager'::text, 'cashier'::text])"
+    },
+    {
+      "cmd": "ALL",
+      "name": "manager_access",
+      "check": "has_app_role(ARRAY['admin'::text, 'manager'::text])",
+      "roles": [
+        "authenticated"
+      ],
+      "table": "suppliers",
+      "using": "has_app_role(ARRAY['admin'::text, 'manager'::text])"
+    }
+  ],
+  "functions": [
+    {
+      "args": "p_product_id uuid, p_delta integer, p_reason text",
+      "hash": "cdd289883318983f471d0b7bed5d398a",
+      "name": "adjust_stock",
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "security_definer": true,
+      "authenticated_execute": true,
+      "body_hash": "b5740f39fc8a5539360516c76cc2a771",
+      "normalized_body_hash": "077beda615d6047a225155b228df8622"
+    },
+    {
+      "args": "p_actor_id uuid, p_user_id uuid, p_display_name text, p_role text, p_is_active boolean",
+      "hash": "cedb55036e1f9ea233b7f8b6718ab8ed",
+      "name": "admin_update_profile",
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "security_definer": true,
+      "authenticated_execute": false,
+      "body_hash": "55ca2396aa46580c2fc64a4a0fe5f41b",
+      "normalized_body_hash": "55ca2396aa46580c2fc64a4a0fe5f41b"
+    },
+    {
+      "args": "p_rate numeric",
+      "hash": "b9f4db51aa3f7532ae0c994868e7b293",
+      "name": "bulk_update_syp_prices",
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "security_definer": true,
+      "authenticated_execute": true,
+      "body_hash": "34475cb6cf84516ec2fade4b3bc02396",
+      "normalized_body_hash": "34475cb6cf84516ec2fade4b3bc02396"
+    },
+    {
+      "args": "",
+      "hash": "79a20bd1e63e6469b56119d4fd9ce6b9",
+      "name": "capture_sale_item_snapshot",
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "security_definer": true,
+      "authenticated_execute": false,
+      "body_hash": "9f6ac63dff35dd3b2c18347a09bde49c",
+      "normalized_body_hash": "562629868aefd3f9efadbc4dd2c50d25"
+    },
+    {
+      "args": "p_total_usd numeric, p_total_syp numeric, p_items jsonb, p_payment_method text",
+      "hash": "581fa40240b5ab7f7dd3d822955fe015",
+      "name": "complete_sale",
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "security_definer": true,
+      "authenticated_execute": true,
+      "body_hash": "b041d57f1164b40656d851e4a1e9be8a",
+      "normalized_body_hash": "b041d57f1164b40656d851e4a1e9be8a"
+    },
+    {
+      "args": "p_total_usd numeric, p_total_syp numeric, p_items jsonb",
+      "hash": "f94925f55bfb5fcc99d04682540e25a9",
+      "name": "complete_sale_atomic",
+      "config": null,
+      "anon_execute": false,
+      "security_definer": false,
+      "authenticated_execute": false,
+      "body_hash": "11ee7703fade844dd090064a5ddad0ec",
+      "normalized_body_hash": "4e59b1691e9c590e3de09d9454aead25"
+    },
+    {
+      "args": "p_operation_id uuid, p_items jsonb, p_payment_method text",
+      "hash": "8922248e1657de85e3f8b5ffbde8332d",
+      "name": "complete_sale_v2",
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "security_definer": true,
+      "authenticated_execute": true,
+      "body_hash": "3b078bc0f3e19ae0c916af222c96ead5",
+      "normalized_body_hash": "fa40b68fb52bae91e783b7f6d4ab74b2"
+    },
+    {
+      "args": "p_operation_id uuid, p_supplier_id uuid, p_sales_item_ids uuid[]",
+      "hash": "ec34721c09a262e17405611624966da5",
+      "name": "create_consignment_settlement",
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "security_definer": true,
+      "authenticated_execute": true,
+      "body_hash": "652e61e4366703888dedcc423ae02459",
+      "normalized_body_hash": "cefe41a06fe570defe2317b31cef3eb6"
+    },
+    {
+      "args": "p_order jsonb, p_items jsonb",
+      "hash": "da2145c65b6878ebb221481e6fb9a4f3",
+      "name": "create_purchase_invoice",
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "security_definer": true,
+      "authenticated_execute": true,
+      "body_hash": "f860432cec7707a234dba3a4e9c3aa3a",
+      "normalized_body_hash": "f69596ddc4382f4a4f90c02fd9dbe3bc"
+    },
+    {
+      "args": "p_return jsonb",
+      "hash": "ec2d9a821553ca949328efc3ba481477",
+      "name": "create_purchase_return",
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "security_definer": true,
+      "authenticated_execute": true,
+      "body_hash": "3223a2c5752fd42e904daae0e9563c49",
+      "normalized_body_hash": "80d2b3ca933046c73dc8b82fa5f6d95d"
+    },
+    {
+      "args": "p_so_id uuid, p_reason text, p_items jsonb",
+      "hash": "afdff135123ace272df141abe72248ee",
+      "name": "create_return",
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "security_definer": true,
+      "authenticated_execute": true,
+      "body_hash": "7081c222c890ea20b0546ac7b7efc550",
+      "normalized_body_hash": "7081c222c890ea20b0546ac7b7efc550"
+    },
+    {
+      "args": "p_operation_id uuid, p_so_id uuid, p_reason text, p_items jsonb",
+      "hash": "0ca7254f7fe733b9ac79f17a4f2f7dc9",
+      "name": "create_return_v2",
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "security_definer": true,
+      "authenticated_execute": true,
+      "body_hash": "9c010732c7d00db57004f2a74eaadb77",
+      "normalized_body_hash": "04f87c1e5abc351c74aa149b20c5aa27"
+    },
+    {
+      "args": "p_return_id uuid",
+      "hash": "92b814b68bdea38979997075eeddc44b",
+      "name": "delete_purchase_return",
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "security_definer": true,
+      "authenticated_execute": true,
+      "body_hash": "329878b48728e5fd05eb8c4fc76e7f20",
+      "normalized_body_hash": "2e1d192f9af9f4fc40ecf0fe9b591f0b"
+    },
+    {
+      "args": "",
+      "hash": "b66d0973e3e13539ccdec3bc38dc3d37",
+      "name": "get_available_report_months",
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "security_definer": true,
+      "authenticated_execute": true,
+      "body_hash": "b51368e2bbf636f81ddb9e6fe3eb450b",
+      "normalized_body_hash": "b51368e2bbf636f81ddb9e6fe3eb450b"
+    },
+    {
+      "args": "p_operation_id uuid",
+      "hash": "2eef3984b648cbce8c8d6c93ed3d7fc8",
+      "name": "get_operation_status",
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "security_definer": true,
+      "authenticated_execute": true,
+      "body_hash": "827399eedd64294a0292e8aa666a190b",
+      "normalized_body_hash": "4fd41a220bd5e30ba9c42a9f3e82dd03"
+    },
+    {
+      "args": "p_cursor_date date, p_cursor_id uuid, p_page_size integer",
+      "hash": "3638ed6d8a2739c5b8aa72b5fb13f861",
+      "name": "get_sales_orders_page",
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "security_definer": true,
+      "authenticated_execute": true,
+      "body_hash": "001adc3f4fc326088152da30d8cd568c",
+      "normalized_body_hash": "001adc3f4fc326088152da30d8cd568c"
+    },
+    {
+      "args": "p_start_date date, p_end_date date, p_top_limit integer",
+      "hash": "c5f125244b24a58c1a19783df090cf52",
+      "name": "get_sales_report",
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "security_definer": true,
+      "authenticated_execute": true,
+      "body_hash": "84698b1ce6534e2432e7045764933d7b",
+      "normalized_body_hash": "84698b1ce6534e2432e7045764933d7b"
+    },
+    {
+      "args": "",
+      "hash": "6ade112203b4588714873e16bc6ea228",
+      "name": "handle_new_user",
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "security_definer": true,
+      "authenticated_execute": false,
+      "body_hash": "f3a3291c54a514f5b8fc264aa2a027ff",
+      "normalized_body_hash": "f3a3291c54a514f5b8fc264aa2a027ff"
+    },
+    {
+      "args": "p_roles text[]",
+      "hash": "d5c2b963839296c9949ac1fad220597c",
+      "name": "has_app_role",
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "security_definer": true,
+      "authenticated_execute": true,
+      "body_hash": "82efb80f4c6c2943c113738b42f09019",
+      "normalized_body_hash": "82efb80f4c6c2943c113738b42f09019"
+    },
+    {
+      "args": "",
+      "hash": "418bfa60f214df83949b6767644d4718",
+      "name": "is_admin",
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "security_definer": true,
+      "authenticated_execute": true,
+      "body_hash": "d9cf055dcaa63f28e20ac8f4f398f694",
+      "normalized_body_hash": "d9cf055dcaa63f28e20ac8f4f398f694"
+    },
+    {
+      "args": "p_product_ids uuid[]",
+      "hash": "2b76d413e58a085465120de798956036",
+      "name": "manager_product_data",
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "security_definer": true,
+      "authenticated_execute": true,
+      "body_hash": "51effa1ed6ee6eb5e70038d0654c2932",
+      "normalized_body_hash": "51effa1ed6ee6eb5e70038d0654c2932"
+    },
+    {
+      "args": "p_product_id uuid, p_quantity integer, p_unit_cost_usd numeric, p_unit_cost_syp numeric",
+      "hash": "d8c1ced3939f697562552896e0853373",
+      "name": "receive_stock",
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "security_definer": true,
+      "authenticated_execute": true,
+      "body_hash": "febe218369ba17361d02d84ebc0fd3d5",
+      "normalized_body_hash": "febe218369ba17361d02d84ebc0fd3d5"
+    },
+    {
+      "args": "",
+      "hash": "cb3e9c97e1f97685b12ad5837134787b",
+      "name": "record_settled_consignment_return",
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "security_definer": true,
+      "authenticated_execute": false,
+      "body_hash": "3d2796e96ad7dc30ff359f1a868148cd",
+      "normalized_body_hash": "995767042c6cde363c4d8f3a48473cc1"
+    },
+    {
+      "args": "p_rate numeric",
+      "hash": "e247dd0c5115bdf86222b4d60a98ba80",
+      "name": "set_exchange_rate",
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "security_definer": true,
+      "authenticated_execute": true,
+      "body_hash": "4813550ab3c02bde4872d242e782fe25",
+      "normalized_body_hash": "4813550ab3c02bde4872d242e782fe25"
+    },
+    {
+      "args": "",
+      "hash": "92d101df1fb47ba34957a85a2d20ceff",
+      "name": "set_sales_business_day",
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "security_definer": false,
+      "authenticated_execute": false,
+      "body_hash": "f650e420384367351bcd6bd8d017d725",
+      "normalized_body_hash": "1878e195a44a005960f18c76dc649a7d"
+    },
+    {
+      "args": "",
+      "hash": "8601febde070febbb56c606d492a816b",
+      "name": "sync_exchange_rate_prices",
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "security_definer": true,
+      "authenticated_execute": false,
+      "body_hash": "5af24cda46f5f358dd199fe0afdc6fce",
+      "normalized_body_hash": "5af24cda46f5f358dd199fe0afdc6fce"
+    },
+    {
+      "args": "",
+      "hash": "fcf27f1a1ccdb5f77b3525acf0b66cb3",
+      "name": "sync_profile_email",
+      "config": [
+        "search_path=\"\""
+      ],
+      "anon_execute": false,
+      "security_definer": true,
+      "authenticated_execute": false,
+      "body_hash": "561069973f76b94b8f0002d432d666be",
+      "normalized_body_hash": "561069973f76b94b8f0002d432d666be"
+    }
+  ],
+  "constraints": [
+    {
+      "name": "account_access_audit_pkey",
+      "table": "account_access_audit",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "admin_user_update_failures_actor_id_fkey",
+      "table": "admin_user_update_failures",
+      "definition": "FOREIGN KEY (actor_id) REFERENCES profiles(id)"
+    },
+    {
+      "name": "admin_user_update_failures_auth_fields_check",
+      "table": "admin_user_update_failures",
+      "definition": "CHECK ((auth_fields <@ ARRAY['email'::text, 'password'::text]))"
+    },
+    {
+      "name": "admin_user_update_failures_failed_stage_check",
+      "table": "admin_user_update_failures",
+      "definition": "CHECK ((failed_stage = 'profile_update'::text))"
+    },
+    {
+      "name": "admin_user_update_failures_failure_code_check",
+      "table": "admin_user_update_failures",
+      "definition": "CHECK (((length(failure_code) >= 1) AND (length(failure_code) <= 32)))"
+    },
+    {
+      "name": "admin_user_update_failures_pkey",
+      "table": "admin_user_update_failures",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "admin_user_update_failures_profile_fields_check",
+      "table": "admin_user_update_failures",
+      "definition": "CHECK ((profile_fields <@ ARRAY['display_name'::text, 'role'::text, 'is_active'::text]))"
+    },
+    {
+      "name": "admin_user_update_failures_target_id_fkey",
+      "table": "admin_user_update_failures",
+      "definition": "FOREIGN KEY (target_id) REFERENCES profiles(id)"
+    },
+    {
+      "name": "business_operations_actor_id_fkey",
+      "table": "business_operations",
+      "definition": "FOREIGN KEY (actor_id) REFERENCES auth.users(id)"
+    },
+    {
+      "name": "business_operations_operation_type_check",
+      "table": "business_operations",
+      "definition": "CHECK ((operation_type = ANY (ARRAY['sale'::text, 'sales_return'::text, 'purchase_invoice'::text, 'purchase_return'::text, 'purchase_return_void'::text, 'stock_adjustment'::text, 'consignment_settlement'::text])))"
+    },
+    {
+      "name": "business_operations_pkey",
+      "table": "business_operations",
+      "definition": "PRIMARY KEY (operation_id)"
+    },
+    {
+      "name": "categories_pkey",
+      "table": "categories",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "consignment_settlement_adjustments_created_by_fkey",
+      "table": "consignment_settlement_adjustments",
+      "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)"
+    },
+    {
+      "name": "consignment_settlement_adjustments_pkey",
+      "table": "consignment_settlement_adjustments",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "consignment_settlement_adjustments_quantity_delta_check",
+      "table": "consignment_settlement_adjustments",
+      "definition": "CHECK ((quantity_delta < 0))"
+    },
+    {
+      "name": "consignment_settlement_adjustments_return_id_fkey",
+      "table": "consignment_settlement_adjustments",
+      "definition": "FOREIGN KEY (return_id) REFERENCES returns(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "consignment_settlement_adjustments_return_id_key",
+      "table": "consignment_settlement_adjustments",
+      "definition": "UNIQUE (return_id)"
+    },
+    {
+      "name": "consignment_settlement_adjustments_sales_order_item_id_fkey",
+      "table": "consignment_settlement_adjustments",
+      "definition": "FOREIGN KEY (sales_order_item_id) REFERENCES sales_order_items(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "consignment_settlement_adjustments_settlement_id_fkey",
+      "table": "consignment_settlement_adjustments",
+      "definition": "FOREIGN KEY (settlement_id) REFERENCES consignment_settlements(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "consignment_settlement_adjustments_source_check",
+      "table": "consignment_settlement_adjustments",
+      "definition": "CHECK ((source = ANY (ARRAY['return_after_settlement'::text, 'legacy_unverified'::text])))"
+    },
+    {
+      "name": "consignment_settlement_adjustments_supplier_id_fkey",
+      "table": "consignment_settlement_adjustments",
+      "definition": "FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "consignment_settlement_items_pkey",
+      "table": "consignment_settlement_items",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "consignment_settlement_items_quantity_check",
+      "table": "consignment_settlement_items",
+      "definition": "CHECK ((quantity > 0))"
+    },
+    {
+      "name": "consignment_settlement_items_sales_order_item_id_fkey",
+      "table": "consignment_settlement_items",
+      "definition": "FOREIGN KEY (sales_order_item_id) REFERENCES sales_order_items(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "consignment_settlement_items_settlement_id_fkey",
+      "table": "consignment_settlement_items",
+      "definition": "FOREIGN KEY (settlement_id) REFERENCES consignment_settlements(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "consignment_settlement_items_source_check",
+      "table": "consignment_settlement_items",
+      "definition": "CHECK ((source = ANY (ARRAY['sale_snapshot'::text, 'legacy_current_catalog'::text, 'legacy_unknown'::text])))"
+    },
+    {
+      "name": "consignment_settlements_created_by_fkey",
+      "table": "consignment_settlements",
+      "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)"
+    },
+    {
+      "name": "consignment_settlements_pkey",
+      "table": "consignment_settlements",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "consignment_settlements_status_check",
+      "table": "consignment_settlements",
+      "definition": "CHECK ((status = ANY (ARRAY['settled'::text, 'legacy_unverified'::text])))"
+    },
+    {
+      "name": "consignment_settlements_supplier_id_fkey",
+      "table": "consignment_settlements",
+      "definition": "FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "inventory_movements_created_by_fkey",
+      "table": "inventory_movements",
+      "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)"
+    },
+    {
+      "name": "inventory_movements_pkey",
+      "table": "inventory_movements",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "inventory_movements_product_id_fkey",
+      "table": "inventory_movements",
+      "definition": "FOREIGN KEY (product_id) REFERENCES products(id)"
+    },
+    {
+      "name": "inventory_movements_quantity_delta_check",
+      "table": "inventory_movements",
+      "definition": "CHECK ((quantity_delta <> 0))"
+    },
+    {
+      "name": "inventory_movements_reason_check",
+      "table": "inventory_movements",
+      "definition": "CHECK ((length(btrim(reason)) > 0))"
+    },
+    {
+      "name": "products_category_id_fkey",
+      "table": "products",
+      "definition": "FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "products_pkey",
+      "table": "products",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "products_sku_key",
+      "table": "products",
+      "definition": "UNIQUE (sku)"
+    },
+    {
+      "name": "products_supplier_id_fkey",
+      "table": "products",
+      "definition": "FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "profiles_id_fkey",
+      "table": "profiles",
+      "definition": "FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "profiles_pkey",
+      "table": "profiles",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "profiles_role_check",
+      "table": "profiles",
+      "definition": "CHECK ((role = ANY (ARRAY['admin'::text, 'cashier'::text, 'manager'::text])))"
+    },
+    {
+      "name": "purchase_needs_created_by_fkey",
+      "table": "purchase_needs",
+      "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)"
+    },
+    {
+      "name": "purchase_needs_pkey",
+      "table": "purchase_needs",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "purchase_needs_status_check",
+      "table": "purchase_needs",
+      "definition": "CHECK ((status = ANY (ARRAY['pending'::text, 'ordered'::text])))"
+    },
+    {
+      "name": "purchase_order_items_pkey",
+      "table": "purchase_order_items",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "purchase_order_items_po_id_fkey",
+      "table": "purchase_order_items",
+      "definition": "FOREIGN KEY (po_id) REFERENCES purchase_orders(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "purchase_order_items_product_id_fkey",
+      "table": "purchase_order_items",
+      "definition": "FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "purchase_orders_created_by_fkey",
+      "table": "purchase_orders",
+      "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)"
+    },
+    {
+      "name": "purchase_orders_pkey",
+      "table": "purchase_orders",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "purchase_orders_supplier_id_fkey",
+      "table": "purchase_orders",
+      "definition": "FOREIGN KEY (supplier_id) REFERENCES suppliers(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "purchase_returns_created_by_fkey",
+      "table": "purchase_returns",
+      "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)"
+    },
+    {
+      "name": "purchase_returns_pkey",
+      "table": "purchase_returns",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "purchase_returns_po_id_fkey",
+      "table": "purchase_returns",
+      "definition": "FOREIGN KEY (po_id) REFERENCES purchase_orders(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "purchase_returns_product_id_fkey",
+      "table": "purchase_returns",
+      "definition": "FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "purchase_returns_quantity_check",
+      "table": "purchase_returns",
+      "definition": "CHECK ((quantity > 0))"
+    },
+    {
+      "name": "returns_pkey",
+      "table": "returns",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "returns_product_id_fkey",
+      "table": "returns",
+      "definition": "FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "returns_so_id_fkey",
+      "table": "returns",
+      "definition": "FOREIGN KEY (so_id) REFERENCES sales_orders(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "sales_order_items_pkey",
+      "table": "sales_order_items",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "sales_order_items_product_id_fkey",
+      "table": "sales_order_items",
+      "definition": "FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "sales_order_items_settled_by_fkey",
+      "table": "sales_order_items",
+      "definition": "FOREIGN KEY (settled_by) REFERENCES auth.users(id)"
+    },
+    {
+      "name": "sales_order_items_so_id_fkey",
+      "table": "sales_order_items",
+      "definition": "FOREIGN KEY (so_id) REFERENCES sales_orders(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "sales_orders_created_by_fkey",
+      "table": "sales_orders",
+      "definition": "FOREIGN KEY (created_by) REFERENCES auth.users(id)"
+    },
+    {
+      "name": "sales_orders_pkey",
+      "table": "sales_orders",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "settings_key_key",
+      "table": "settings",
+      "definition": "UNIQUE (key)"
+    },
+    {
+      "name": "settings_pkey",
+      "table": "settings",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "suppliers_pkey",
+      "table": "suppliers",
+      "definition": "PRIMARY KEY (id)"
+    }
+  ],
+  "triggers": [
+    {
+      "name": "returns_create_settlement_adjustment",
+      "table": "returns",
+      "definition": "CREATE TRIGGER returns_create_settlement_adjustment AFTER INSERT ON public.returns FOR EACH ROW EXECUTE FUNCTION record_settled_consignment_return()"
+    },
+    {
+      "name": "sales_order_items_capture_snapshot",
+      "table": "sales_order_items",
+      "definition": "CREATE TRIGGER sales_order_items_capture_snapshot BEFORE INSERT ON public.sales_order_items FOR EACH ROW EXECUTE FUNCTION capture_sale_item_snapshot()"
+    },
+    {
+      "name": "sales_orders_set_business_day",
+      "table": "sales_orders",
+      "definition": "CREATE TRIGGER sales_orders_set_business_day BEFORE INSERT ON public.sales_orders FOR EACH ROW EXECUTE FUNCTION set_sales_business_day()"
+    },
+    {
+      "name": "sync_exchange_rate_prices",
+      "table": "settings",
+      "definition": "CREATE TRIGGER sync_exchange_rate_prices AFTER INSERT OR UPDATE ON public.settings FOR EACH ROW WHEN ((new.key = 'exchange_rate'::text)) EXECUTE FUNCTION sync_exchange_rate_prices()"
+    }
+  ],
+  "column_access": [
+    {
+      "table": "account_access_audit",
+      "column": "id",
+      "default": "gen_random_uuid()",
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "account_access_audit",
+      "column": "actor_id",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "account_access_audit",
+      "column": "target_id",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "account_access_audit",
+      "column": "previous_role",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "account_access_audit",
+      "column": "new_role",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "account_access_audit",
+      "column": "previous_active",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "account_access_audit",
+      "column": "new_active",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "account_access_audit",
+      "column": "created_at",
+      "default": "now()",
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "admin_user_update_failures",
+      "column": "id",
+      "default": "gen_random_uuid()",
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "admin_user_update_failures",
+      "column": "actor_id",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "admin_user_update_failures",
+      "column": "target_id",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "admin_user_update_failures",
+      "column": "auth_fields",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "admin_user_update_failures",
+      "column": "profile_fields",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "admin_user_update_failures",
+      "column": "failed_stage",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "admin_user_update_failures",
+      "column": "failure_code",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "admin_user_update_failures",
+      "column": "created_at",
+      "default": "now()",
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "business_operations",
+      "column": "operation_id",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": false,
+      "authenticated_update": false
+    },
+    {
+      "table": "business_operations",
+      "column": "operation_type",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": false,
+      "authenticated_update": false
+    },
+    {
+      "table": "business_operations",
+      "column": "actor_id",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": false,
+      "authenticated_update": false
+    },
+    {
+      "table": "business_operations",
+      "column": "payload",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": false,
+      "authenticated_update": false
+    },
+    {
+      "table": "business_operations",
+      "column": "result",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": false,
+      "authenticated_update": false
+    },
+    {
+      "table": "business_operations",
+      "column": "created_at",
+      "default": "now()",
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": false,
+      "authenticated_update": false
+    },
+    {
+      "table": "categories",
+      "column": "id",
+      "default": "uuid_generate_v4()",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "categories",
+      "column": "name",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "categories",
+      "column": "created_at",
+      "default": "now()",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "consignment_settlement_adjustments",
+      "column": "id",
+      "default": "gen_random_uuid()",
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlement_adjustments",
+      "column": "settlement_id",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlement_adjustments",
+      "column": "sales_order_item_id",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlement_adjustments",
+      "column": "return_id",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlement_adjustments",
+      "column": "supplier_id",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlement_adjustments",
+      "column": "supplier_name_snapshot",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlement_adjustments",
+      "column": "product_name_snapshot",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlement_adjustments",
+      "column": "quantity_delta",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlement_adjustments",
+      "column": "unit_cost_usd_snapshot",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlement_adjustments",
+      "column": "unit_cost_syp_snapshot",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlement_adjustments",
+      "column": "amount_usd",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlement_adjustments",
+      "column": "amount_syp",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlement_adjustments",
+      "column": "source",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlement_adjustments",
+      "column": "created_by",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlement_adjustments",
+      "column": "created_at",
+      "default": "now()",
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlement_items",
+      "column": "id",
+      "default": "gen_random_uuid()",
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlement_items",
+      "column": "settlement_id",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlement_items",
+      "column": "sales_order_item_id",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlement_items",
+      "column": "product_name_snapshot",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlement_items",
+      "column": "supplier_id_snapshot",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlement_items",
+      "column": "quantity",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlement_items",
+      "column": "unit_cost_usd_snapshot",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlement_items",
+      "column": "unit_cost_syp_snapshot",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlement_items",
+      "column": "line_total_usd",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlement_items",
+      "column": "line_total_syp",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlement_items",
+      "column": "source",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlement_items",
+      "column": "created_at",
+      "default": "now()",
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlements",
+      "column": "id",
+      "default": "gen_random_uuid()",
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlements",
+      "column": "supplier_id",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlements",
+      "column": "supplier_name_snapshot",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlements",
+      "column": "total_cost_usd",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlements",
+      "column": "total_cost_syp",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlements",
+      "column": "status",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlements",
+      "column": "has_legacy_cost",
+      "default": "false",
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlements",
+      "column": "created_by",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "consignment_settlements",
+      "column": "created_at",
+      "default": "now()",
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "inventory_movements",
+      "column": "id",
+      "default": "gen_random_uuid()",
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "inventory_movements",
+      "column": "product_id",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "inventory_movements",
+      "column": "quantity_delta",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "inventory_movements",
+      "column": "reason",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "inventory_movements",
+      "column": "created_by",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "inventory_movements",
+      "column": "created_at",
+      "default": "now()",
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "products",
+      "column": "id",
+      "default": "uuid_generate_v4()",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "products",
+      "column": "name",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "products",
+      "column": "sku",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "products",
+      "column": "category_id",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "products",
+      "column": "price_usd",
+      "default": "0",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "products",
+      "column": "price_syp",
+      "default": "0",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "products",
+      "column": "cost_usd",
+      "default": "0",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": false,
+      "authenticated_update": true
+    },
+    {
+      "table": "products",
+      "column": "cost_syp",
+      "default": "0",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": false,
+      "authenticated_update": true
+    },
+    {
+      "table": "products",
+      "column": "quantity",
+      "default": "0",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "products",
+      "column": "created_at",
+      "default": "now()",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "products",
+      "column": "updated_at",
+      "default": "now()",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "products",
+      "column": "is_consignment",
+      "default": "false",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "products",
+      "column": "supplier_id",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": false,
+      "authenticated_update": true
+    },
+    {
+      "table": "products",
+      "column": "image_url",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "products",
+      "column": "archived_at",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "profiles",
+      "column": "id",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "profiles",
+      "column": "email",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "profiles",
+      "column": "display_name",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "profiles",
+      "column": "role",
+      "default": "'cashier'::text",
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "profiles",
+      "column": "is_active",
+      "default": "true",
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "profiles",
+      "column": "created_at",
+      "default": "now()",
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "profiles",
+      "column": "updated_at",
+      "default": "now()",
+      "anon_select": false,
+      "authenticated_insert": false,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "purchase_needs",
+      "column": "id",
+      "default": "gen_random_uuid()",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_needs",
+      "column": "name",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_needs",
+      "column": "quantity",
+      "default": "1",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_needs",
+      "column": "notes",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_needs",
+      "column": "status",
+      "default": "'pending'::text",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_needs",
+      "column": "created_by",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_needs",
+      "column": "created_at",
+      "default": "now()",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_order_items",
+      "column": "id",
+      "default": "uuid_generate_v4()",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_order_items",
+      "column": "po_id",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_order_items",
+      "column": "product_id",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_order_items",
+      "column": "quantity",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_order_items",
+      "column": "unit_price_usd",
+      "default": "0",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_order_items",
+      "column": "unit_price_syp",
+      "default": "0",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_order_items",
+      "column": "line_total_usd",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_order_items",
+      "column": "line_total_syp",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_order_items",
+      "column": "created_at",
+      "default": "now()",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_orders",
+      "column": "id",
+      "default": "uuid_generate_v4()",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_orders",
+      "column": "supplier_id",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_orders",
+      "column": "order_date",
+      "default": "CURRENT_DATE",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_orders",
+      "column": "total_usd",
+      "default": "0",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_orders",
+      "column": "total_syp",
+      "default": "0",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_orders",
+      "column": "status",
+      "default": "'pending'::text",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_orders",
+      "column": "created_at",
+      "default": "now()",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_orders",
+      "column": "created_by",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_returns",
+      "column": "id",
+      "default": "gen_random_uuid()",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_returns",
+      "column": "product_id",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_returns",
+      "column": "po_id",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_returns",
+      "column": "quantity",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_returns",
+      "column": "unit_price_usd",
+      "default": "0",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_returns",
+      "column": "unit_price_syp",
+      "default": "0",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_returns",
+      "column": "reason",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_returns",
+      "column": "created_by",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "purchase_returns",
+      "column": "created_at",
+      "default": "now()",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "returns",
+      "column": "id",
+      "default": "uuid_generate_v4()",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "returns",
+      "column": "so_id",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "returns",
+      "column": "product_id",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "returns",
+      "column": "quantity",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "returns",
+      "column": "unit_price_usd",
+      "default": "0",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "returns",
+      "column": "unit_price_syp",
+      "default": "0",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "returns",
+      "column": "reason",
+      "default": "''::text",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "returns",
+      "column": "created_at",
+      "default": "now()",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "sales_order_items",
+      "column": "id",
+      "default": "uuid_generate_v4()",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "sales_order_items",
+      "column": "so_id",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "sales_order_items",
+      "column": "product_id",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "sales_order_items",
+      "column": "quantity",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "sales_order_items",
+      "column": "unit_price_usd",
+      "default": "0",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "sales_order_items",
+      "column": "unit_price_syp",
+      "default": "0",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "sales_order_items",
+      "column": "created_at",
+      "default": "now()",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "sales_order_items",
+      "column": "is_settled",
+      "default": "false",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "sales_order_items",
+      "column": "settled_at",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "sales_order_items",
+      "column": "settled_by",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "sales_order_items",
+      "column": "line_total_usd",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "sales_order_items",
+      "column": "line_total_syp",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "sales_order_items",
+      "column": "product_name_snapshot",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "sales_order_items",
+      "column": "product_sku_snapshot",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "sales_order_items",
+      "column": "unit_cost_usd_snapshot",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "sales_order_items",
+      "column": "unit_cost_syp_snapshot",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "sales_order_items",
+      "column": "supplier_id_snapshot",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "sales_order_items",
+      "column": "supplier_name_snapshot",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "sales_order_items",
+      "column": "is_consignment_snapshot",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "sales_order_items",
+      "column": "snapshot_source",
+      "default": "'legacy_unknown'::text",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": false
+    },
+    {
+      "table": "sales_orders",
+      "column": "id",
+      "default": "uuid_generate_v4()",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "sales_orders",
+      "column": "order_date",
+      "default": "CURRENT_DATE",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "sales_orders",
+      "column": "total_usd",
+      "default": "0",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "sales_orders",
+      "column": "total_syp",
+      "default": "0",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "sales_orders",
+      "column": "payment_method",
+      "default": "'cash'::text",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "sales_orders",
+      "column": "status",
+      "default": "'completed'::text",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "sales_orders",
+      "column": "created_at",
+      "default": "now()",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "sales_orders",
+      "column": "invoice_number",
+      "default": "nextval('sales_orders_invoice_number_seq'::regclass)",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "sales_orders",
+      "column": "created_by",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "sales_orders",
+      "column": "business_date",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "settings",
+      "column": "id",
+      "default": "uuid_generate_v4()",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "settings",
+      "column": "key",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "settings",
+      "column": "value",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "settings",
+      "column": "updated_at",
+      "default": "now()",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "suppliers",
+      "column": "id",
+      "default": "uuid_generate_v4()",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "suppliers",
+      "column": "name",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "suppliers",
+      "column": "contact_info",
+      "default": null,
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    },
+    {
+      "table": "suppliers",
+      "column": "created_at",
+      "default": "now()",
+      "anon_select": false,
+      "authenticated_insert": true,
+      "authenticated_select": true,
+      "authenticated_update": true
+    }
+  ]
+}

@@ -92,6 +92,72 @@ test('offline checkout stays pending and retries the same operation after reconn
   expect(operationIds[1]).toBe(operationIds[0]);
 });
 
+test('a committed sale with a lost response is recovered after reload without a second sale', async ({ page }) => {
+  await mockBusiness(page, 'cashier');
+  let recovered = false;
+  const ids: string[] = [];
+  await page.route('**/rest/v1/rpc/complete_sale_v2', route => {
+    ids.push(String((route.request().postDataJSON() as { p_operation_id: string }).p_operation_id));
+    return route.abort('failed');
+  });
+  await page.route('**/rest/v1/rpc/get_operation_status', route => {
+    const body = route.request().postDataJSON() as { p_operation_id: string; p_operation_type?: string };
+    const found = recovered && body.p_operation_id === ids[0] && body.p_operation_type === 'sale';
+    return route.fulfill({ contentType: 'application/json', body: JSON.stringify(found
+      ? { found: true, result: { success: true, order_id: '30000000-0000-4000-8000-000000000003' } }
+      : { found: false }) });
+  });
+  await login(page);
+  await page.getByRole('button', { name: /Test lamp/ }).click();
+  await page.getByRole('button', { name: '$25.00 1', exact: true }).click();
+  await page.getByRole('button', { name: 'Complete Sale', exact: true }).click();
+  await expect(page.getByText('Sale result is not confirmed yet. Retry with the same operation.', { exact: true })).toBeVisible();
+  recovered = true;
+  await page.reload();
+  await expect(page.getByText('Operation confirmed.', { exact: true })).toBeVisible();
+  expect(ids).toHaveLength(1);
+  await expect.poll(() => page.evaluate(() => Object.keys(sessionStorage).filter(k => k.startsWith('casa-nova:pending:v1:')).length)).toBe(0);
+});
+
+test('switching accounts keeps another cashier’s pending sale private', async ({ page }) => {
+  test.setTimeout(90_000);
+  const first = '00000000-0000-4000-8000-000000000001';
+  const second = '00000000-0000-4000-8000-000000000002';
+  let account = first;
+  await mockBusiness(page, 'cashier', { getUserId: () => account });
+  const checked: string[] = [];
+  let operationId = '';
+  await page.route('**/rest/v1/rpc/complete_sale_v2', route => {
+    operationId = String((route.request().postDataJSON() as { p_operation_id: string }).p_operation_id);
+    return route.abort('failed');
+  });
+  await page.route('**/rest/v1/rpc/get_operation_status', route => {
+    checked.push(String((route.request().postDataJSON() as { p_operation_id: string }).p_operation_id));
+    return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ found: false }) });
+  });
+  await login(page);
+  await page.getByRole('button', { name: /Test lamp/ }).click();
+  await page.getByRole('button', { name: '$25.00 1', exact: true }).click();
+  await page.getByRole('button', { name: 'Complete Sale', exact: true }).click();
+  await expect(page.getByText('Sale result is not confirmed yet. Retry with the same operation.', { exact: true })).toBeVisible();
+  await page.goto('/profile');
+  await page.getByRole('button', { name: 'Logout', exact: true }).click();
+  await expect(page.getByLabel(/email/i)).toBeVisible({ timeout: 20_000 });
+  account = second;
+  checked.length = 0;
+  await login(page);
+  await expect(page.getByRole('heading', { name: 'Point of Sale', exact: true })).toBeVisible();
+  await expect(page.getByText('Unconfirmed operation · Sale')).toHaveCount(0);
+  expect(checked).not.toContain(operationId);
+  await page.goto('/profile');
+  await page.getByRole('button', { name: 'Logout', exact: true }).click();
+  await expect(page.getByLabel(/email/i)).toBeVisible({ timeout: 20_000 });
+  account = first;
+  await login(page);
+  await expect(page.getByText('Unconfirmed operation · Sale')).toBeVisible();
+  await expect.poll(() => checked.includes(operationId)).toBe(true);
+});
+
 test('a failed product save preserves the entered values for retry', async ({ page }) => {
   const {tables} = await mockBusiness(page);
   let fail=true;

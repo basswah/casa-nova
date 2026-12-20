@@ -192,15 +192,7 @@ src/
 - **أداء**: إزالة N+1 في سجل المبيعات، إزالة الكتابة داخل query، توحيد `withTimeout` في كل الـ hooks.
 - **جودة**: Error Boundary، ضبط QueryClient، إزالة الكود الميت وconsole.log، توحيد الأيقونات.
 
-### 📌 خطوات يدوية مطلوبة
-1. تشغيل الـ migrations الخمسة الجديدة على Supabase.
-2. نقل `purchase_needs.sql` و`purchase_returns.sql` إلى `migrations/` إن لم يُطبّقا.
-3. ضبط `ALLOWED_ORIGINS` في أسرار المشروع لتفعيل CORS المحصور في edge function.
-
-### 🔶 تحسينات مستقبلية (اختيارية)
-- حذف `cost_usd/cost_syp` من استعلام POS (منع كشف التكلفة).
-- منع admin من تعطيل/تخفيض نفسه.
-- إضافة معاملة ذرّية شاملة لفواتير الشراء (الجدول + البنود + المخزون كوحدة واحدة).
+تحديث 2026-12-18: راجع [خطة ديسمبر](docs/superpowers/plans/2026-12-14-pos-remediation.md) و[التحقق من الإصدار](docs/release-verification-2026-12-17.md).
 
 ---
 

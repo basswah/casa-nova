@@ -3,19 +3,19 @@ import { createCustomerReturn, OperationUncertainError } from '@/features/sales/
 import { salesQueryKeys } from '@/features/sales/hooks/useSalesOrders';
 import { reportQueryKeys } from '@/features/reports/hooks/useReports';
 import type { BatchReturnInput } from '@/types/sales';
+import { OperationRejected, useRetryableOperation } from '@/lib/use-retryable-operation';
 
 export const useCreateReturn = () => {
   const queryClient = useQueryClient();
+  const retryable = useRetryableOperation('sales_return');
 
   return useMutation({
-    mutationFn: async (payload: BatchReturnInput) => {
-      const { operation_id: operationId, ...returnPayload } = payload;
-      const result = await createCustomerReturn(operationId, returnPayload);
-      if (!result.success && !result.uncertain) {
-        throw new Error(result?.error || 'Return failed');
-      }
+    mutationFn: (payload: Omit<BatchReturnInput, 'operation_id'>) => retryable(payload, async operationId => {
+      const result = await createCustomerReturn(operationId, payload);
       if (result.uncertain) throw new OperationUncertainError(result.error || 'Return result is not confirmed');
-    },
+      if (!result.success) throw new OperationRejected(result.error || 'Return failed');
+      return result;
+    }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['products'] });
       queryClient.invalidateQueries({ queryKey: ['pos-products'] });

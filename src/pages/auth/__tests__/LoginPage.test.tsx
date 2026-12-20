@@ -5,8 +5,9 @@ import { LoginPage } from '../LoginPage';
 
 const mockSignIn = vi.fn().mockResolvedValue(undefined);
 const mockNavigate = vi.fn();
+let mockProfile: { is_active: boolean; role: 'cashier' } | null = null;
 vi.mock('@/features/admin/hooks/useUsers', () => ({
-  useProfile: () => ({ profile: null, loading: false, error: null, refresh: vi.fn() }),
+  useProfile: () => ({ profile: mockProfile, loading: false, error: null, refresh: vi.fn() }),
 }));
 
 vi.mock('react-router-dom', () => ({
@@ -27,7 +28,7 @@ vi.mock('@/store/rootStore', () => ({
 }));
 
 describe('LoginPage', () => {
-  beforeEach(() => { vi.clearAllMocks(); });
+  beforeEach(() => { vi.clearAllMocks(); mockProfile = null; });
   it('renders login form', () => {
     render(<LoginPage />);
 
@@ -83,17 +84,18 @@ describe('LoginPage', () => {
     });
   });
 
-  it('navigates to home on successful login', async () => {
+  it('waits for the active profile before navigating to the role home', async () => {
     mockSignIn.mockResolvedValueOnce(undefined);
     const user = userEvent.setup({ delay: null });
-    render(<LoginPage />);
+    const { rerender } = render(<LoginPage />);
 
     await user.type(screen.getByLabelText(/email/i), 'admin@example.com');
     await user.type(screen.getByLabelText(/password/i), 'admin123');
     await user.click(screen.getByRole('button', { name: /login/i }));
 
-    await waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith('/', { replace: true });
-    });
+    expect(mockNavigate).not.toHaveBeenCalled();
+    mockProfile = { is_active: true, role: 'cashier' };
+    rerender(<LoginPage />);
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/pos', { replace: true }));
   });
 });

@@ -1,10 +1,22 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { OperationRejected, useRetryableOperation } from '../use-retryable-operation';
+vi.mock('@/lib/operation-actor', () => ({ getOperationActor: () => 'test-user' }));
 
 describe('retryable purchase operations', () => {
+  it('shares an in-flight request when submitted twice', async () => {
+    const { result } = renderHook(() => useRetryableOperation('purchase_invoice'));
+    let finish!: (value: string) => void;
+    const execute = vi.fn(() => new Promise<string>(resolve => { finish = resolve; }));
+    const first = result.current({ quantity: 1 }, execute);
+    const second = result.current({ quantity: 1 }, execute);
+    expect(execute).toHaveBeenCalledTimes(1);
+    finish('saved');
+    await expect(Promise.all([first, second])).resolves.toEqual(['saved', 'saved']);
+  });
+
   it('reuses the ID after an uncertain result and rejects changed details', async () => {
-    const { result } = renderHook(() => useRetryableOperation());
+    const { result } = renderHook(() => useRetryableOperation('purchase_invoice'));
     const execute = vi.fn<(id: string) => Promise<string>>()
       .mockRejectedValueOnce(new Error('timeout')).mockResolvedValueOnce('saved');
     await expect(result.current({ quantity: 1 }, execute)).rejects.toThrow('timeout');
@@ -14,7 +26,7 @@ describe('retryable purchase operations', () => {
   });
 
   it('allows a new ID after a confirmed business rejection', async () => {
-    const { result } = renderHook(() => useRetryableOperation());
+    const { result } = renderHook(() => useRetryableOperation('purchase_invoice'));
     const execute = vi.fn<(id: string) => Promise<string>>()
       .mockRejectedValueOnce(new OperationRejected('invalid')).mockResolvedValueOnce('saved');
     await expect(result.current({ quantity: 1 }, execute)).rejects.toThrow('invalid');

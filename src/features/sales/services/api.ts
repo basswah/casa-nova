@@ -19,9 +19,11 @@ const operationStatusSchema = z.object({
   result: z.unknown().optional(),
 });
 
-const parseSaleResponse = (value: unknown): RpcSaleResponse => {
+const parseSaleResponse = (value: unknown, requireOrderId = false): RpcSaleResponse => {
   const parsed = saleResponseSchema.safeParse(value);
-  if (!parsed.success) return { success: false, error: 'Invalid response from sale service' };
+  if (!parsed.success || (requireOrderId && parsed.data.success && !parsed.data.order_id)) {
+    return { success: false, error: 'Invalid response from sale service' };
+  }
   return parsed.data;
 };
 
@@ -29,23 +31,31 @@ export class OperationUncertainError extends Error {
   readonly uncertain = true;
 }
 
-export const getOperationStatus = async (operationId: string): Promise<{ found: boolean; result?: RpcSaleResponse }> => {
+export const getOperationStatus = async (operationId: string, type?: 'sale' | 'sales_return'): Promise<{ found: boolean; result?: RpcSaleResponse }> => {
   const { data, error } = await withTimeout(
-    supabase.rpc('get_operation_status', { p_operation_id: operationId }),
+    supabase.rpc('get_operation_status', { p_operation_id: operationId, ...(type ? { p_operation_type: type } : {}) }),
     DEFAULT_TIMEOUT_MS,
     'Check sale status',
   );
   if (error) throw new Error(error.message);
   const parsed = operationStatusSchema.safeParse(data);
   if (!parsed.success) throw new Error('Invalid response from operation status service');
+  const result = parsed.data.result === undefined ? undefined : parseSaleResponse(parsed.data.result);
+  if (result?.error === 'Invalid response from sale service') throw new Error(result.error);
   return {
     found: parsed.data.found,
-    ...(parsed.data.result === undefined ? {} : { result: parseSaleResponse(parsed.data.result) }),
+    ...(result === undefined ? {} : { result }),
   };
 };
 
-const getOperationStatusOrUnknown = (operationId: string) =>
-  getOperationStatus(operationId).catch((): { found: boolean; result?: RpcSaleResponse } => ({ found: false }));
+const getOperationStatusOrUnknown = (operationId: string, type: 'sale' | 'sales_return') =>
+  getOperationStatus(operationId, type).catch((): { found: boolean; result?: RpcSaleResponse } => ({ found: false }));
+
+const confirmedSaleStatus = async (operationId: string) => {
+  const status = await getOperationStatusOrUnknown(operationId, 'sale');
+  return status.found && status.result && (!status.result.success || status.result.order_id)
+    ? status.result : undefined;
+};
 
 export const fetchSalesOrders = async () => {
   return fetchAllKeysetPages(async (cursor: KeysetCursor | null, pageSize) => {
@@ -134,20 +144,20 @@ export const completeSale = async (
     );
 
     if (error) {
-      const status = await getOperationStatusOrUnknown(operationId);
-      if (status.found && status.result) return status.result;
+      const status = await confirmedSaleStatus(operationId);
+      if (status) return status;
       return { success: false, uncertain: true, error: error.message };
     }
-    const result = parseSaleResponse(data);
+    const result = parseSaleResponse(data, true);
     if (result.error === 'Invalid response from sale service') {
-      const status = await getOperationStatusOrUnknown(operationId);
-      if (status.found && status.result) return status.result;
+      const status = await confirmedSaleStatus(operationId);
+      if (status) return status;
       return { success: false, uncertain: true, error: result.error };
     }
     return result;
   } catch (error) {
-    const status = await getOperationStatusOrUnknown(operationId);
-    if (status.found && status.result) return status.result;
+    const status = await confirmedSaleStatus(operationId);
+    if (status) return status;
     return { success: false, uncertain: true, error: error instanceof Error ? error.message : 'Sale result is not confirmed' };
   }
 };
@@ -168,18 +178,18 @@ export const createCustomerReturn = async (operationId: string, payload: Omit<Ba
     HEAVY_TIMEOUT_MS,
     'Create customer return',
   ).catch(async (err: unknown) => {
-    const status = await getOperationStatusOrUnknown(operationId);
+    const status = await getOperationStatusOrUnknown(operationId, 'sales_return');
     if (status.found && status.result) return { data: status.result, error: null };
     throw new OperationUncertainError(err instanceof Error ? err.message : 'Return result is not confirmed');
   });
   if (error) {
-    const status = await getOperationStatusOrUnknown(operationId);
+    const status = await getOperationStatusOrUnknown(operationId, 'sales_return');
     if (status.found && status.result) return status.result;
     throw new OperationUncertainError(error.message);
   }
   const result = parseSaleResponse(data);
   if (!result.success && result.error === 'Invalid response from sale service') {
-    const status = await getOperationStatusOrUnknown(operationId);
+    const status = await getOperationStatusOrUnknown(operationId, 'sales_return');
     if (status.found && status.result) return status.result;
     throw new OperationUncertainError(result.error);
   }

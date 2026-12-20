@@ -68,4 +68,12 @@ describe('sales operation RPCs', () => {
       { product_id: 'product-1', quantity: 2, unit_price_usd: 3, unit_price_syp: 300 },
     ])).resolves.toMatchObject({ success: false, uncertain: true });
   });
+
+  it('keeps a checkout without an order ID uncertain', async () => {
+    rpc.mockResolvedValueOnce({ data: { success: true }, error: null })
+      .mockResolvedValueOnce({ data: { found: false }, error: null });
+    await expect(completeSale('operation-1', [
+      { product_id: 'product-1', quantity: 1, unit_price_usd: 3, unit_price_syp: 300 },
+    ])).resolves.toMatchObject({ success: false, uncertain: true });
+  });
 });

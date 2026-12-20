@@ -18,8 +18,8 @@ export interface Product {
   quantity: number;
   is_consignment: boolean;
   supplier_id: string | null;
-  created_at: string;
-  updated_at: string;
+  created_at: string | null;
+  updated_at: string | null;
   archived_at?: string | null;
 }
 

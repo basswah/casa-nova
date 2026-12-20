@@ -11,6 +11,12 @@ const tests = [
   'supabase/tests/role_access.sql',
   'supabase/tests/reporting.sql',
   'supabase/tests/purchase_retries.sql',
+  'supabase/tests/purchase_status.sql',
+  'supabase/tests/product_catalog_permissions.sql',
+  'supabase/tests/consignment_history.sql',
+  'supabase/tests/pending_operation_status.sql',
+  'supabase/tests/profile_policy.sql',
+  'supabase/tests/legacy_sale_wrapper.sql',
 ].map(path => readFileSync(path, 'utf8')).join('\n');
 const begin = "BEGIN;\nSET LOCAL lock_timeout = '5s';\nSET LOCAL statement_timeout = '45s';\n";
 mkdirSync('.security', { recursive: true });

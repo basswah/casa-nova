@@ -57,4 +57,10 @@ describe('TopProductsTable', () => {
     expect(screen.getByText('50')).toBeInTheDocument();
     expect(screen.getByText('30')).toBeInTheDocument();
   });
+
+  it('identifies profit with incomplete historical cost coverage', () => {
+    renderTable({ data: [{ ...mockProducts[0], profitUsd: 0, profitCoverageRatio: 0 }] });
+    expect(screen.getByText(i18n.t('reports.legacyCostCoverage', { percent: 0 }))).toBeInTheDocument();
+    expect(screen.queryByText('$0.00')).not.toBeInTheDocument();
+  });
 });

@@ -63,7 +63,8 @@ test('an open cashier cart derives its SYP price from USD when only the rate cha
   expect(tables.products[0].price_syp).toBe(312500);
   await page.clock.fastForward(31_000);
   await expect(price).toHaveValue('325000');
-  await page.getByRole('button', { name: 'Complete Sale', exact: true }).click();
+  // The fake clock can pause animation frames used by Playwright's stability check.
+  await page.getByRole('button', { name: 'Complete Sale', exact: true }).click({ force: true });
   await expect(page.getByText('Sale completed successfully!', { exact: true })).toBeVisible();
   expect(tables.sales_order_items.at(-1)).toMatchObject({ unit_price_usd: 25, unit_price_syp: 325000, quantity: 1 });
 });

@@ -138,8 +138,13 @@ export const TopProductsTable = ({ data, loading, compact }: TopProductsTablePro
                   <p className="text-[10px] text-brand-muted/40 font-mono mt-0.5">
                     {p.quantitySold} {t('reports.sold')} · ${formatCurrency(p.totalUsd)}
                     <span className={`ml-1.5 ${p.profitUsd >= 0 ? 'text-emerald-400/80' : 'text-red-400/80'}`}>
-                      (${formatCurrency(p.profitUsd)})
+                      {p.profitCoverageRatio === 0 ? '—' : `($${formatCurrency(p.profitUsd)})`}
                     </span>
+                    {p.profitCoverageRatio !== undefined && p.profitCoverageRatio < 1 && (
+                      <span className="block text-amber-300/70">
+                        {t('reports.legacyCostCoverage', { percent: Math.round(p.profitCoverageRatio * 100) })}
+                      </span>
+                    )}
                   </p>
                 </div>
               </motion.div>
@@ -264,8 +269,13 @@ export const TopProductsTable = ({ data, loading, compact }: TopProductsTablePro
                     {/* Profit */}
                     <td className="px-4 md:px-5 py-4 text-right">
                       <span className={`text-sm font-mono tabular-nums font-medium ${p.profitUsd >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
-                        ${formatCurrency(p.profitUsd)}
+                        {p.profitCoverageRatio === 0 ? '—' : `$${formatCurrency(p.profitUsd)}`}
                       </span>
+                      {p.profitCoverageRatio !== undefined && p.profitCoverageRatio < 1 && (
+                        <p className="mt-1 text-[10px] text-amber-300/70">
+                          {t('reports.legacyCostCoverage', { percent: Math.round(p.profitCoverageRatio * 100) })}
+                        </p>
+                      )}
                     </td>
                   </motion.tr>
                 );

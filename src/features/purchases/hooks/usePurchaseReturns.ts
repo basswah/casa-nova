@@ -31,7 +31,7 @@ export const usePurchaseReturns = () => {
 
 export const useCreatePurchaseReturn = () => {
   const qc = useQueryClient();
-  const retryable = useRetryableOperation();
+  const retryable = useRetryableOperation('purchase_return');
   return useMutation({
     mutationFn: async (payload: NewPurchaseReturn) => {
       const data = await retryable(payload, id => createPurchaseReturn(id, payload));
@@ -47,7 +47,7 @@ export const useCreatePurchaseReturn = () => {
 
 export const useDeletePurchaseReturn = () => {
   const qc = useQueryClient();
-  const retryable = useRetryableOperation();
+  const retryable = useRetryableOperation('purchase_return_void');
   return useMutation({
     mutationFn: async (ret: PurchaseReturn) => {
       await retryable(ret.id, id => deletePurchaseReturn(id, ret.id));

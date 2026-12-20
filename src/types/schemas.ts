@@ -3,14 +3,16 @@ import { z } from 'zod';
 // ─── Helpers ────────────────────────────────────────────────
 // Supabase/Postgrest returns NUMERIC columns as strings to preserve
 // precision.  Use this helper so schemas accept both strings and numbers.
-const numeric = z.union([z.string(), z.number()]).pipe(z.coerce.number());
+const numeric = z.union([z.string().regex(/^\d+(?:\.\d+)?$/), z.number()])
+  .pipe(z.coerce.number().finite().nonnegative());
+const stockQuantity = z.number().int().nonnegative();
 
 // ─── Inventory ──────────────────────────────────────────────
 
 export const categorySchema = z.object({
   id: z.string(),
   name: z.string(),
-  created_at: z.string().optional(),
+  created_at: z.string().nullable().optional(),
 }).passthrough();
 
 export const productSchema = z.object({
@@ -24,11 +26,11 @@ export const productSchema = z.object({
   price_syp: numeric,
   cost_usd: numeric,
   cost_syp: numeric,
-  quantity: z.number(),
+  quantity: stockQuantity,
   is_consignment: z.boolean().optional().default(false),
   supplier_id: z.string().nullable().optional(),
-  created_at: z.string().optional(),
-  updated_at: z.string().optional(),
+  created_at: z.string().nullable().optional(),
+  updated_at: z.string().nullable().optional(),
 }).passthrough();
 
 export const productNameSchema = z.object({
@@ -45,7 +47,7 @@ export const posProductSchema = z.object({
   image_url: z.string().nullable().optional(),
   price_usd: numeric,
   price_syp: numeric,
-  quantity: z.number(),
+  quantity: stockQuantity,
   is_consignment: z.boolean().optional().default(false),
 }).passthrough();
 
@@ -66,7 +68,7 @@ export const salesOrderItemSchema = z.object({
   id: z.string(),
   so_id: z.string(),
   product_id: z.string().nullable(),
-  quantity: z.number(),
+  quantity: stockQuantity,
   unit_price_usd: numeric,
   unit_price_syp: numeric,
   line_total_usd: numeric,
@@ -78,7 +80,7 @@ export const returnRecordSchema = z.object({
   id: z.string(),
   so_id: z.string(),
   product_id: z.string(),
-  quantity: z.number(),
+  quantity: stockQuantity,
   unit_price_usd: numeric,
   unit_price_syp: numeric,
   reason: z.string(),
@@ -109,7 +111,7 @@ export const purchaseOrderItemSchema = z.object({
   id: z.string(),
   po_id: z.string(),
   product_id: z.string().nullable(),
-  quantity: z.number(),
+  quantity: stockQuantity,
   unit_price_usd: numeric,
   unit_price_syp: numeric,
   line_total_usd: numeric,
@@ -120,7 +122,7 @@ export const purchaseOrderItemSchema = z.object({
 export const purchaseNeedSchema = z.object({
   id: z.string(),
   name: z.string(),
-  quantity: z.number(),
+  quantity: stockQuantity,
   notes: z.string().nullable(),
   status: z.string(),
   created_by: z.string().nullable(),
@@ -131,7 +133,7 @@ export const purchaseReturnSchema = z.object({
   id: z.string(),
   product_id: z.string().nullable(),
   po_id: z.string().nullable(),
-  quantity: z.number(),
+  quantity: stockQuantity,
   unit_price_usd: numeric,
   unit_price_syp: numeric,
   reason: z.string().nullable(),

@@ -11,6 +11,7 @@ import { ToastContainer } from "@/features/shared/components/Toast";
 import { ShortcutsHelp } from "@/features/shared/components/ShortcutsHelp";
 import { SkeletonCard } from "@/features/shared/components/Skeleton";
 import { canAccessRoute } from "@/lib/permissions";
+import { PendingOperationsNotice } from '@/features/shared/components/PendingOperationsNotice';
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `px-4 py-2 text-sm font-medium rounded-lg transition-all duration-300 ease-out-expo ${
@@ -128,6 +129,7 @@ export const RootLayout = () => {
         {t("common.skipToContent") || "Skip to content"}
       </a>
       <ToastContainer />
+      {profile?.is_active && <PendingOperationsNotice key={user.id} actorId={user.id} />}
 
       {/* Desktop navbar - full links only on xl+ */}
       <nav className="bg-brand-dark border-b border-brand-border hidden xl:block">
@@ -251,7 +253,7 @@ export const RootLayout = () => {
       </div>
 
       <main id="main-content" className="flex-1 p-6">
-        <Outlet />
+        <Outlet key={user.id} />
       </main>
       <ShortcutsHelp />
     </div>

@@ -1,10 +1,11 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
-import { toArray, withTimeout, DEFAULT_TIMEOUT_MS, HEAVY_TIMEOUT_MS } from '@/lib/supabase-utils';
-import { productSchema } from '@/types/schemas';
+import { withTimeout, HEAVY_TIMEOUT_MS } from '@/lib/supabase-utils';
+import { fetchProductCatalog } from '../services/product-pages';
 import type { Product, NewProduct, UpdateProduct } from '@/types/inventory';
 import { useSettings } from '@/features/settings/hooks/useSettingsQuery';
 import { usdToSyp } from '@/lib/currency';
+import { catalogUpdateSchema } from '../services/catalog';
 
 export const useProducts = () => {
   const settings = useSettings();
@@ -15,13 +16,7 @@ export const useProducts = () => {
     refetchOnWindowFocus: true,
     refetchInterval: 30_000,
     queryFn: async () => {
-      const { data, error } = await withTimeout(
-        supabase.rpc('manager_product_data', { p_product_ids: null }),
-        DEFAULT_TIMEOUT_MS,
-        'Fetch products',
-      );
-      if (error) throw new Error(error.message);
-      return toArray(data, productSchema) as Product[];
+      return await fetchProductCatalog('manager') as Product[];
     },
     select: (products) => products.map(product => ({
       ...product,
@@ -38,7 +33,7 @@ export const useCreateProduct = () => {
   return useMutation({
     mutationFn: async (payload: NewProduct): Promise<Pick<Product, 'id' | 'name'>> => {
       const { data, error } = await withTimeout(
-        supabase.from('products').insert(payload as unknown as never).select('id, name').single(),
+        supabase.from('products').insert(payload).select('id, name').single(),
         HEAVY_TIMEOUT_MS,
         'Create product',
       );
@@ -58,7 +53,7 @@ export const useUpdateProduct = () => {
   return useMutation({
     mutationFn: async ({ id, payload }: { id: string; payload: UpdateProduct }) => {
       const { error } = await withTimeout(
-        supabase.from('products').update(payload as unknown as never).eq('id', id),
+        supabase.from('products').update(catalogUpdateSchema.parse(payload)).eq('id', id),
         HEAVY_TIMEOUT_MS,
         'Update product',
       );

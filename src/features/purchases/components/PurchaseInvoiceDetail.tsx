@@ -25,8 +25,8 @@ export const PurchaseInvoiceDetail = ({ orderId, onClose }: PurchaseInvoiceDetai
   if (!orderId) return null;
 
   const handleCancel = async () => {
-    if (!order) return;
-    if (confirm(t('purchases.cancelConfirm', 'Cancel this invoice?'))) {
+    if (!order || order.status !== 'pending' || deleting) return;
+    if (confirm(t('purchases.cancelPendingConfirm'))) {
       setDeleting(true);
       try {
         await updateStatus.mutateAsync({ id: order.id, status: 'cancelled' });
@@ -124,6 +124,9 @@ export const PurchaseInvoiceDetail = ({ orderId, onClose }: PurchaseInvoiceDetai
         </div>
 
         {order.status === 'received' && (
+          <p className="mt-6 text-sm text-brand-muted">{t('purchases.receivedCancellationNotice')}</p>
+        )}
+        {order.status === 'pending' && (
           <div className="mt-6 pt-6 border-t border-brand-border/50">
             <button
               onClick={handleCancel}

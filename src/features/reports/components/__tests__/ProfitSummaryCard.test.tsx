@@ -42,4 +42,10 @@ describe('ProfitSummaryCard', () => {
     renderCard();
     expect(screen.getByText(i18n.t('reports.profit', 'Profit'))).toBeInTheDocument();
   });
+
+  it('does not present unknown cost as zero profit', () => {
+    renderCard({ data: { profitUsd: 0, costCoverageRatio: 0 } });
+    expect(screen.getByText(i18n.t('reports.legacyCostCoverage', { percent: 0 }))).toBeInTheDocument();
+    expect(screen.queryAllByText('0.00')).toHaveLength(0);
+  });
 });

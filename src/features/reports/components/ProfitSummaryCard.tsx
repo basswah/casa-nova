@@ -27,6 +27,7 @@ export const ProfitSummaryCard = ({ data, loading }: ProfitSummaryCardProps) => 
   const exchangeRate = settings?.exchangeRate ?? 0;
   const profitSyp = profitUsd * exchangeRate;
   const isPositive = profitUsd >= 0;
+  const noCostCoverage = data?.costCoverageRatio === 0;
 
   if (loading) {
     return (
@@ -89,19 +90,19 @@ export const ProfitSummaryCard = ({ data, loading }: ProfitSummaryCardProps) => 
               ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/15'
               : 'bg-red-500/10 text-red-400 border border-red-500/15'
           }`}>
-            {isPositive ? <ArrowUpRight size={10} weight="bold" /> : <ArrowDownRight size={10} weight="bold" />}
-            {isPositive ? '+' : '-'}{fmt(Math.abs(profitUsd))}
+            {!noCostCoverage && (isPositive ? <ArrowUpRight size={10} weight="bold" /> : <ArrowDownRight size={10} weight="bold" />)}
+            {noCostCoverage ? '—' : `${isPositive ? '+' : '-'}${fmt(Math.abs(profitUsd))}`}
           </div>
         </div>
 
         {/* Main Value — USD */}
         <div className="mb-2">
           <div className="flex items-baseline gap-2">
-            <span className={`text-[11px] font-mono font-medium ${isPositive ? 'text-emerald-400/50' : 'text-red-400/50'}`}>$</span>
+            {!noCostCoverage && <span className={`text-[11px] font-mono font-medium ${isPositive ? 'text-emerald-400/50' : 'text-red-400/50'}`}>$</span>}
             <p className={`text-3xl md:text-[2.5rem] font-bold font-mono tracking-tight leading-none ${
               isPositive ? 'text-emerald-400' : 'text-red-400'
             }`}>
-              {fmt(Math.abs(profitUsd))}
+              {noCostCoverage ? '—' : fmt(Math.abs(profitUsd))}
             </p>
           </div>
           <p className={`mt-1 text-xs font-medium ${isPositive ? 'text-emerald-400/60' : 'text-red-400/60'}`}>
@@ -135,7 +136,7 @@ export const ProfitSummaryCard = ({ data, loading }: ProfitSummaryCardProps) => 
           </div>
           <div className="flex items-center gap-1.5">
             <span className={`text-sm font-mono font-bold ${isPositive ? 'text-emerald-300/80' : 'text-red-300/80'}`}>
-              {fmtCompact(profitSyp)}
+              {noCostCoverage ? '—' : fmtCompact(profitSyp)}
             </span>
             <span className="text-[10px] text-brand-muted/30 font-medium">ل.س</span>
           </div>

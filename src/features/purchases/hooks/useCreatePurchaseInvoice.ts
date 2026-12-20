@@ -12,7 +12,7 @@ interface InvoiceItem {
 
 export const useCreatePurchaseInvoice = () => {
   const qc = useQueryClient();
-  const retryable = useRetryableOperation();
+  const retryable = useRetryableOperation('purchase_invoice');
 
   return useMutation({
     mutationFn: async ({

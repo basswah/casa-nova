@@ -113,3 +113,19 @@ second adds a service-role write and admin-only read audit for partial account
 updates. Regenerate `.security/verify.sql` and run it again; it now includes
 reporting and audit access assertions alongside the role-access suite. The
 1,001-row keyset boundary and tied-date behavior are covered by local Vitest.
+
+## Release verification
+
+The hosted migration ledger was reconciled on 2026-12-18. Check
+`supabase db push --dry-run --linked --skip-vault` before applying any forward
+migration. Never reset a linked production database.
+
+GitHub Actions runs the clean local Supabase rebuild, transactional SQL tests
+and Deno check. Local Docker installation is optional. The SQL test runner
+rolls back its fixtures. Production checks use read-only queries through MCP.
+
+Before promoting a frontend release, confirm the backup and rollback plan with
+the store owner. Free projects should maintain encrypted off-site logical
+backups. Database backups exclude Storage objects. See
+[Supabase backups](https://supabase.com/docs/guides/platform/backups).
+Never commit database dumps, access tokens or service-role credentials.

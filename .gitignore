@@ -36,4 +36,5 @@ blob-report/
 
 # Supabase CLI project cache (may contain local connection metadata)
 supabase/.temp/
+supabase/.branches/
 .security/
