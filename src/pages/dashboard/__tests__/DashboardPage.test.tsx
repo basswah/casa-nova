@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { I18nextProvider } from 'react-i18next';
 import i18n from '@/i18n/i18n';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { DashboardPage } from '../DashboardPage';
 import * as useDashboardModule from '@/features/dashboard/hooks/useDashboard';
 
@@ -52,7 +53,7 @@ describe('DashboardPage', () => {
     return render(
       <QueryClientProvider client={queryClient}>
         <I18nextProvider i18n={i18n}>
-          <DashboardPage />
+          <MemoryRouter><DashboardPage /></MemoryRouter>
         </I18nextProvider>
       </QueryClientProvider>
     );
@@ -93,6 +94,13 @@ describe('DashboardPage', () => {
     renderPage();
     expect(screen.getByText(i18n.t('purchases.status.pending'))).toBeInTheDocument();
     expect(screen.getByText(i18n.t('purchases.status.received'))).toBeInTheDocument();
+  });
+
+  it('links activity and low-stock metrics to their details', () => {
+    renderPage();
+    expect(screen.getByText('$50.00').closest('a')).toHaveAttribute('href', '/sales?order=1');
+    expect(screen.getByTitle('po-id-001').closest('a')).toHaveAttribute('href', '/purchases/po-id-001');
+    expect(screen.getByText('3').closest('a')).toHaveAttribute('href', '/inventory?stock=low');
   });
 
   it('shows loading state', () => {

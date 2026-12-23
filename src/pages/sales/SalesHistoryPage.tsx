@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { formatStoreDisplayDate } from '@/lib/display-date';
 import { AnimatePresence, motion, type Easing } from 'framer-motion';
@@ -51,24 +52,28 @@ const stagger = {
 
 export const SalesHistoryPage = () => {
   const { t } = useTranslation();
+  const [params, setParams] = useSearchParams();
+  const linkedOrder = params.get('order');
+  const dateParam = params.get('date');
+  const linkedDate = dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : null;
   const { data: orders = [], isLoading, error: ordersError, refetch: refetchOrders } = useSalesOrders();
   // Bulk-fetch all order items in a single query (no N+1 per card).
   const { data: itemsByOrder, error: itemsError, refetch: refetchItems } = useSalesOrdersItems(orders.map((o) => o.id));
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(linkedOrder);
   const [selectedItems, setSelectedItems] = useState<Record<string, SelectedItem[]>>({});
   const [batchTarget, setBatchTarget] = useState<{ soId: string; singleItem?: SelectedItem } | null>(null);
   const [batchReason, setBatchReason] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(linkedOrder ?? '');
   const [returnError, setReturnError] = useState<string | null>(null);
   const [pendingReturn, setPendingReturn] = useState<Omit<BatchReturnInput, 'operation_id'> | null>(null);
-  const [showCancelled, setShowCancelled] = useState(false);
+  const [showCancelled, setShowCancelled] = useState(Boolean(linkedOrder));
   const reviewItems = batchTarget
     ? batchTarget.singleItem ? [batchTarget.singleItem] : selectedItems[batchTarget.soId] ?? []
     : [];
 
   const activeOrders = useMemo(
-    () => orders.filter((o) => showCancelled || o.status === 'completed'),
-    [orders, showCancelled],
+    () => orders.filter(o => (showCancelled || o.status === 'completed') && (!linkedDate || o.business_date === linkedDate)),
+    [orders, showCancelled, linkedDate],
   );
 
   const createReturn = useCreateReturn();
@@ -103,6 +108,7 @@ export const SalesHistoryPage = () => {
     if (!searchQuery) return activeOrders;
     const q = searchQuery.toLowerCase().trim();
     return activeOrders.filter((order) => {
+      if (order.id.toLowerCase().includes(q)) return true;
       const items = itemsByOrder?.get(order.id) ?? [];
       return items.some((item) => {
         const name = item.product_id ? productNameMap.get(item.product_id) : null;
@@ -248,7 +254,7 @@ export const SalesHistoryPage = () => {
               {t('sales.title')}
             </h1>
             <p className="text-xs md:text-sm text-brand-muted mt-1 tracking-tight">
-              {orders.length} {t('common.orders', { defaultValue: 'Orders' })} &middot; ${totalUsd.toFixed(2)} {t('common.total', { defaultValue: 'Total' })}
+              {activeOrders.length} {t('common.orders', { defaultValue: 'Orders' })} &middot; ${totalUsd.toFixed(2)} {t('common.total', { defaultValue: 'Total' })}
             </p>
           </div>
           <div className="relative w-full sm:w-56">
@@ -266,6 +272,15 @@ export const SalesHistoryPage = () => {
             />
           </div>
         </div>
+
+        {linkedDate && <div className="flex flex-wrap items-center gap-3 text-sm text-brand-muted">
+          <span>{t('sales.storeDateFilter', { date: linkedDate })}</span>
+          <button type="button" className="underline text-brand-accent" onClick={() => {
+            const next = new URLSearchParams(params);
+            next.delete('date');
+            setParams(next, { replace: true });
+          }}>{t('sales.clearStoreDate')}</button>
+        </div>}
 
         <div className="flex items-center justify-between">
           <label className="inline-flex items-center gap-2 cursor-pointer select-none" htmlFor="show-cancelled">

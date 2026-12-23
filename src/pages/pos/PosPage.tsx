@@ -134,7 +134,7 @@ export const PosPage = () => {
       if (err instanceof OperationRejected || (err instanceof PendingStorageError && !err.resultConfirmed) || err instanceof PendingOperationConflict) {
         setPendingCheckout(null);
       }
-      setCheckoutError(err instanceof Error ? err.message : t('common.error'));
+      setCheckoutError(t(err instanceof OperationRejected ? 'pos.saleRejected' : 'pos.saleUnconfirmed'));
     } finally {
       checkoutLock.current = false;
       setCheckingOut(false);

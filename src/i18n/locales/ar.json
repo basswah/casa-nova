@@ -78,7 +78,8 @@
     "openNavigation": "فتح قائمة التنقل",
     "closeNavigation": "إغلاق قائمة التنقل",
     "usd": "دولار",
-    "syp": "ل.س"
+    "syp": "ل.س",
+    "saveFailed": "تعذر الحفظ. تحقق من صلاحياتك أو الاتصال وحاول مجددًا."
   },
   "dashboard": {
     "staleData": "تعذر التحديث. تُعرض آخر بيانات تم تحميلها.",
@@ -91,7 +92,9 @@
     "outOfStock": "منتهية الكمية",
     "recentSales": "آخر المبيعات",
     "recentOrders": "آخر أوامر الشراء",
-    "welcome": "مرحباً بعودتك! إليك ما يحدث اليوم."
+    "welcome": "مرحباً بعودتك! إليك ما يحدث اليوم.",
+    "viewSale": "عرض البيع",
+    "viewPurchase": "عرض فاتورة الشراء"
   },
   "nav": {
     "inventory": "المخزون",
@@ -147,7 +150,13 @@
     "consignment": "برسم البيع",
     "filterAll": "الكل",
     "filterConsignment": "برسم البيع",
-    "filterRegular": "عادي"
+    "filterRegular": "عادي",
+    "retailValueUsd": "قيمة بيع المخزون النشط بالدولار دون برسم البيع",
+    "clearLowStockFilter": "إلغاء مرشح المخزون المنخفض",
+    "categoryNameInvalid": "أدخل اسم تصنيف بين 1 و100 حرف.",
+    "adjustRejected": "رُفض تعديل المخزون. تحقق من الكمية والسبب.",
+    "adjustUnconfirmed": "تعذر تأكيد التعديل. أعد المحاولة بالتفاصيل نفسها أو راجع العملية المعلقة.",
+    "costValueUsd": "تكلفة شراء المخزون النشط بالدولار دون برسم البيع"
   },
   "pos": {
     "positivePriceRequired": "يجب أن يبقى سعر كل قطعة موجباً بعد الخصم.",
@@ -191,7 +200,10 @@
     "totalProducts": "المنتجات",
     "totalQuantity": "إجمالي الكمية",
     "cartItems": "أصناف السلة",
-    "cartTotal": "مجموع السلة"
+    "cartTotal": "مجموع السلة",
+    "addToCartHint": "اختر منتجًا لإضافته إلى السلة.",
+    "saleRejected": "رُفضت العملية. راجع السلة وحاول مجددًا.",
+    "saleUnconfirmed": "تعذر تأكيد البيع. تحقق من حالته قبل إعادة المحاولة."
   },
   "purchases": {
     "productPricesRequired": "أدخل تكلفة وسعر بيع صالحين. أدخل الصفر صراحة إذا كان مقصوداً.",
@@ -422,7 +434,13 @@
     "isConsignment": "بضاعة برسم البيع",
     "consignmentHint": "بضاعة برسم البيع",
     "supplier": "المورد",
-    "selectSupplier": "اختر المورد"
+    "selectSupplier": "اختر المورد",
+    "nameRequired": "أدخل اسم المنتج.",
+    "positivePrice": "أدخل سعرًا أكبر من صفر.",
+    "nonnegativeNumber": "أدخل مبلغًا صحيحًا غير سالب.",
+    "wholeQuantity": "أدخل كمية صحيحة تساوي صفرًا أو أكثر.",
+    "discardDraft": "تجاهل المسودة",
+    "draftImageReselect": "أعد اختيار صورة المسودة أو أزلها قبل الحفظ."
   },
   "supplierForm": {
     "title": "المورد",
@@ -460,7 +478,9 @@
     "returnWarning": "سيتم إرجاع المنتجات للمخزون وتعديل إجمالي الفاتورة.",
     "returned": "تم الإرجاع",
     "allReturned": "تم إرجاع جميع المنتجات.",
-    "showCancelled": "إظهار المرتجعات"
+    "showCancelled": "إظهار المرتجعات",
+    "storeDateFilter": "تاريخ المتجر: {{date}}",
+    "clearStoreDate": "إلغاء مرشح التاريخ"
   },
   "returns": {
     "title": "سجل المرتجعات",

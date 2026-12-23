@@ -52,7 +52,7 @@ test('cashier completes a discounted sale and the cart clears only on success', 
   await page.getByRole('button',{name:'Cart (1)',exact:true}).click();
   await page.getByLabel('Discount',{exact:true}).fill('10');
   await page.getByRole('button',{name:'Complete Sale',exact:true}).click();
-  await expect(page.getByText('Checkout denied',{exact:true})).toBeVisible();
+  await expect(page.getByText('Sale was rejected. Review the cart and try again.',{exact:true})).toBeVisible();
   await expect(page.getByLabel('Discount',{exact:true})).toHaveValue('10');
   expect(tables.products.find(row=>row.id===PRODUCT_ID)?.quantity).toBe(3);
   fail=false;
@@ -180,7 +180,7 @@ test('a failed product save preserves the entered values for retry', async ({ pa
   await page.locator('#pf-cost-usd').fill('4');
   await page.locator('#pf-qty').fill('2');
   await page.getByRole('button',{name:'Add Product',exact:true}).click();
-  await expect(page.getByText('Simulated save failure',{exact:true})).toBeVisible();
+  await expect(page.getByText('Could not save. Check your access or connection and try again.',{exact:true})).toBeVisible();
   await expect(page.locator('#pf-name')).toHaveValue('Unsaved product');
   await expect(page.locator('#pf-price-usd')).toHaveValue('8');
   fail=false;
@@ -199,7 +199,7 @@ test('a failed product archive stays open and can be retried', async ({ page }) 
   await page.goto('/inventory');
   await page.getByRole('button',{name:'Archive product: Test lamp',exact:true}).click();
   await page.getByRole('button',{name:'Archive product',exact:true}).click();
-  await expect(page.getByRole('alert')).toHaveText('Simulated archive failure');
+  await expect(page.getByRole('alert')).toHaveText('Could not save. Check your access or connection and try again.');
   await expect(page.getByRole('heading',{name:'Archive product',exact:true})).toBeVisible();
   expect(tables.products.some(row=>row.id===PRODUCT_ID)).toBe(true);
   fail=false;

@@ -2,8 +2,10 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDashboard } from '@/features/dashboard/hooks/useDashboard';
 import { motion, type Easing } from 'framer-motion';
-import { CurrencyDollar, Package, WarningCircle, ShoppingCart, Note, Clock } from '@phosphor-icons/react';
+import { CurrencyDollar, Package, WarningCircle, ShoppingCart, Note, Clock, CaretRight } from '@phosphor-icons/react';
 import { Skeleton } from '@/features/shared/components/Skeleton';
+import { Link } from 'react-router-dom';
+import { formatStoreDate } from '@/lib/store-day';
 
 const easeOutExpo: Easing = [0.16, 1, 0.3, 1];
 
@@ -21,9 +23,10 @@ interface StatCardProps {
   label: string;
   value: string;
   accent?: 'gold' | 'green' | 'danger' | 'success' | 'default';
+  to: string;
 }
 
-const StatCard = ({ icon, label, value, accent = 'gold' }: StatCardProps) => {
+const StatCard = ({ icon, label, value, to, accent = 'gold' }: StatCardProps) => {
   const accentStyles = {
     gold: {
       container: 'bg-brand-dark/60 border-brand-border/20',
@@ -70,10 +73,12 @@ const StatCard = ({ icon, label, value, accent = 'gold' }: StatCardProps) => {
       whileHover={{ y: -2, transition: { duration: 0.2 } }}
       className={`relative overflow-hidden rounded-2xl bg-brand-dark/60 border border-brand-border/20 p-4 md:p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] transition-all duration-300 hover:border-brand-accent/20 hover:shadow-[0_8px_32px_-12px_rgba(6,61,57,0.15)]`}
     >
+      <Link to={to} className="block rounded-xl focus-visible:outline-2 focus-visible:outline-brand-accent">
       <div className="flex items-start justify-between mb-3">
         <div className={`w-10 h-10 rounded-xl ${style.iconBg} flex items-center justify-center`}>
           <span className={style.icon}>{icon}</span>
         </div>
+        <CaretRight aria-hidden="true" size={16} className="text-brand-muted rtl:rotate-180" />
       </div>
       <p className={`text-[10px] md:text-[11px] font-semibold uppercase tracking-wider ${style.label} mb-1`}>
         {label}
@@ -81,6 +86,7 @@ const StatCard = ({ icon, label, value, accent = 'gold' }: StatCardProps) => {
       <p className={`text-xl md:text-2xl font-bold font-mono tracking-tight ${style.value}`}>
         {value}
       </p>
+      </Link>
     </motion.div>
   );
 };
@@ -90,19 +96,22 @@ interface ActivityItemProps {
   primary: string;
   secondary: string;
   status?: string;
+  to: string;
+  linkLabel: string;
 }
 
-const ActivityItem = ({ icon, primary, secondary, status }: ActivityItemProps) => (
-  <div className="group flex items-center gap-3 px-4 py-3.5 hover:bg-brand-black/30 transition-all duration-200 border-b border-brand-border/10 last:border-0">
+const ActivityItem = ({ icon, primary, secondary, status, to, linkLabel }: ActivityItemProps) => (
+  <Link to={to} aria-label={`${linkLabel}: ${primary}`} className="group flex items-center gap-3 px-4 py-3.5 hover:bg-brand-black/30 focus-visible:outline-2 focus-visible:outline-brand-accent transition-all duration-200 border-b border-brand-border/10 last:border-0">
     <div className="w-9 h-9 rounded-xl bg-brand-black/40 border border-brand-border/20 flex items-center justify-center shrink-0 transition-all duration-200 group-hover:border-brand-accent/30">
       <span className="text-brand-muted group-hover:text-brand-accent/70 transition-colors duration-200">{icon}</span>
     </div>
     <div className="flex-1 min-w-0">
-      <p className="text-sm text-brand-light font-medium truncate capitalize">{primary}</p>
+      <p title={primary} className="text-sm text-brand-light font-medium truncate">{primary.slice(0, 8)}</p>
       <p className="text-xs text-brand-muted font-mono truncate">{secondary}</p>
       {status && <p className="text-xs text-brand-muted">{status}</p>}
     </div>
-  </div>
+    <CaretRight aria-hidden="true" size={16} className="text-brand-muted rtl:rotate-180" />
+  </Link>
 );
 
 export const DashboardPage = () => {
@@ -189,6 +198,7 @@ export const DashboardPage = () => {
       >
         <motion.div variants={fadeSlideUp}>
           <StatCard
+            to={`/sales?date=${formatStoreDate()}`}
             icon={<CurrencyDollar size={20} weight="duotone" />}
             label={t('dashboard.todaySalesUsd')}
             value={`$${data.todaySalesUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
@@ -197,6 +207,7 @@ export const DashboardPage = () => {
         </motion.div>
         <motion.div variants={fadeSlideUp}>
           <StatCard
+            to={`/sales?date=${formatStoreDate()}`}
             icon={<ShoppingCart size={20} weight="duotone" />}
             label={t('dashboard.todaySalesSyp')}
             value={`${data.todaySalesSyp.toLocaleString()} ${t('common.syp')}`}
@@ -205,6 +216,7 @@ export const DashboardPage = () => {
         </motion.div>
         <motion.div variants={fadeSlideUp}>
           <StatCard
+            to={`/sales?date=${formatStoreDate()}`}
             icon={<Package size={20} weight="duotone" />}
             label={t('dashboard.todayOrders')}
             value={String(data.todaySalesCount)}
@@ -213,6 +225,7 @@ export const DashboardPage = () => {
         </motion.div>
         <motion.div variants={fadeSlideUp}>
           <StatCard
+            to="/inventory?stock=low"
             icon={<WarningCircle size={20} weight="duotone" />}
             label={t('dashboard.lowStock')}
             value={String(data.lowStockCount)}
@@ -237,8 +250,10 @@ export const DashboardPage = () => {
               data.recentSales.map((sale) => (
                 <ActivityItem
                   key={sale.id}
+                  to={`/sales?order=${encodeURIComponent(sale.id)}`}
+                  linkLabel={t('dashboard.viewSale')}
                   icon={<Note size={16} weight="duotone" />}
-                  primary={sale.id.slice(0, 8)}
+                  primary={sale.id}
                   secondary={`$${sale.total_usd?.toFixed(2) ?? '0.00'}`}
                   status={t(`sales.${sale.status}`, { defaultValue: sale.status })}
                 />
@@ -262,8 +277,10 @@ export const DashboardPage = () => {
               data.recentPurchaseOrders.map((po) => (
                 <ActivityItem
                   key={po.id}
+                  to={`/purchases/${encodeURIComponent(po.id)}`}
+                  linkLabel={t('dashboard.viewPurchase')}
                   icon={<Clock size={16} weight="duotone" />}
-                  primary={po.id.slice(0, 8)}
+                  primary={po.id}
                   secondary={t(`purchases.status.${po.status}`, { defaultValue: po.status })}
                 />
               ))

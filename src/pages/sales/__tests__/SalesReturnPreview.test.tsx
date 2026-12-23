@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { SalesHistoryPage } from '../SalesHistoryPage';
+import { MemoryRouter } from 'react-router-dom';
 
 const { order, line, lines } = vi.hoisted(() => ({
   order: { id: 'o1', order_date: '2026-12-20', business_date: '2026-12-20', total_usd: 1, total_syp: 1000, status: 'completed', payment_method: 'cash', created_at: '2026-12-20' },
@@ -19,7 +20,7 @@ describe('sales return confirmation', () => {
   it('returns only the clicked line even when another line is selected', () => {
     lines.push(line, { ...line, id: 'l2', product_id: 'p2' });
     try {
-      render(<SalesHistoryPage />);
+      render(<MemoryRouter><SalesHistoryPage /></MemoryRouter>);
       fireEvent.click(screen.getAllByText('$1.00').find(element => element.closest('button'))!.closest('button')!);
       fireEvent.click(screen.getByRole('button', { name: 'common.select: Coffee' }));
       const teaRow = screen.getByText('Tea').closest('tr')!;
@@ -30,7 +31,7 @@ describe('sales return confirmation', () => {
     } finally { lines.length = 0; }
   });
   it('shows the full available quantity and stored line refund in both currencies', () => {
-    render(<SalesHistoryPage />);
+    render(<MemoryRouter><SalesHistoryPage /></MemoryRouter>);
     fireEvent.click(screen.getAllByText('$1.00').find(element => element.closest('button'))!.closest('button')!);
     fireEvent.click(screen.getByRole('button', { name: 'sales.return' }));
     const dialog = within(screen.getByRole('dialog'));

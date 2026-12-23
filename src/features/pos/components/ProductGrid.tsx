@@ -134,7 +134,7 @@ export const ProductGrid = ({ products, onAddToCart, search, onSearchChange }: P
                     </div>
                   </div>
                   <div className="flex flex-1 flex-col p-3 w-full min-w-0 border-t border-brand-border/40">
-                    <h3 className="text-sm font-semibold text-brand-light leading-snug line-clamp-2 min-h-9">{product.name}</h3>
+                    <h3 className="text-sm font-semibold text-brand-light leading-snug break-words min-h-9">{product.name}</h3>
                     <p className="text-xs font-mono text-brand-muted truncate mb-3" dir="ltr">{product.sku || t('pos.noSku')}</p>
                     <div className="flex items-end justify-between gap-2 mt-auto">
                       <div className="min-w-0" dir="ltr">

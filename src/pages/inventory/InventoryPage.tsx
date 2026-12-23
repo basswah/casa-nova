@@ -1,4 +1,5 @@
 import { useState, useCallback, useMemo, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -25,6 +26,7 @@ import { Skeleton } from '@/features/shared/components/Skeleton';
 import { EmptyState } from '@/features/shared/components/EmptyState';
 import type { Product, NewProduct } from '@/types/inventory';
 import { useToastStore } from '@/features/shared/store/toastSlice';
+import { LOW_STOCK_THRESHOLD } from '@/lib/constants';
 
 const easeOutExpo: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
@@ -109,8 +111,10 @@ const KpiCard = ({ icon, label, value, trend, accent = 'default' }: KpiCardProps
 
 export const InventoryPage = () => {
   const { t } = useTranslation();
+  const [params] = useSearchParams();
+  const [lowStockOnly, setLowStockOnly] = useState(params.get('stock') === 'low');
   const { data: products = [], isLoading, error, retry } = useProducts();
-  const { data: categories = [] } = useCategories();
+  const { data: categories = [], error: categoriesError, refetch: retryCategories } = useCategories();
   const createProductMutation = useCreateProduct();
   const updateProductMutation = useUpdateProduct();
   const deleteProductMutation = useDeleteProduct();
@@ -130,21 +134,30 @@ export const InventoryPage = () => {
   const [consignmentFilter, setConsignmentFilter] = useState<'all' | 'consignment' | 'regular'>('all');
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
+  const hasSearch = Boolean(search.trim());
 
   useEffect(() => { document.title = `${t('nav.title')} — ${t('inventory.title')}`; }, [t]);
 
   const activeProducts = useMemo(() => products.filter((p) => !p.archived_at), [products]);
+  const scopeProducts = useMemo(() => products.filter(p => Boolean(p.archived_at) === showArchived), [products, showArchived]);
   const stats = useMemo(() => ({
     totalProducts: activeProducts.length,
     outOfStockCount: activeProducts.filter((p) => p.quantity === 0).length,
     totalValueUsd: activeProducts.filter((p) => !p.is_consignment).reduce((sum, p) => sum + p.price_usd * p.quantity, 0),
+    totalCostUsd: activeProducts.filter((p) => !p.is_consignment).reduce((sum, p) => sum + p.cost_usd * p.quantity, 0),
     categoryCount: new Set(activeProducts.filter((p) => p.category?.name).map((p) => p.category!.name)).size,
     consignmentCount: activeProducts.filter((p) => p.is_consignment).length,
     regularCount: activeProducts.filter((p) => !p.is_consignment).length,
   }), [activeProducts]);
+  const filterCounts = useMemo(() => ({
+    all: scopeProducts.length,
+    consignment: scopeProducts.filter(p => p.is_consignment).length,
+    regular: scopeProducts.filter(p => !p.is_consignment).length,
+  }), [scopeProducts]);
 
   const filtered = useMemo(() => {
     let result = products.filter((p) => showArchived ? Boolean(p.archived_at) : !p.archived_at);
+    if (lowStockOnly) result = result.filter(p => p.quantity <= LOW_STOCK_THRESHOLD);
 
     if (consignmentFilter === 'consignment') {
       result = result.filter((p) => p.is_consignment);
@@ -152,24 +165,28 @@ export const InventoryPage = () => {
       result = result.filter((p) => !p.is_consignment);
     }
 
-    if (!search) return result;
     const q = search.trim().toLowerCase();
+    if (!q) return result;
     return result.filter((p) =>
       p.name.toLowerCase().includes(q) ||
       (p.sku && p.sku.toLowerCase().includes(q)) ||
       (p.category?.name && p.category.name.toLowerCase().includes(q))
     );
-  }, [products, search, consignmentFilter, showArchived]);
+  }, [products, search, consignmentFilter, showArchived, lowStockOnly]);
 
   const handleAdd = useCallback(() => {
+    createProductMutation.reset();
+    updateProductMutation.reset();
     setEditingProduct(null);
     setFormOpen(true);
-  }, []);
+  }, [createProductMutation, updateProductMutation]);
 
   const handleEdit = useCallback((product: Product) => {
+    createProductMutation.reset();
+    updateProductMutation.reset();
     setEditingProduct(product);
     setFormOpen(true);
-  }, []);
+  }, [createProductMutation, updateProductMutation]);
 
   const handleCloseForm = useCallback(() => {
     setFormOpen(false);
@@ -195,8 +212,8 @@ export const InventoryPage = () => {
     try {
       await restoreProductMutation.mutateAsync(product.id);
       addToast(t('inventory.restoreSuccess', { defaultValue: 'Product restored' }), 'success');
-    } catch (err) {
-      addToast(err instanceof Error ? err.message : t('common.error'), 'error');
+    } catch {
+      addToast(t('common.saveFailed'), 'error');
     }
   }, [restoreProductMutation, addToast, t]);
 
@@ -224,7 +241,7 @@ export const InventoryPage = () => {
                 {filtered.length > 0 && (
                   <span>
                     {filtered.length} {t('common.products', { defaultValue: 'Products' })}
-                    {search && ` ${t('inventory.matching', { search })}`}
+                    {hasSearch && ` ${t('inventory.matching', { search: search.trim() })}`}
                   </span>
                 )}
               {filtered.length === 0 && stats.totalProducts > 0 && t('inventory.noProductsMatch')}
@@ -236,7 +253,7 @@ export const InventoryPage = () => {
             <motion.button
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
-              onClick={() => setShowArchived((value) => !value)}
+              onClick={() => { setShowArchived(value => !value); setLowStockOnly(false); }}
               className="inline-flex items-center gap-2 px-4 py-2.5 bg-brand-dark/80 border border-brand-border/40 text-brand-muted font-medium rounded-xl hover:text-brand-light transition-all text-sm"
             >
               <Archive size={16} weight="bold" />
@@ -273,32 +290,38 @@ export const InventoryPage = () => {
         variants={staggerContainer}
         initial="initial"
         animate="animate"
-        className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6"
+        className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-4 mb-6"
       >
         <KpiCard
           icon={<Cube size={20} weight="duotone" />}
           label={t('dashboard.totalProducts')}
-          value={stats.totalProducts}
+          value={isLoading || error ? '—' : stats.totalProducts}
           delay={0}
         />
         <KpiCard
           icon={<WarningCircle size={20} weight="duotone" />}
           label={t('inventory.outOfStock', 'Out of Stock')}
-          value={stats.outOfStockCount}
+          value={isLoading || error ? '—' : stats.outOfStockCount}
           accent={stats.outOfStockCount > 0 ? 'danger' : 'default'}
           delay={0.1}
         />
         <KpiCard
           icon={<CurrencyDollar size={20} weight="duotone" />}
-          label={t('inventory.totalValueUsd', 'Total Value')}
-          value={`$${stats.totalValueUsd.toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
+          label={t('inventory.retailValueUsd')}
+          value={isLoading || error ? '—' : `$${stats.totalValueUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
           accent="gold"
           delay={0.2}
         />
         <KpiCard
+          icon={<CurrencyDollar size={20} weight="duotone" />}
+          label={t('inventory.costValueUsd')}
+          value={isLoading || error ? '—' : `$${stats.totalCostUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+          accent="gold"
+        />
+        <KpiCard
           icon={<TagSimple size={20} weight="duotone" />}
           label={t('inventory.filterConsignment', 'Consignment')}
-          value={stats.consignmentCount}
+          value={isLoading || error ? '—' : stats.consignmentCount}
           delay={0.3}
         />
       </motion.div>
@@ -323,6 +346,7 @@ export const InventoryPage = () => {
               placeholder={t('common.search')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setSearch(''); } }}
               onFocus={() => setIsSearchFocused(true)}
               onBlur={() => setIsSearchFocused(false)}
               className="w-full ps-12 pe-10 py-3 bg-brand-black/40 border border-brand-border/40 rounded-xl text-sm text-brand-light placeholder-brand-muted focus:outline-none focus:ring-2 focus:ring-brand-accent/30 focus:border-brand-accent/40 hover:border-brand-accent/20 transition-all duration-300"
@@ -340,18 +364,22 @@ export const InventoryPage = () => {
 
           {/* Filter Pills */}
           <div className="flex flex-wrap items-center gap-2 sm:ps-4 sm:border-s sm:border-brand-border/30">
+            {lowStockOnly && <button type="button" onClick={() => setLowStockOnly(false)}
+              className="rounded-lg border border-brand-border px-3 py-2 text-sm text-brand-accent">
+              {t('inventory.clearLowStockFilter')}
+            </button>}
             <div className="flex flex-wrap items-center bg-brand-black/30 rounded-xl p-1 gap-1">
               <FilterButton
                 active={consignmentFilter === 'all'}
                 onClick={() => setConsignmentFilter('all')}
-                count={stats.totalProducts}
+                count={filterCounts.all}
               >
                 {t('inventory.filterAll', 'All')}
               </FilterButton>
               <FilterButton
                 active={consignmentFilter === 'consignment'}
                 onClick={() => setConsignmentFilter('consignment')}
-                count={stats.consignmentCount}
+                count={filterCounts.consignment}
                 accent="amber"
                 icon={<Tag size={12} weight="bold" />}
               >
@@ -360,7 +388,7 @@ export const InventoryPage = () => {
               <FilterButton
                 active={consignmentFilter === 'regular'}
                 onClick={() => setConsignmentFilter('regular')}
-                count={stats.regularCount}
+                count={filterCounts.regular}
               >
                 {t('inventory.filterRegular', 'Regular')}
               </FilterButton>
@@ -415,7 +443,7 @@ export const InventoryPage = () => {
       )}
 
       {/* Empty State */}
-      {!isLoading && !error && filtered.length === 0 && search && (
+      {!isLoading && !error && filtered.length === 0 && hasSearch && (
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -437,12 +465,17 @@ export const InventoryPage = () => {
         </motion.div>
       )}
 
-      {!isLoading && !error && products.length === 0 && !search && (
+      {!isLoading && !error && products.length === 0 && !hasSearch && (
         <EmptyState
           title={t('inventory.noProducts')}
           description={t('inventory.emptyDescription', 'Start by adding your first product to track inventory')}
           action={{ label: t('inventory.addProduct'), onClick: handleAdd }}
         />
+      )}
+
+      {!isLoading && !error && !hasSearch && products.length > 0 && filtered.length === 0 &&
+        (showArchived || lowStockOnly || consignmentFilter !== 'all') && (
+        <EmptyState title={t('common.noResults')} description={t('inventory.noProductsMatch')} />
       )}
 
       {/* Product Grid */}
@@ -487,6 +520,7 @@ export const InventoryPage = () => {
         open={catManagerOpen}
         onClose={() => setCatManagerOpen(false)}
         categories={categories}
+        readError={categoriesError ? () => void retryCategories() : undefined}
         onAdd={(name) => createCategoryMutation.mutateAsync(name)}
         onUpdate={(id, name) => updateCategoryMutation.mutateAsync({ id, name })}
         onDelete={async (id) => { await deleteCategoryMutation.mutateAsync(id); }}
@@ -502,7 +536,7 @@ export const InventoryPage = () => {
         onConfirm={handleDeleteConfirm}
         onClose={() => setDeleteTarget(null)}
         loading={deleteProductMutation.isPending}
-        error={deleteProductMutation.error?.message}
+        error={deleteProductMutation.error ? t('common.saveFailed') : null}
       />
       </div>
     </div>
@@ -539,7 +573,7 @@ const FilterButton = ({ children, active, onClick, count, accent = 'default', ic
     >
       {icon}
       {children}
-      {count !== undefined && count > 0 && (
+      {count !== undefined && (
         <span className={`ml-0.5 px-1.5 py-0.5 text-[10px] font-mono rounded-md ${
           active ? 'bg-brand-accent/20 text-brand-accent' : 'bg-brand-border/20 text-brand-muted'
         }`}>

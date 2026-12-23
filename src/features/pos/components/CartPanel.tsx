@@ -101,7 +101,7 @@ export const CartPanel = ({
               {t('pos.cartEmpty')}
             </p>
             <p className="text-[11px] text-brand-muted">
-              Tap products to add them
+              {t('pos.addToCartHint')}
             </p>
           </div>
         </div>
@@ -144,7 +144,7 @@ export const CartPanel = ({
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <p className="text-[13px] font-semibold text-brand-light/85 truncate leading-snug">
+                            <p className="text-[13px] font-semibold text-brand-light/85 break-words leading-snug">
                             {item.product.name}
                           </p>
                           {item.product.is_consignment && (

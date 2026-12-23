@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { AnimatePresence, motion, type Easing } from 'framer-motion';
 import { X, Plus, Tag, PencilSimple, Trash, Check, XCircle } from '@phosphor-icons/react';
 import type { Category } from '@/types/inventory';
+import { QueryErrorState } from '@/features/shared/components/QueryErrorState';
 
 const categorySchema = z.object({ name: z.string().trim().min(1).max(100) });
 type CategoryFormData = z.infer<typeof categorySchema>;
@@ -16,6 +17,7 @@ interface CategoryManagerProps {
   open: boolean;
   onClose: () => void;
   categories: Category[];
+  readError?: () => void;
   onAdd: (name: string) => void | Promise<unknown>;
   onUpdate: (id: string, name: string) => void | Promise<unknown>;
   onDelete: (id: string) => void | Promise<void>;
@@ -30,7 +32,7 @@ const fadeSlideUp = {
   animate: { opacity: 1, y: 0, transition: { duration: 0.35, ease: easeOutExpo } },
 };
 
-export const CategoryManager = ({ open, onClose, categories, onAdd, onUpdate, onDelete, loading }: CategoryManagerProps) => {
+export const CategoryManager = ({ open, onClose, categories, readError, onAdd, onUpdate, onDelete, loading }: CategoryManagerProps) => {
   const { t } = useTranslation();
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -83,8 +85,8 @@ export const CategoryManager = ({ open, onClose, categories, onAdd, onUpdate, on
     try {
       await onDelete(id);
       setDeletingId(null);
-    } catch (error) {
-      setDeleteError(error instanceof Error ? error.message : t('common.error'));
+    } catch {
+      setDeleteError(t('common.error'));
     } finally {
       setDeletePending(false);
     }
@@ -131,11 +133,11 @@ export const CategoryManager = ({ open, onClose, categories, onAdd, onUpdate, on
                         placeholder={t('categoryManager.newCategoryPlaceholder')}
                       />
                     </div>
-                    {errors.name && <p className="text-status-danger text-[11px] mt-1.5 ml-7">{errors.name.message}</p>}
+                    {errors.name && <p role="alert" className="text-status-danger text-[11px] mt-1.5 ml-7">{t('inventory.categoryNameInvalid')}</p>}
                   </div>
                   <button
                     type="submit"
-                    disabled={loading || saving}
+                    disabled={loading || saving || !!readError}
                     className="shrink-0 h-[42px] px-4 bg-brand-accent text-brand-on-accent font-semibold rounded-xl text-sm hover:bg-[var(--clr-accent-hover)] hover:shadow-[0_0_28px_-6px_rgba(6,61,57,0.3)] transition-all duration-300 ease-out-expo disabled:opacity-40 disabled:cursor-not-allowed active:scale-[0.97] flex items-center gap-2"
                   >
                     {editingId ? (
@@ -166,8 +168,9 @@ export const CategoryManager = ({ open, onClose, categories, onAdd, onUpdate, on
               </form>
 
               <div className="mt-6 space-y-1.5">
+                {readError && <QueryErrorState onRetry={readError} />}
                 <AnimatePresence mode="popLayout">
-                  {categories.length === 0 && (
+                  {!readError && categories.length === 0 && (
                     <motion.p
                       variants={fadeSlideUp}
                       initial="initial"

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Product } from '@/types/inventory';
 import { Dialog } from '@/features/shared/components/Dialog';
+import { OperationRejected } from '@/lib/pending-operations';
 
 export const StockAdjustmentForm = ({ product, onClose, onSubmit, loading }: {
   product: Product;
@@ -31,7 +32,7 @@ export const StockAdjustmentForm = ({ product, onClose, onSubmit, loading }: {
           return;
         }
         try { await onSubmit({ productId: product.id, delta: quantity, reason: reason.trim() }); onClose(); }
-        catch (err) { setError(err instanceof Error ? err.message : t('common.error')); }
+        catch (err) { setError(t(err instanceof OperationRejected ? 'inventory.adjustRejected' : 'inventory.adjustUnconfirmed')); }
       }}>
       <h2 className="text-lg font-semibold">{t('inventory.adjustStock')} · {product.name}</h2>
       <label className="block">{t('inventory.adjustQuantity')}

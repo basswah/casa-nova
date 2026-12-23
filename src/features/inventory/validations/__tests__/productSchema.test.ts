@@ -4,6 +4,10 @@ import { productSchema } from '../productSchema';
 const product = { name: 'Tea', price_usd: 2, cost_usd: 1, quantity: 3 };
 
 describe('product validation', () => {
+  it('rejects zero sale prices while allowing unknown cost to be zero', () => {
+    expect(productSchema.safeParse({ ...product, price_usd: 0 }).success).toBe(false);
+    expect(productSchema.safeParse({ ...product, cost_usd: 0 }).success).toBe(true);
+  });
   it('requires a supplier for consignment products', () => {
     const result = productSchema.safeParse({ ...product, is_consignment: true, supplier_id: null });
     expect(result.success).toBe(false);

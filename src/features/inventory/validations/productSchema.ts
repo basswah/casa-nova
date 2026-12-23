@@ -5,7 +5,7 @@ export const productSchema = z.object({
   sku: z.string().trim().optional().or(z.literal('')),
   image_url: z.string().nullable().optional(),
   category_id: z.string().uuid().nullable().optional().or(z.literal('')),
-  price_usd: z.number({ error: 'Must be a number' }).min(0, 'Must be >= 0'),
+  price_usd: z.number({ error: 'Must be a number' }).positive('Price must be positive'),
   price_syp: z.number().min(0).optional(),
   cost_usd: z.number({ error: 'Must be a number' }).min(0, 'Must be >= 0'),
   cost_syp: z.number().min(0).optional(),

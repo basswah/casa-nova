@@ -1,5 +1,5 @@
 import { Dialog } from '@/features/shared/components/Dialog';
-import { useRef, useState, useCallback } from 'react';
+import { useRef, useState, useCallback, useEffect } from 'react';
 import { useForm, Controller, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -12,6 +12,9 @@ import { useSuppliers } from '@/features/purchases/hooks/useSuppliers';
 import { useSettings } from '@/features/settings/hooks/useSettingsQuery';
 import { uploadProductImage } from '@/features/inventory/services/storage';
 import { usdToSyp } from '@/lib/currency';
+import { QueryErrorState } from '@/features/shared/components/QueryErrorState';
+import { useAppStore } from '@/store/rootStore';
+import { clearProductDraft, readProductDraft, writeProductDraft } from '@/features/inventory/services/productDraft';
 
 function generateSku(): string {
   const random = Math.random().toString(36).substring(2, 7).toUpperCase();
@@ -39,14 +42,17 @@ const stagger = {
   animate: { transition: { staggerChildren: 0.05 } },
 };
 
-const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: ProductFormProps) => {
+const ProductFormContent = ({ open, onClose, product, onSubmit, loading, error, userId }: ProductFormProps & { userId: string | null }) => {
   const { t } = useTranslation();
   const isEdit = !!product;
-  const { data: categories = [], isLoading: categoriesLoading } = useCategories();
+  const { data: categories = [], isLoading: categoriesLoading, error: categoriesError, refetch: retryCategories } = useCategories();
   const { data: suppliers = [], isLoading: suppliersLoading } = useSuppliers();
   const { data: settings } = useSettings();
   const exchangeRate = settings?.exchangeRate ?? 0;
-  const [newSku] = useState(generateSku);
+  const [draft] = useState(() => isEdit ? null : readProductDraft(userId));
+  const [draftRestored, setDraftRestored] = useState(Boolean(draft));
+  const [newSku, setNewSku] = useState(() => draft?.sku ?? generateSku());
+  const [imageNeedsReselection, setImageNeedsReselection] = useState(Boolean(draft?.imageNeedsReselection));
   const fileInputRef = useRef<HTMLInputElement>(null);
   const readerRef = useRef<FileReader | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -57,15 +63,17 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
     control,
+    reset,
   } = useForm({
     resolver: zodResolver(productSchema),
     defaultValues: {
       name: product?.name ?? '', category_id: product?.category_id ?? '',
-      price_usd: product?.price_usd ?? 0, cost_usd: product?.cost_usd ?? 0,
+      price_usd: product?.price_usd, cost_usd: product?.cost_usd ?? 0,
       quantity: product?.quantity ?? 0, is_consignment: product?.is_consignment ?? false,
       supplier_id: product?.supplier_id ?? null,
+      ...draft?.values,
     },
   });
 
@@ -74,14 +82,45 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
     control,
     name: ['price_usd', 'cost_usd', 'is_consignment'],
   });
-  const computedPriceSyp = exchangeRate > 0 ? usdToSyp(watchPriceUsd, exchangeRate) : 0;
+  const computedPriceSyp = exchangeRate > 0 ? usdToSyp(watchPriceUsd ?? 0, exchangeRate) : 0;
   const computedCostSyp = exchangeRate > 0 ? usdToSyp(watchCostUsd, exchangeRate) : 0;
+  const values = useWatch({ control });
+
+  useEffect(() => {
+    if (isEdit) return;
+    if (!isDirty && !draftRestored && !selectedFile && !imageNeedsReselection) {
+      clearProductDraft(userId);
+      return;
+    }
+    const finite = (value: number | undefined) => Number.isFinite(value) ? value : undefined;
+    writeProductDraft(userId, {
+      sku: newSku,
+      values: {
+        name: values.name ?? '', category_id: values.category_id,
+        price_usd: finite(values.price_usd), cost_usd: finite(values.cost_usd),
+        quantity: finite(values.quantity), is_consignment: values.is_consignment, supplier_id: values.supplier_id,
+      },
+      imageNeedsReselection: Boolean(selectedFile || imageNeedsReselection),
+    });
+  }, [values, isEdit, isDirty, draftRestored, selectedFile, imageNeedsReselection, newSku, userId]);
+
+  const discardNewDraft = () => {
+    setDraftRestored(false);
+    clearProductDraft(userId);
+    reset({ name: '', category_id: '', price_usd: undefined, cost_usd: 0, quantity: 0, is_consignment: false, supplier_id: null });
+    setNewSku(generateSku());
+    setSelectedFile(null);
+    setImagePreview(null);
+    setImageNeedsReselection(false);
+    setLocalError(null);
+  };
 
   const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (readerRef.current?.readyState === FileReader.LOADING) readerRef.current.abort();
     setSelectedFile(file);
+    setImageNeedsReselection(false);
     const reader = new FileReader();
     readerRef.current = reader;
     reader.onload = (ev) => setImagePreview(ev.target?.result as string);
@@ -91,15 +130,23 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
   const handleRemoveFile = useCallback(() => {
     if (readerRef.current?.readyState === FileReader.LOADING) readerRef.current.abort();
     setSelectedFile(null);
+    setImageNeedsReselection(false);
     setImagePreview(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
   }, []);
 
   const handleFormSubmit = async (data: ProductFormData) => {
+    if (imageNeedsReselection) {
+      setLocalError(t('productForm.draftImageReselect'));
+      return;
+    }
+    if (!Number.isFinite(exchangeRate) || exchangeRate <= 0) {
+      setLocalError(t('settings.rateUnavailable'));
+      return;
+    }
     setIsUploading(true);
     setLocalError(null);
     try {
-      if (!Number.isFinite(exchangeRate) || exchangeRate <= 0) throw new Error(t('settings.rateUnavailable'));
       let imageUrl = imagePreview ? (product?.image_url ?? null) : null;
 
       if (selectedFile) {
@@ -121,16 +168,18 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
         ? sharedFields
         : { ...sharedFields, quantity };
       await onSubmit(payload);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Something went wrong';
-      setLocalError(msg);
+      if (!isEdit) {
+        discardNewDraft();
+      }
+    } catch {
+      setLocalError(t('common.saveFailed'));
     } finally {
       setIsUploading(false);
     }
   };
 
   return (
-        <Dialog open label={t(isEdit ? 'productForm.editProduct' : 'productForm.newProduct')} onClose={onClose} dismissible={!isUploading && !loading && !isSubmitting}>
+        <Dialog open={open} label={t(isEdit ? 'productForm.editProduct' : 'productForm.newProduct')} onClose={onClose} dismissible={!isUploading && !loading && !isSubmitting}>
 
           {/* Modal */}
           <motion.div
@@ -176,10 +225,10 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
                 <motion.div
                   initial={{ opacity: 0, y: -8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="mb-4 p-3.5 bg-status-danger/10 border border-red-800/40 rounded-xl flex items-center gap-3"
+                  role="alert" className="mb-4 p-3.5 bg-status-danger/10 border border-red-800/40 rounded-xl flex items-center gap-3"
                 >
                   <WarningCircle size={18} weight="duotone" className="text-status-danger shrink-0" />
-                  <span className="text-sm text-status-danger">{localError || error}</span>
+                  <span className="text-sm text-status-danger">{localError || t('common.saveFailed')}</span>
                 </motion.div>
               )}
 
@@ -196,7 +245,7 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
                       className="w-full px-4 py-3 bg-brand-black/50 border border-brand-border/50 rounded-xl text-sm text-brand-light placeholder-brand-muted focus:outline-none focus:ring-2 focus:ring-brand-accent/30 focus:border-brand-accent/50 transition-all duration-300"
                       placeholder={t('productForm.namePlaceholder')}
                     />
-                    {errors.name && <p className="mt-1.5 text-[11px] text-status-danger">{errors.name.message}</p>}
+                    {errors.name && <p role="alert" className="mt-1.5 text-[11px] text-status-danger">{t('productForm.nameRequired')}</p>}
                   </motion.div>
 
                   {/* SKU (Read-only) */}
@@ -260,6 +309,10 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
                         className="sr-only"
                       />
                     </div>
+                    {imageNeedsReselection && <div role="status" className="mt-2 text-sm text-status-warning">
+                      <p>{t('productForm.draftImageReselect')}</p>
+                      <button type="button" onClick={() => setImageNeedsReselection(false)} className="underline">{t('common.remove')}</button>
+                    </div>}
                   </motion.div>
 
                   {/* Category */}
@@ -278,6 +331,7 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
                         <option key={cat.id} value={cat.id}>{cat.name}</option>
                       ))}
                     </select>
+                      {categoriesError && <QueryErrorState onRetry={() => void retryCategories()} />}
                   </motion.div>
 
                   {/* Pricing Section */}
@@ -299,7 +353,7 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
                           className="w-full px-3 py-2.5 bg-brand-black/60 border border-brand-border/40 rounded-lg text-sm text-brand-light font-mono focus:outline-none focus:ring-2 focus:ring-brand-accent/20 focus:border-brand-accent/50 transition-all"
                           placeholder="0.00"
                         />
-                        {errors.price_usd && <p className="mt-1 text-[10px] text-status-danger">{errors.price_usd.message}</p>}
+                        {errors.price_usd && <p role="alert" className="mt-1 text-[11px] text-status-danger">{t('productForm.positivePrice')}</p>}
                       </div>
                       <div>
                         <label className="block text-[10px] text-brand-muted mb-1.5">{t('inventory.priceSyp')}</label>
@@ -317,7 +371,7 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
                           className="w-full px-3 py-2.5 bg-brand-black/60 border border-brand-border/40 rounded-lg text-sm text-brand-light font-mono focus:outline-none focus:ring-2 focus:ring-brand-accent/20 focus:border-brand-accent/50 transition-all"
                           placeholder="0.00"
                         />
-                        {errors.cost_usd && <p className="mt-1 text-[10px] text-status-danger">{errors.cost_usd.message}</p>}
+                        {errors.cost_usd && <p role="alert" className="mt-1 text-[11px] text-status-danger">{t('productForm.nonnegativeNumber')}</p>}
                       </div>
                       <div>
                         <label className="block text-[10px] text-brand-muted mb-1.5">{t('inventory.costSyp')}</label>
@@ -341,7 +395,7 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
                       className="w-full px-4 py-3 bg-brand-black/50 border border-brand-border/50 rounded-xl text-sm text-brand-light font-mono focus:outline-none focus:ring-2 focus:ring-brand-accent/30 focus:border-brand-accent/50 transition-all duration-300"
                       placeholder="0"
                     />
-                    {errors.quantity && <p className="mt-1.5 text-[11px] text-status-danger">{errors.quantity.message}</p>}
+                    {errors.quantity && <p role="alert" className="mt-1.5 text-[11px] text-status-danger">{t('productForm.wholeQuantity')}</p>}
                   </motion.div>
 
                   {/* Consignment Toggle */}
@@ -418,6 +472,12 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
 
                   {/* Submit Button */}
                   <motion.div variants={fadeSlideUp} className="pt-2">
+                    {!isEdit && (isDirty || selectedFile || draftRestored) && <button type="button"
+                      disabled={loading || isSubmitting || isUploading}
+                      onClick={discardNewDraft}
+                      className="mb-3 w-full rounded-lg border border-brand-border px-3 py-2 text-sm text-brand-muted">
+                      {t('productForm.discardDraft')}
+                    </button>}
                     <motion.button
                       type="submit"
                       disabled={loading || isSubmitting || isUploading}
@@ -452,8 +512,12 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
   );
 };
 
-export const ProductForm = (props: ProductFormProps) => (
-  <AnimatePresence>
-    {props.open && <ProductFormContent key={props.product?.id ?? 'new'} {...props} />}
-  </AnimatePresence>
-);
+export const ProductForm = (props: ProductFormProps) => {
+  const userId = useAppStore(state => state.user?.id ?? null);
+  return (
+  <>
+    <ProductFormContent key={userId ?? 'anonymous'} {...props} userId={userId} product={null} open={props.open && !props.product} />
+    {props.product && <ProductFormContent key={props.product.id} {...props} userId={userId} />}
+  </>
+  );
+};

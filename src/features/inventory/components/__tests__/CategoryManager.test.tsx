@@ -27,7 +27,7 @@ describe('category deletion', () => {
     await user.click(screen.getByRole('button', { name: 'common.delete: Coffee' }));
     const confirmation = screen.getByRole('dialog', { name: 'common.deleteConfirmTitle' });
     await user.click(within(confirmation).getByRole('button', { name: 'common.delete' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Delete failed');
+    expect(await screen.findByRole('alert')).toHaveTextContent('common.error');
     await user.click(within(confirmation).getByRole('button', { name: 'common.delete' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'common.deleteConfirmTitle' })).not.toBeInTheDocument());
     expect(onDelete).toHaveBeenCalledTimes(2);

@@ -3,6 +3,7 @@ import type { User } from '@supabase/supabase-js';
 import { supabase, rememberAuthSession, resetLocalAuthSession, revokeRemoteSession } from '@/lib/supabase';
 import { withTimeout, DEFAULT_TIMEOUT_MS } from '@/lib/supabase-utils';
 import { readSignOutNotice, writeSignOutNotice } from '@/lib/signout-notice';
+import { clearProductDraft } from '@/features/inventory/services/productDraft';
 
 export interface AuthSlice {
   user: User | null;
@@ -43,6 +44,7 @@ export const createAuthSlice: StateCreator<AuthSlice> = (set) => ({
     // Persist the unconfirmed state before the network request, including across reloads.
     writeSignOutNotice('local-only');
     set(state => { actorId = state.user?.id ?? null; return { user: null, loading: false, signOutNotice: null, signingOut: true }; });
+    clearProductDraft(actorId);
     const previous = resetLocalAuthSession(actorId);
     try {
       await withTimeout(revokeRemoteSession(previous), DEFAULT_TIMEOUT_MS, 'Supabase signOut');

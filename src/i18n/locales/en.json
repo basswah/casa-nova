@@ -78,7 +78,8 @@
     "openNavigation": "Open navigation menu",
     "closeNavigation": "Close navigation menu",
     "usd": "USD",
-    "syp": "SYP"
+    "syp": "SYP",
+    "saveFailed": "Could not save. Check your access or connection and try again."
   },
   "dashboard": {
     "staleData": "Refresh failed. Showing the last loaded data.",
@@ -91,7 +92,9 @@
     "outOfStock": "Out of Stock",
     "recentSales": "Recent Sales",
     "recentOrders": "Recent Purchase Orders",
-    "welcome": "Welcome back! Here's what's happening today."
+    "welcome": "Welcome back! Here's what's happening today.",
+    "viewSale": "View sale",
+    "viewPurchase": "View purchase"
   },
   "nav": {
     "inventory": "Inventory",
@@ -147,7 +150,13 @@
     "consignment": "Consignment",
     "filterAll": "All",
     "filterConsignment": "Consignment",
-    "filterRegular": "Regular"
+    "filterRegular": "Regular",
+    "retailValueUsd": "Active stock retail value (USD, excluding consignment)",
+    "clearLowStockFilter": "Clear low-stock filter",
+    "categoryNameInvalid": "Enter a category name of 1–100 characters.",
+    "adjustRejected": "Adjustment was rejected. Check the quantity and reason.",
+    "adjustUnconfirmed": "The adjustment could not be confirmed. Retry with the same details or review the pending operation.",
+    "costValueUsd": "Active stock purchase cost (USD, excluding consignment)"
   },
   "pos": {
     "positivePriceRequired": "Each sale line must have a positive price after discount.",
@@ -187,7 +196,10 @@
     "totalProducts": "Products",
     "totalQuantity": "Total Qty",
     "cartItems": "Cart Items",
-    "cartTotal": "Cart Total"
+    "cartTotal": "Cart Total",
+    "addToCartHint": "Select a product to add it to the cart.",
+    "saleRejected": "Sale was rejected. Review the cart and try again.",
+    "saleUnconfirmed": "The sale could not be confirmed. Check its status before retrying."
   },
   "purchases": {
     "productPricesRequired": "Enter a valid cost and selling price. Enter zero explicitly if intended.",
@@ -410,7 +422,13 @@
     "isConsignment": "Consignment",
     "consignmentHint": "بضاعة برسم البيع",
     "supplier": "Supplier",
-    "selectSupplier": "Select supplier"
+    "selectSupplier": "Select supplier",
+    "nameRequired": "Enter a product name.",
+    "positivePrice": "Enter a price greater than zero.",
+    "nonnegativeNumber": "Enter a valid nonnegative amount.",
+    "wholeQuantity": "Enter a whole quantity of zero or more.",
+    "discardDraft": "Discard draft",
+    "draftImageReselect": "The draft image must be selected again or removed before saving."
   },
   "supplierForm": {
     "title": "Supplier",
@@ -448,7 +466,9 @@
     "returnWarning": "Products will be returned to stock and the invoice total will be adjusted.",
     "returned": "Returned",
     "allReturned": "All items have been returned.",
-    "showCancelled": "Show returned orders"
+    "showCancelled": "Show returned orders",
+    "storeDateFilter": "Store date: {{date}}",
+    "clearStoreDate": "Clear date filter"
   },
   "returns": {
     "title": "Returns History",
