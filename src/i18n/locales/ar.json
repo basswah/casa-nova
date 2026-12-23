@@ -268,7 +268,21 @@
     "receivingStock": "جارٍ الاستلام...",
     "selectProduct": "اختر المنتج",
     "selectSupplier": "اختر المورد",
-    "supplier": "المورد"
+    "supplier": "المورد",
+    "unitUsd": "سعر الوحدة (دولار)",
+    "unitSyp": "سعر الوحدة (ل.س)",
+    "invoiceTotal": "إجمالي الفاتورة",
+    "currentProductName": "الاسم الحالي في الكتالوج: {{name}}",
+    "legacyProductId": "اسم وقت الشراء غير متاح · {{id}}",
+    "unknownProductName": "اسم وقت الشراء غير متاح",
+    "copyInvoiceId": "نسخ معرّف الفاتورة",
+    "idCopied": "تم نسخ المعرّف",
+    "copyIdFailed": "تعذّر النسخ. حدد المعرّف لنسخه.",
+    "value_received": "قيمة الفواتير المستلمة (دولار)",
+    "value_pending": "قيمة الفواتير المعلقة (دولار)",
+    "value_cancelled": "قيمة الفواتير الملغاة (دولار)",
+    "invalidInvoiceLink": "رابط الفاتورة غير صالح",
+    "backToInvoices": "العودة إلى الفواتير"
   },
   "shortages": {
     "title": "النواقص",
@@ -305,7 +319,8 @@
     "noSuppliers": "لا توجد موردين مسجلين بعد",
     "loading": "جارٍ تحميل الموردين...",
     "emptyDescription": "أضف الموردين لإدارة فواتير المشتريات",
-    "subtitle": "إدارة جهات اتصال الموردين"
+    "subtitle": "إدارة جهات اتصال الموردين",
+    "showMore": "عرض المزيد من الموردين"
   },
   "settings": {
     "reviewRate": "مراجعة سعر الصرف",

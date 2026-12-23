@@ -28,7 +28,7 @@ describe('purchase invoice draft', () => {
     fireEvent.change(screen.getByLabelText('purchases.supplier'), { target: { value: 's1' } });
     fireEvent.change(screen.getByLabelText('purchases.productName'), { target: { value: 'Coffee' } });
     fireEvent.change(screen.getByLabelText('common.quantity'), { target: { value: '2' } });
-    fireEvent.change(screen.getByLabelText('USD'), { target: { value: '3' } });
+    fireEvent.change(screen.getByLabelText('purchases.unitUsd'), { target: { value: '3' } });
     fireEvent.click(screen.getByRole('button', { name: 'purchases.createInvoice' }));
     await screen.findByText('Rejected');
     expect(screen.getByLabelText('purchases.productName')).toHaveValue('Coffee');

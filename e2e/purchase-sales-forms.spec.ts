@@ -23,7 +23,7 @@ test('invoice rows retain their identity and a rejected invoice remains editable
   await expect(dialog.getByLabel('Product Name', { exact: true }).nth(1)).toHaveValue('Row 4');
   await dialog.getByRole('button', { name: 'Remove', exact: true }).nth(1).click();
   await dialog.getByLabel('Quantity', { exact: true }).fill('2');
-  await dialog.getByLabel('USD', { exact: true }).fill('3');
+  await dialog.getByLabel('Unit price (USD)', { exact: true }).fill('3');
   await dialog.getByRole('button', { name: 'Create Invoice', exact: true }).click();
   await expect(dialog.getByText('Invoice denied', { exact: true })).toBeVisible();
   await expect(dialog.getByLabel('Product Name', { exact: true })).toHaveValue('Row 2');

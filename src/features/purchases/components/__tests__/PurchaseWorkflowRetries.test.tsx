@@ -79,7 +79,7 @@ describe('purchase workflows after a lost response', () => {
     fireEvent.change(screen.getByLabelText('purchases.supplier'), { target: { value: 'supplier-1' } });
     fireEvent.change(screen.getByLabelText('purchases.product'), { target: { value: 'product-1' } });
     fireEvent.change(screen.getByLabelText('common.quantity'), { target: { value: '2' } });
-    fireEvent.change(screen.getByLabelText('USD'), { target: { value: '5' } });
+    fireEvent.change(screen.getByLabelText('purchases.unitUsd'), { target: { value: '5' } });
     fireEvent.click(screen.getByRole('button', { name: 'purchases.createInvoice' }));
     await screen.findByText('connection lost');
     await waitFor(() => {

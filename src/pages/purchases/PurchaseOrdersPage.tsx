@@ -87,8 +87,12 @@ export const PurchaseOrdersPage = () => {
     return orders.filter(o => o.order_date.slice(0, 7) === month);
   }, [orders]);
 
-  const totalValue = useMemo(
-    () => orders.reduce((sum, o) => sum + (o.total_usd || 0), 0),
+  const valuesByStatus = useMemo(
+    () => ({
+      received: orders.filter(o => o.status === 'received').reduce((sum, o) => sum + o.total_usd, 0),
+      pending: orders.filter(o => o.status === 'pending').reduce((sum, o) => sum + o.total_usd, 0),
+      cancelled: orders.filter(o => o.status === 'cancelled').reduce((sum, o) => sum + o.total_usd, 0),
+    }),
     [orders],
   );
 
@@ -120,15 +124,15 @@ export const PurchaseOrdersPage = () => {
       iconColor: 'text-status-info',
       span: 'col-span-1',
     },
-    {
-      id: 'value',
-      label: t('purchases.totalValue'),
-      value: `$${totalValue.toLocaleString()}`,
+    ...(['received', 'pending', 'cancelled'] as const).map(status => ({
+      id: status,
+      label: t(`purchases.value_${status}`),
+      value: `$${valuesByStatus[status].toFixed(2)}`,
       icon: CurrencyDollar,
       gradient: 'from-emerald-500/20 to-green-600/5',
       iconColor: 'text-status-success',
       span: 'col-span-1',
-    },
+    })),
   ];
 
   const handleCreateInvoice = async (
@@ -163,6 +167,13 @@ export const PurchaseOrdersPage = () => {
     : activeTab === 'shortages'
     ? t('shortages.addNeed', 'Add Need')
     : t('returns.addReturn', 'Record Return');
+
+  if (id && !validId) return (
+    <main className="p-6" role="alert">
+      <h1 className="text-xl font-semibold text-brand-light">{t('purchases.invalidInvoiceLink')}</h1>
+      <Link to="/purchases" className="mt-4 inline-block text-brand-accent underline">{t('purchases.backToInvoices')}</Link>
+    </main>
+  );
 
   return (
     <main className="min-h-[100dvh] overflow-x-hidden">
@@ -344,10 +355,6 @@ export const PurchaseOrdersPage = () => {
       <PurchaseOrderForm open={openForm} onClose={() => setOpenForm(false)} onSubmit={handleCreateInvoice} />
       <PurchaseNeedForm open={openNeedForm} onClose={() => setOpenNeedForm(false)} />
       <PurchaseReturnForm open={openReturnForm} onClose={() => setOpenReturnForm(false)} />
-      {id && !validId && <div role="alert" className="p-5 text-status-danger">
-        <p>{t('common.noData')}</p>
-        <Link to="/purchases" className="underline">{t('common.close')}</Link>
-      </div>}
       <PurchaseInvoiceDetail orderId={validId} onClose={handleCloseDetail} />
     </main>
   );

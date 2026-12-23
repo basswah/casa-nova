@@ -19,7 +19,7 @@ const fillInvoice = () => {
   fireEvent.change(screen.getByLabelText('purchases.supplier'), { target: { value: 's1' } });
   fireEvent.change(screen.getByLabelText('purchases.product'), { target: { value: 'p1' } });
   fireEvent.change(screen.getByLabelText('common.quantity'), { target: { value: '3' } });
-  fireEvent.change(screen.getByLabelText('USD'), { target: { value: '1' } });
+  fireEvent.change(screen.getByLabelText('purchases.unitUsd'), { target: { value: '1' } });
 };
 
 describe('purchase currency and store day', () => {

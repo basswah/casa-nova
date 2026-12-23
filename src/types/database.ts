@@ -548,6 +548,7 @@ export interface Database {
           id: string;
           po_id: string | null;
           product_id: string | null;
+          product_name_snapshot: string | null;
           quantity: number;
           unit_price_usd: number;
           unit_price_syp: number;
@@ -559,6 +560,7 @@ export interface Database {
           id?: string;
           po_id?: string | null;
           product_id?: string | null;
+          product_name_snapshot?: string | null;
           quantity: number;
           unit_price_usd?: number;
           unit_price_syp?: number;
@@ -570,6 +572,7 @@ export interface Database {
           id?: string;
           po_id?: string | null;
           product_id?: string | null;
+          product_name_snapshot?: string | null;
           quantity?: number;
           unit_price_usd?: number;
           unit_price_syp?: number;

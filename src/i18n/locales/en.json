@@ -264,7 +264,21 @@
     "receivingStock": "Receiving...",
     "selectProduct": "Select product",
     "selectSupplier": "Select supplier",
-    "supplier": "Supplier"
+    "supplier": "Supplier",
+    "unitUsd": "Unit price (USD)",
+    "unitSyp": "Unit price (SYP)",
+    "invoiceTotal": "Invoice total",
+    "currentProductName": "Current catalog name: {{name}}",
+    "legacyProductId": "Historical name unavailable · {{id}}",
+    "unknownProductName": "Historical name unavailable",
+    "copyInvoiceId": "Copy invoice ID",
+    "idCopied": "Invoice ID copied",
+    "copyIdFailed": "Copy unavailable. Select the ID to copy it.",
+    "value_received": "Received invoices (USD)",
+    "value_pending": "Pending invoices (USD)",
+    "value_cancelled": "Cancelled invoices (USD)",
+    "invalidInvoiceLink": "Invalid invoice link",
+    "backToInvoices": "Back to invoices"
   },
   "shortages": {
     "title": "Shortages",
@@ -301,7 +315,8 @@
     "noSuppliers": "No suppliers registered yet",
     "loading": "Loading suppliers...",
     "emptyDescription": "Add suppliers to manage your purchase invoices",
-    "subtitle": "Manage your supplier contacts"
+    "subtitle": "Manage your supplier contacts",
+    "showMore": "Show more suppliers"
   },
   "settings": {
     "reviewRate": "Review exchange rate",

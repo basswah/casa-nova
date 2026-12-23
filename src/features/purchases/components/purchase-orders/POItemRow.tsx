@@ -70,7 +70,7 @@ export const POItemRow = ({ item, index, products, exchangeRate, canRemove, onIt
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-6 gap-3">
+      <div className="grid grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-6 gap-3">
         <div className="sm:col-span-2">
           <label htmlFor={`po-name-${index}`} className="block text-[11px] font-medium text-brand-muted mb-1 tracking-wide uppercase">{t('purchases.productName')}</label>
           <input
@@ -93,7 +93,7 @@ export const POItemRow = ({ item, index, products, exchangeRate, canRemove, onIt
           />
         </div>
         <div>
-          <label htmlFor={`po-usd-${index}`} className="block text-[11px] font-medium text-brand-muted mb-1 tracking-wide uppercase">USD</label>
+          <label htmlFor={`po-usd-${index}`} className="block text-[11px] font-medium text-brand-muted mb-1 tracking-wide">{t('purchases.unitUsd')}</label>
           <input
             id={`po-usd-${index}`}
             type="number" step="0.01" min="0" value={item.unit_price_usd}
@@ -102,7 +102,7 @@ export const POItemRow = ({ item, index, products, exchangeRate, canRemove, onIt
           />
         </div>
         <div>
-          <label className="block text-[11px] font-medium text-brand-muted mb-1 tracking-wide uppercase">SYP</label>
+          <span className="block text-[11px] font-medium text-brand-muted mb-1 tracking-wide">{t('purchases.lineSyp')}</span>
           <div className={`${inputClass} font-mono bg-brand-black/20 text-brand-muted/60`}>
             {price ? price.line_total_syp.toFixed(2) : '—'}
           </div>

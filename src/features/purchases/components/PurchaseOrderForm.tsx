@@ -185,12 +185,12 @@ export const PurchaseOrderForm = ({ open, onClose, onSubmit }: PurchaseOrderForm
               type="button"
               aria-label={t('common.close')}
               disabled={loading}
-              className="absolute top-4 right-4 w-9 h-9 flex items-center justify-center rounded-full text-brand-muted hover:text-brand-light hover:bg-brand-surface-hover transition-all duration-150 active:scale-[0.92]"
+              className="absolute top-4 end-4 w-9 h-9 flex items-center justify-center rounded-full text-brand-muted hover:text-brand-light hover:bg-brand-surface-hover transition-all duration-150 active:scale-[0.92]"
             >
               <X size={18} weight="bold" />
             </button>
 
-            <h2 className="mb-6 text-xl md:text-2xl font-bold text-brand-accent tracking-tight">{t('purchases.addInvoice')}</h2>
+            <h2 className="mb-6 pe-10 text-xl md:text-2xl font-bold text-brand-accent tracking-tight">{t('purchases.addInvoice')}</h2>
 
             {error && (
               <motion.div

@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { toArray, toSingle, withTimeout, DEFAULT_TIMEOUT_MS, HEAVY_TIMEOUT_MS } from '@/lib/supabase-utils';
 import { supplierSchema } from '@/types/schemas';
 import type { Supplier } from '@/types/purchases';
+import { fetchAllKeysetPages } from '@/lib/keyset-pagination';
 
 export class SupplierInUseError extends Error {}
 
@@ -26,13 +27,15 @@ export const useSuppliers = () => {
   return useQuery({
     queryKey: ['suppliers'],
     queryFn: async () => {
-      const { data, error } = await withTimeout(
-        supabase.from('suppliers').select('*'),
-        DEFAULT_TIMEOUT_MS,
-        'Fetch suppliers',
-      );
-      if (error) throw new Error(error.message);
-      return toArray(data, supplierSchema) as Supplier[];
+      return fetchAllKeysetPages(async (cursor, size) => {
+        let query = supabase.from('suppliers').select('*')
+          .order('created_at', { ascending: false, nullsFirst: false }).order('id', { ascending: false }).limit(size);
+        if (cursor?.date === '') query = query.is('created_at', null).lt('id', cursor.id);
+        else if (cursor) query = query.or(`created_at.lt.${cursor.date},and(created_at.eq.${cursor.date},id.lt.${cursor.id}),created_at.is.null`);
+        const { data, error } = await withTimeout(query, DEFAULT_TIMEOUT_MS, 'Fetch suppliers');
+        if (error) throw new Error(error.message);
+        return toArray(data, supplierSchema) as Supplier[];
+      }, row => row.created_at ?? '', 500);
     },
   });
 };

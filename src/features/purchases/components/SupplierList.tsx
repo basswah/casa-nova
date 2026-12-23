@@ -56,6 +56,7 @@ export const SupplierList = () => {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [visibleCount, setVisibleCount] = useState(40);
 
   const filteredSuppliers = useMemo(() => {
     if (!search) return suppliers;
@@ -113,7 +114,7 @@ export const SupplierList = () => {
         className="flex flex-col lg:flex-row gap-4 items-stretch lg:items-end justify-between"
       >
         {/* Metrics */}
-        <motion.div variants={fadeSlideUp} className="flex gap-3 md:gap-4 flex-1">
+        <motion.div variants={fadeSlideUp} className="grid grid-cols-1 sm:grid-cols-3 gap-3 md:gap-4 flex-1">
           {[
             {
               label: t('suppliers.title'),
@@ -124,7 +125,7 @@ export const SupplierList = () => {
             },
             {
               label: t('suppliers.contactInfo'),
-              value: suppliers.filter((s) => s.contact_info).length,
+              value: suppliers.filter((s) => s.contact_info?.trim()).length,
               icon: Phone,
               gradient: 'from-blue-500/10 to-cyan-500/5',
               iconColor: 'text-status-info',
@@ -144,7 +145,7 @@ export const SupplierList = () => {
               className={`flex-1 min-w-0 rounded-2xl bg-gradient-to-br ${m.gradient} border border-brand-border/20 p-4 md:p-5 overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]`}
             >
               <div className="flex items-center justify-between mb-3">
-                <span className="text-[10px] md:text-[11px] font-medium text-brand-muted/60 uppercase tracking-wider truncate">
+                <span className="text-[10px] md:text-[11px] font-medium text-brand-muted/60 uppercase tracking-wider break-words">
                   {m.label}
                 </span>
                 <div className={`w-8 h-8 rounded-xl bg-brand-dark/40 backdrop-blur-sm flex items-center justify-center ${m.iconColor} shrink-0`}>
@@ -170,7 +171,7 @@ export const SupplierList = () => {
               type="text"
               placeholder={t('common.search')}
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => { setSearch(e.target.value); setVisibleCount(40); }}
               className="w-full pl-11 pr-4 py-3 bg-brand-dark/60 backdrop-blur-xl border border-brand-border/30 rounded-2xl text-sm text-brand-light placeholder-brand-muted hover:border-brand-accent/20 focus:outline-none focus:ring-2 focus:ring-brand-accent/15 focus:border-brand-accent/40 transition-all duration-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_2px_8px_-2px_rgba(0,0,0,0.15)]"
             />
           </div>
@@ -264,7 +265,7 @@ export const SupplierList = () => {
             animate="animate"
             className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"
           >
-            {filteredSuppliers.map((supplier, index) => (
+            {filteredSuppliers.slice(0, visibleCount).map((supplier, index) => (
               <motion.div
                 key={supplier.id}
                 variants={cardVariant}
@@ -278,7 +279,7 @@ export const SupplierList = () => {
                       {supplier.name.charAt(0).toUpperCase()}
                     </div>
                     <div className="min-w-0">
-                      <h3 className="text-sm font-semibold text-brand-light/90 truncate leading-snug">
+                      <h3 className="text-sm font-semibold text-brand-light/90 break-words leading-snug">
                         {supplier.name}
                       </h3>
                       <p className="text-[10px] font-mono text-brand-muted mt-0.5 tracking-tight">
@@ -292,8 +293,9 @@ export const SupplierList = () => {
                 <div className="mb-4 p-3 rounded-xl bg-brand-black/20 border border-brand-border/10">
                   <div className="flex items-center gap-2">
                     <Phone size={12} weight="duotone" className="text-brand-muted shrink-0" />
-                    <p className="text-xs text-brand-muted/60 truncate">
-                      {supplier.contact_info || t('suppliers.contactInfo', { defaultValue: 'No contact info' })}
+                    <p tabIndex={(supplier.contact_info?.length ?? 0) > 60 ? 0 : undefined}
+                      className="min-w-0 text-xs text-brand-muted/60 break-words focus-visible:outline-2 focus-visible:outline-brand-accent">
+                      {supplier.contact_info?.trim() || t('suppliers.withoutContact')}
                     </p>
                   </div>
                 </div>
@@ -324,6 +326,13 @@ export const SupplierList = () => {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {!isLoading && !error && filteredSuppliers.length > visibleCount && (
+        <button type="button" onClick={() => setVisibleCount(count => count + 40)}
+          className="rounded-xl border border-brand-border px-4 py-2 text-sm text-brand-accent">
+          {t('suppliers.showMore')}
+        </button>
+      )}
 
       {/* Form Modal */}
       {openForm && <SupplierForm

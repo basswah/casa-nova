@@ -20,7 +20,7 @@ export const PurchaseInvoiceDetail = ({ orderId, onClose }: PurchaseInvoiceDetai
   const { t } = useTranslation();
   const addToast = useToastStore((s) => s.addToast);
   const { data: order, isLoading: orderLoading, error: orderError, refetch: refetchOrder } = usePurchaseOrder(orderId);
-  const { data: orderItems = [], error: itemsError, refetch: refetchItems } = usePurchaseOrderItems(orderId);
+  const { data: orderItems = [], isLoading: itemsLoading, error: itemsError, refetch: refetchItems } = usePurchaseOrderItems(orderId);
   const updateStatus = useUpdatePurchaseOrderStatus();
   const [deleting, setDeleting] = useState(false);
 
@@ -93,12 +93,12 @@ export const PurchaseInvoiceDetail = ({ orderId, onClose }: PurchaseInvoiceDetai
           onClick={onClose}
           aria-label={t('common.close')}
           type="button"
-          className="absolute top-4 right-4 w-9 h-9 flex items-center justify-center rounded-full text-brand-muted hover:text-brand-light hover:bg-brand-surface-hover transition-all duration-150 active:scale-[0.92]"
+          className="absolute top-4 end-4 w-9 h-9 flex items-center justify-center rounded-full text-brand-muted hover:text-brand-light hover:bg-brand-surface-hover transition-all duration-150 active:scale-[0.92]"
         >
           <X size={18} weight="bold" />
         </button>
 
-        <h2 className="mb-6 text-xl md:text-2xl font-bold text-brand-accent tracking-tight">
+        <h2 className="mb-6 pe-10 text-xl md:text-2xl font-bold text-brand-accent tracking-tight">
           {t('purchases.invoiceDetails')}
         </h2>
 
@@ -106,12 +106,21 @@ export const PurchaseInvoiceDetail = ({ orderId, onClose }: PurchaseInvoiceDetai
 
         <PODetailInfo order={order} />
 
+        <section className="mt-5 rounded-xl border border-brand-accent/30 p-4">
+          <h3 className="text-sm font-semibold text-brand-accent">{t('purchases.invoiceTotal')}</h3>
+          <div className="mt-2 flex flex-wrap gap-4 font-mono text-brand-light">
+            <span>${order.total_usd.toFixed(2)} USD</span>
+            <span>{order.total_syp.toLocaleString()} SYP</span>
+          </div>
+        </section>
+
         <div className="mt-6">
           <h3 className="text-sm font-semibold text-brand-accent tracking-wide uppercase mb-4">
             {t('purchases.items')}
-            <span className="text-brand-muted font-mono text-xs ml-2">({orderItems.length})</span>
+            {!itemsLoading && !itemsError && <span className="text-brand-muted font-mono text-xs ms-2">({orderItems.length})</span>}
           </h3>
-          {!itemsError && <POItemsTable items={orderItems} />}
+          {itemsLoading && <p role="status" className="text-sm text-brand-muted">{t('common.loading')}</p>}
+          {!itemsLoading && !itemsError && <POItemsTable items={orderItems} />}
         </div>
 
         {order.status === 'received' && (

@@ -93,7 +93,7 @@ export const supplierSchema = z.object({
   id: z.string(),
   name: z.string(),
   contact_info: z.string().nullable(),
-  created_at: z.string(),
+  created_at: z.string().nullable(),
 }).passthrough();
 
 export const purchaseOrderSchema = z.object({
@@ -111,6 +111,7 @@ export const purchaseOrderItemSchema = z.object({
   id: z.string(),
   po_id: z.string(),
   product_id: z.string().nullable(),
+  product_name_snapshot: z.string().nullable().optional(),
   quantity: stockQuantity,
   unit_price_usd: numeric,
   unit_price_syp: numeric,

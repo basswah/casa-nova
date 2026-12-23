@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import { useState } from 'react';
 import { Hash, Building, CalendarBlank, Circle } from '@phosphor-icons/react';
 import type { PurchaseOrder } from '@/types/purchases';
 import { formatStoreDisplayDate } from '@/lib/display-date';
@@ -22,6 +23,13 @@ const statusDots: Record<string, string> = {
 
 export const PODetailInfo = ({ order }: PODetailInfoProps) => {
   const { t, i18n } = useTranslation();
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const copyId = async () => {
+    try {
+      await navigator.clipboard.writeText(order.id);
+      setCopyState('copied');
+    } catch { setCopyState('failed'); }
+  };
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
       <div className="bg-brand-black/40 rounded-xl p-4 border border-white/[0.03]">
@@ -29,7 +37,15 @@ export const PODetailInfo = ({ order }: PODetailInfoProps) => {
           <Hash size={14} className="text-brand-muted" />
           <span className="text-[11px] font-medium text-brand-muted uppercase tracking-wider">{t('purchases.orderId')}</span>
         </div>
-        <p className="text-sm font-mono text-brand-light break-all">{order.id.slice(0, 12)}</p>
+        <input aria-label={t('purchases.orderId')} readOnly value={order.id}
+          onFocus={event => event.currentTarget.select()}
+          className="w-full min-w-0 bg-transparent text-xs font-mono text-brand-light" />
+        <button type="button" onClick={() => void copyId()} className="mt-2 text-xs text-brand-accent underline">
+          {t('purchases.copyInvoiceId')}
+        </button>
+        <span role="status" className="block text-xs text-brand-muted">
+          {copyState === 'copied' ? t('purchases.idCopied') : copyState === 'failed' ? t('purchases.copyIdFailed') : ''}
+        </span>
       </div>
       <div className="bg-brand-black/40 rounded-xl p-4 border border-white/[0.03]">
         <div className="flex items-center gap-2 mb-2">

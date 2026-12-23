@@ -73,17 +73,17 @@ export const SupplierForm = ({ open, onClose, supplier }: SupplierFormProps) => 
               disabled={loading}
               type="button"
               aria-label={t('common.close')}
-              className="absolute top-4 right-4 w-9 h-9 flex items-center justify-center rounded-xl text-brand-muted hover:text-brand-light hover:bg-brand-border/20 transition-all duration-200 active:scale-[0.9]"
+              className="absolute top-4 end-4 w-9 h-9 flex items-center justify-center rounded-xl text-brand-muted hover:text-brand-light hover:bg-brand-border/20 transition-all duration-200 active:scale-[0.9]"
             >
               <X size={18} weight="bold" />
             </button>
 
             {/* Header */}
-            <div className="flex items-center gap-3 mb-6">
+            <div className="flex items-center gap-3 mb-6 pe-10">
               <div className="w-12 h-12 rounded-xl bg-[var(--clr-accent)]/10 border border-[var(--clr-accent)]/20 flex items-center justify-center">
                 <Building size={22} weight="duotone" className="text-brand-accent" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <h2 className="text-lg font-bold text-brand-light tracking-tight">
                   {t(isEdit ? 'supplierForm.editSupplier' : 'supplierForm.newSupplier')}
                 </h2>

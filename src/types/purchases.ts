@@ -2,7 +2,7 @@ export interface Supplier {
   id: string;
   name: string;
   contact_info: string | null;
-  created_at: string;
+  created_at: string | null;
 }
 
 export interface PurchaseOrder {
@@ -20,6 +20,7 @@ export interface PurchaseOrderItem {
   id: string;
   po_id: string;
   product_id: string | null;
+  product_name_snapshot?: string | null;
   quantity: number;
   unit_price_usd: number;
   unit_price_syp: number;
