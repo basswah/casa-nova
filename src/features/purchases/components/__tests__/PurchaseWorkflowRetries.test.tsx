@@ -2,6 +2,7 @@ import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-li
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useState } from 'react';
+import * as storeDay from '@/lib/store-day';
 import { PurchaseOrderForm } from '../PurchaseOrderForm';
 import { PurchaseReturnForm } from '../PurchaseReturnForm';
 import { useCreatePurchaseInvoice } from '../../hooks/useCreatePurchaseInvoice';
@@ -14,6 +15,13 @@ import type { PurchaseReturn } from '@/types/purchases';
 
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc } }));
+vi.mock('@/lib/operation-actor', () => ({ getOperationActor: () => 'manager-1' }));
+vi.mock('../../hooks/usePurchaseOrders', () => ({ usePurchaseOrders: () => ({ data: [
+  { id: 'order-1', order_date: '2026-12-18', status: 'received' },
+] }) }));
+vi.mock('../../hooks/usePurchaseOrderItems', () => ({ usePurchaseOrderItems: (id: string | null) => ({ data: id ? [
+  { id: 'line-1', product_id: 'product-1', quantity: 3, unit_price_usd: 5, unit_price_syp: 500 },
+] : [] }) }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('@/features/purchases/hooks/useSuppliers', () => ({
   useSuppliers: () => ({ data: [{ id: 'supplier-1', name: 'Supplier' }] }),
@@ -47,6 +55,7 @@ describe('purchase workflows after a lost response', () => {
   beforeEach(() => { rpc.mockReset(); });
 
   it('retries the invoice form with the same operation ID after the server commits', async () => {
+    const date = vi.spyOn(storeDay, 'formatStoreDate').mockReturnValue('2026-12-20');
     const committed = new Map<string, string>();
     rpc.mockImplementation(async (_name: string, args: { p_operation_id: string }) => {
       if (!committed.has(args.p_operation_id)) {
@@ -58,9 +67,13 @@ describe('purchase workflows after a lost response', () => {
     const closed = vi.fn();
     function Form() {
       const create = useCreatePurchaseInvoice();
-      return <PurchaseOrderForm open onClose={closed} onSubmit={async (order, items) => {
-        await create.mutateAsync({ order, items, userId: 'manager-1' });
-      }} />;
+      const [open, setOpen] = useState(true);
+      return <>
+        <button onClick={() => setOpen(true)}>Reopen</button>
+        <PurchaseOrderForm open={open} onClose={() => { closed(); setOpen(false); }} onSubmit={async (order, items) => {
+          await create.mutateAsync({ order, items, userId: 'manager-1' });
+        }} />
+      </>;
     }
     render(<Form />, { wrapper: TestProviders });
     fireEvent.change(screen.getByLabelText('purchases.supplier'), { target: { value: 'supplier-1' } });
@@ -69,11 +82,26 @@ describe('purchase workflows after a lost response', () => {
     fireEvent.change(screen.getByLabelText('USD'), { target: { value: '5' } });
     fireEvent.click(screen.getByRole('button', { name: 'purchases.createInvoice' }));
     await screen.findByText('connection lost');
+    await waitFor(() => {
+      expect(screen.getByLabelText('common.quantity')).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'common.close' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'purchases.createInvoice' })).toBeEnabled();
+    });
+    date.mockReturnValue('2026-12-21');
+    fireEvent.click(screen.getByRole('button', { name: 'common.close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'Reopen' }));
+    await waitFor(() => {
+      expect(screen.getByLabelText('common.quantity')).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'purchases.createInvoice' })).toBeEnabled();
+    });
     fireEvent.click(screen.getByRole('button', { name: 'purchases.createInvoice' }));
-    await waitFor(() => expect(closed).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(rpc).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(closed).toHaveBeenCalledTimes(2));
     expect(rpc).toHaveBeenCalledTimes(2);
     expect(rpc.mock.calls[0]).toEqual(rpc.mock.calls[1]);
     expect(committed.size).toBe(1);
+    date.mockRestore();
   });
 
   it('retries the return form without recording a second return', async () => {
@@ -87,7 +115,9 @@ describe('purchase workflows after a lost response', () => {
     });
     const closed = vi.fn();
     render(<PurchaseReturnForm open onClose={closed} />, { wrapper: TestProviders });
-    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'product-1' } });
+    const selects = screen.getAllByRole('combobox');
+    fireEvent.change(selects[0], { target: { value: 'order-1' } });
+    fireEvent.change(selects[1], { target: { value: 'line-1' } });
     fireEvent.click(screen.getByRole('button', { name: 'returns.submitReturn' }));
     await screen.findByText('connection lost');
     fireEvent.click(screen.getByRole('button', { name: 'returns.submitReturn' }));

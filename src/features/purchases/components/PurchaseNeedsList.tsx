@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { MagnifyingGlass, PencilSimple, Trash, CheckCircle, CircleDashed } from '@phosphor-icons/react';
 import { usePurchaseNeeds, useDeletePurchaseNeed, useUpdatePurchaseNeed } from '@/features/purchases/hooks/usePurchaseNeeds';
 import { EmptyState } from '@/features/shared/components/EmptyState';
+import { QueryErrorState } from '@/features/shared/components/QueryErrorState';
 import { useToastStore } from '@/features/shared/store/toastSlice';
 import { PurchaseNeedForm } from '@/features/purchases/components/PurchaseNeedForm';
 import type { PurchaseNeed } from '@/types/purchases';
@@ -13,7 +14,7 @@ type FilterStatus = 'all' | 'pending' | 'ordered';
 export const PurchaseNeedsList = () => {
   const { t } = useTranslation();
   const addToast = useToastStore((s) => s.addToast);
-  const { data: needs = [], isLoading, error } = usePurchaseNeeds();
+  const { data: needs = [], isLoading, error, refetch } = usePurchaseNeeds();
   const deleteNeed = useDeletePurchaseNeed();
   const updateNeed = useUpdatePurchaseNeed();
   const [filterStatus, setFilterStatus] = useState<FilterStatus>('all');
@@ -24,7 +25,7 @@ export const PurchaseNeedsList = () => {
   const filtered = needs.filter((n) => {
     if (filterStatus !== 'all' && n.status !== filterStatus) return false;
     if (!search) return true;
-    const q = search.toLowerCase();
+    const q = search.trim().toLowerCase();
     return n.name.toLowerCase().includes(q) || (n.notes?.toLowerCase().includes(q) ?? false);
   });
 
@@ -64,14 +65,14 @@ export const PurchaseNeedsList = () => {
       <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
         <div className="flex items-center gap-3">
           {pendingCount > 0 && (
-            <span className="px-2.5 py-1 bg-brand-gold/10 text-brand-gold text-xs font-bold font-mono rounded-lg border border-brand-gold/20">
+            <span className="px-2.5 py-1 bg-brand-accent/10 text-brand-accent text-xs font-bold font-mono rounded-lg border border-brand-accent/20">
               {pendingCount} {t('shortages.pendingItems', 'pending')}
             </span>
           )}
         </div>
 
         <div className="relative w-full sm:max-w-xs">
-          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-brand-muted/40">
+          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-brand-muted">
             <MagnifyingGlass size={16} />
           </div>
           <label htmlFor="needs-search" className="sr-only">{t('common.search')}</label>
@@ -81,7 +82,7 @@ export const PurchaseNeedsList = () => {
             placeholder={t('common.search')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 bg-brand-dark border border-brand-border rounded-xl text-sm text-brand-light placeholder-brand-muted/40 hover:border-brand-gold/20 focus:outline-none focus:ring-2 focus:ring-brand-gold/25 focus:border-brand-gold/60 transition-all duration-300 ease-out-expo"
+            className="w-full pl-10 pr-4 py-2.5 bg-brand-dark border border-brand-border rounded-xl text-sm text-brand-light placeholder-brand-muted hover:border-brand-accent/20 focus:outline-none focus:ring-2 focus:ring-brand-accent/25 focus:border-brand-accent/60 transition-all duration-300 ease-out-expo"
           />
         </div>
       </div>
@@ -98,12 +99,12 @@ export const PurchaseNeedsList = () => {
               onClick={() => setFilterStatus(tab.key)}
               className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all duration-300 ease-out-expo active:scale-[0.97] flex items-center gap-1.5 ${
                 isActive
-                  ? 'bg-brand-gold text-brand-black shadow-sm'
+                  ? 'bg-brand-accent text-brand-on-accent shadow-sm'
                   : 'text-brand-muted hover:text-brand-light'
               }`}
             >
               {tab.label}
-              <span className={`text-[10px] font-mono ${isActive ? 'text-brand-black/60' : 'text-brand-muted/50'}`}>
+              <span className={`text-[10px] font-mono ${isActive ? 'text-brand-on-accent/60' : 'text-brand-muted'}`}>
                 {count}
               </span>
             </button>
@@ -123,15 +124,7 @@ export const PurchaseNeedsList = () => {
         </div>
       )}
 
-      {error && (
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="p-4 bg-red-900/20 border border-red-800/30 rounded-xl text-red-400 text-sm flex items-center gap-2.5"
-        >
-          <span>{error.message}</span>
-        </motion.div>
-      )}
+      {error && <QueryErrorState onRetry={() => void refetch()} />}
 
       {!isLoading && !error && filtered.length === 0 && (
         <EmptyState
@@ -157,18 +150,20 @@ export const PurchaseNeedsList = () => {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, x: -20 }}
                 transition={{ duration: 0.3, delay: index * 0.03 }}
-                className={`group bg-brand-dark rounded-xl border p-4 flex items-center gap-4 transition-all duration-300 ease-out-expo hover:border-brand-gold/30 hover:shadow-[var(--shadow-hover)] ${
+                className={`group bg-brand-dark rounded-xl border p-4 flex items-center gap-4 transition-all duration-300 ease-out-expo hover:border-brand-accent/30 hover:shadow-[var(--shadow-hover)] ${
                   need.status === 'ordered' ? 'border-green-800/30 opacity-60' : 'border-brand-border/40'
                 }`}
               >
                 <button
                   onClick={() => handleToggleStatus(need)}
+                  disabled={updateNeed.isPending}
+                  aria-label={`${need.status === 'pending' ? t('shortages.markedOrdered', 'Mark as ordered') : t('shortages.markedPending', 'Mark as pending')}: ${need.name}`}
                   className="shrink-0 transition-all duration-200 active:scale-90"
                 >
                   {need.status === 'ordered' ? (
-                    <CheckCircle size={24} weight="fill" className="text-green-400" />
+                    <CheckCircle size={24} weight="fill" className="text-status-success" />
                   ) : (
-                    <CircleDashed size={24} weight="duotone" className="text-brand-muted/40 hover:text-brand-gold" />
+                    <CircleDashed size={24} weight="duotone" className="text-brand-muted hover:text-brand-accent" />
                   )}
                 </button>
 
@@ -177,7 +172,7 @@ export const PurchaseNeedsList = () => {
                     {need.name}
                   </p>
                   {need.notes && (
-                    <p className="text-xs text-brand-muted/50 mt-0.5 truncate">{need.notes}</p>
+                    <p className="text-xs text-brand-muted mt-0.5 truncate">{need.notes}</p>
                   )}
                 </div>
 
@@ -185,16 +180,18 @@ export const PurchaseNeedsList = () => {
                   ×{need.quantity}
                 </span>
 
-                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                <div className="flex items-center gap-1">
                   <button
                     onClick={() => { setEditItem(need); setShowForm(true); }}
-                    className="w-8 h-8 flex items-center justify-center rounded-lg text-brand-muted hover:text-brand-gold hover:bg-brand-gold/10 transition-all duration-200 active:scale-90"
+                    aria-label={`${t('common.edit')}: ${need.name}`}
+                    className="w-8 h-8 flex items-center justify-center rounded-lg text-brand-muted hover:text-brand-accent hover:bg-brand-accent/10 transition-all duration-200 active:scale-90"
                   >
                     <PencilSimple size={14} />
                   </button>
                   <button
                     onClick={() => handleDelete(need)}
-                    className="w-8 h-8 flex items-center justify-center rounded-lg text-brand-muted hover:text-red-400 hover:bg-red-400/10 transition-all duration-200 active:scale-90"
+                    aria-label={`${t('common.delete')}: ${need.name}`}
+                    className="w-8 h-8 flex items-center justify-center rounded-lg text-brand-muted hover:text-status-danger hover:bg-red-400/10 transition-all duration-200 active:scale-90"
                   >
                     <Trash size={14} />
                   </button>
@@ -205,11 +202,11 @@ export const PurchaseNeedsList = () => {
         )}
       </AnimatePresence>
 
-      <PurchaseNeedForm
+      {showForm && <PurchaseNeedForm
         open={showForm}
         onClose={() => { setShowForm(false); setEditItem(null); }}
         editItem={editItem}
-      />
+      />}
     </div>
   );
 };

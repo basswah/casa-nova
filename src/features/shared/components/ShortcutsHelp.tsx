@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Dialog } from './Dialog';
 
 export const ShortcutsHelp = () => {
   const { t } = useTranslation();
@@ -7,11 +8,12 @@ export const ShortcutsHelp = () => {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target;
+      if (e.isComposing || (target instanceof Element && target.closest('input,textarea,select,[contenteditable]:not([contenteditable="false"]),[role="textbox"]'))) return;
+      if (document.querySelector('dialog[open]') || e.defaultPrevented) return;
       if (e.key === '?' && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        e.preventDefault();
         setShow(true);
-      }
-      if (e.key === 'Escape') {
-        setShow(false);
       }
     };
 
@@ -19,19 +21,17 @@ export const ShortcutsHelp = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  if (!show) return null;
-
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50">
+    <Dialog open={show} label={t('common.shortcuts')} onClose={() => setShow(false)}>
       <div className="bg-brand-dark rounded-xl p-6 w-full max-w-sm relative shadow-[var(--shadow-floating)]">
         <button
           onClick={() => setShow(false)}
-          className="absolute top-3 right-3 text-brand-muted hover:text-brand-gold transition-colors duration-150 text-lg leading-none"
+          className="absolute top-3 right-3 text-brand-muted hover:text-brand-accent transition-colors duration-150 text-lg leading-none"
           aria-label={t('common.close')}
         >
           ×
         </button>
-        <h2 className="mb-4 text-lg font-bold text-brand-gold">{t('common.shortcuts')}</h2>
+        <h2 className="mb-4 text-lg font-bold text-brand-accent">{t('common.shortcuts')}</h2>
         <ul className="space-y-2 text-sm">
           <li className="flex justify-between">
             <span className="text-brand-muted">Alt+1</span>
@@ -64,6 +64,6 @@ export const ShortcutsHelp = () => {
         </ul>
         <p className="text-xs text-brand-muted mt-4">{t('common.pressEsc')}</p>
       </div>
-    </div>
+    </Dialog>
   );
 };

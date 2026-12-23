@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { fetchSalesOrderItems, fetchSalesOrders } from '@/features/sales/services/api';
+import { fetchSalesOrderItems, fetchSalesOrders, salesOrderItemColumns } from '@/features/sales/services/api';
 import { supabase } from '@/lib/supabase';
 import { toArray, withTimeout, DEFAULT_TIMEOUT_MS } from '@/lib/supabase-utils';
 import { salesOrderItemSchema } from '@/types/schemas';
@@ -25,7 +25,7 @@ export const useSalesOrderItems = (soId: string) => {
     queryKey: salesQueryKeys.orderItems(soId),
     queryFn: async () => {
       const { data, error } = await withTimeout(
-        supabase.from('sales_order_items').select('*').eq('so_id', soId),
+        supabase.from('sales_order_items').select(salesOrderItemColumns).eq('so_id', soId),
         DEFAULT_TIMEOUT_MS,
         'Fetch sales order items',
       );

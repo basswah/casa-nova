@@ -17,9 +17,9 @@ const rowVariant = {
 };
 
 const RANK_STYLES = [
-  { bg: 'bg-gradient-to-br from-amber-500/20 to-orange-500/10', text: 'text-amber-400', icon: Crown, border: 'border-amber-500/20' },
-  { bg: 'bg-gradient-to-br from-slate-400/15 to-slate-500/5', text: 'text-slate-300', icon: Trophy, border: 'border-slate-400/15' },
-  { bg: 'bg-gradient-to-br from-orange-700/15 to-orange-800/5', text: 'text-orange-400/80', icon: MedalIcon, border: 'border-orange-700/15' },
+  { bg: 'bg-gradient-to-br from-amber-500/20 to-orange-500/10', text: 'text-status-warning', icon: Crown, border: 'border-amber-500/20' },
+  { bg: 'bg-gradient-to-br from-slate-400/15 to-slate-500/5', text: 'text-brand-muted', icon: Trophy, border: 'border-slate-400/15' },
+  { bg: 'bg-gradient-to-br from-orange-700/15 to-orange-800/5', text: 'text-status-warning', icon: MedalIcon, border: 'border-orange-700/15' },
 ];
 
 const formatCurrency = (n: number) =>
@@ -62,10 +62,10 @@ export const TopProductsTable = ({ data, loading, compact }: TopProductsTablePro
     if (compact) {
       return (
         <div className="rounded-2xl bg-brand-dark/60 border border-brand-border/20 flex flex-col items-center justify-center text-center py-10 h-full shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]">
-          <div className="w-12 h-12 rounded-xl bg-brand-border/10 border border-brand-border/20 flex items-center justify-center text-brand-muted/25 mb-3">
+          <div className="w-12 h-12 rounded-xl bg-brand-border/10 border border-brand-border/20 flex items-center justify-center text-brand-muted mb-3">
             <ChartBar size={20} weight="duotone" />
           </div>
-          <p className="text-xs text-brand-muted/45" style={{ fontFamily: "'Satoshi', 'Outfit', sans-serif" }}>
+          <p className="text-xs text-brand-muted">
             {t('reports.noSales')}
           </p>
         </div>
@@ -73,10 +73,10 @@ export const TopProductsTable = ({ data, loading, compact }: TopProductsTablePro
     }
     return (
       <div className="rounded-2xl bg-brand-dark/60 border border-brand-border/20 flex flex-col items-center justify-center text-center py-16 md:py-20 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]">
-        <div className="w-16 h-16 rounded-2xl bg-brand-border/10 border border-brand-border/20 flex items-center justify-center text-brand-muted/25 mb-4">
+        <div className="w-16 h-16 rounded-2xl bg-brand-border/10 border border-brand-border/20 flex items-center justify-center text-brand-muted mb-4">
           <ChartBar size={28} weight="duotone" />
         </div>
-        <p className="text-sm text-brand-muted/45" style={{ fontFamily: "'Satoshi', 'Outfit', sans-serif" }}>
+        <p className="text-sm text-brand-muted">
           {t('reports.noSales')}
         </p>
       </div>
@@ -89,17 +89,16 @@ export const TopProductsTable = ({ data, loading, compact }: TopProductsTablePro
       <div className="rounded-2xl bg-gradient-to-br from-brand-dark/80 to-brand-dark/50 border border-brand-border/20 p-5 h-full shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
         {/* Header */}
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 rounded-xl bg-[var(--clr-gold)]/8 border border-[var(--clr-gold)]/15 flex items-center justify-center shrink-0">
-            <Trophy size={18} weight="duotone" className="text-brand-gold" />
+          <div className="w-10 h-10 rounded-xl bg-[var(--clr-accent)]/8 border border-[var(--clr-accent)]/15 flex items-center justify-center shrink-0">
+            <Trophy size={18} weight="duotone" className="text-brand-accent" />
           </div>
           <div>
             <span
-              className="text-[11px] font-semibold text-brand-muted/50 uppercase tracking-wider block"
-              style={{ fontFamily: "'Satoshi', 'Outfit', sans-serif" }}
+              className="text-[11px] font-semibold text-brand-muted uppercase tracking-wider block"
             >
               {t('reports.topProducts', 'Top Products')}
             </span>
-            <span className="text-[10px] text-brand-muted/35">
+            <span className="text-[10px] text-brand-muted">
               {t('reports.topThree', 'Top 3 performers')}
             </span>
           </div>
@@ -124,24 +123,24 @@ export const TopProductsTable = ({ data, loading, compact }: TopProductsTablePro
                   <span className="sr-only">#{i + 1}</span>
                   </div>
                 ) : (
-                  <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-brand-border/8 text-brand-muted/40 shrink-0">
+                  <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-brand-border/8 text-brand-muted shrink-0">
                     <span className="text-[10px] font-mono font-bold">#{i + 1}</span>
                   </div>
                 )}
                 <div className="flex-1 min-w-0">
                   <p
                     className="text-[13px] font-medium text-brand-light/90 leading-snug truncate"
-                    style={{ fontFamily: "'Satoshi', 'Outfit', sans-serif" }}
                   >
                     {p.productName}
                   </p>
-                  <p className="text-[10px] text-brand-muted/40 font-mono mt-0.5">
-                    {p.quantitySold} {t('reports.sold')} · ${formatCurrency(p.totalUsd)}
-                    <span className={`ml-1.5 ${p.profitUsd >= 0 ? 'text-emerald-400/80' : 'text-red-400/80'}`}>
-                      {p.profitCoverageRatio === 0 ? '—' : `($${formatCurrency(p.profitUsd)})`}
+                  <p data-contrast="top-secondary" className="text-xs text-brand-muted font-mono mt-0.5">
+                    {t('reports.soldCount', { count: p.quantitySold })} · <bdi dir="ltr">${formatCurrency(p.totalUsd)}</bdi>
+                    <span className={p.profitUsd >= 0 ? 'text-status-success' : 'text-status-danger'}>
+                      {' · '}{t('reports.profit')}{' '}
+                      <bdi dir="ltr">{p.profitCoverageRatio === 0 ? '—' : `$${formatCurrency(p.profitUsd)}`}</bdi>
                     </span>
                     {p.profitCoverageRatio !== undefined && p.profitCoverageRatio < 1 && (
-                      <span className="block text-amber-300/70">
+                      <span className="block text-status-warning">
                         {t('reports.legacyCostCoverage', { percent: Math.round(p.profitCoverageRatio * 100) })}
                       </span>
                     )}
@@ -164,35 +163,30 @@ export const TopProductsTable = ({ data, loading, compact }: TopProductsTablePro
             <tr className="bg-brand-black/30 backdrop-blur-sm">
               <th className="hidden sm:table-cell px-4 md:px-5 py-3.5 text-left w-14">
                 <span className="sr-only">{t('reports.rank')}</span>
-                <Medal size={13} weight="duotone" className="text-brand-muted/25" />
+                <Medal size={13} weight="duotone" className="text-brand-muted" />
               </th>
               <th
-                className="px-4 md:px-5 py-3.5 text-left text-[10px] md:text-[11px] font-semibold text-brand-muted/45 uppercase tracking-wider"
-                style={{ fontFamily: "'Satoshi', 'Outfit', sans-serif" }}
+                className="px-4 md:px-5 py-3.5 text-left text-[10px] md:text-[11px] font-semibold text-brand-muted uppercase tracking-wider"
               >
                 {t('reports.product')}
               </th>
               <th
-                className="px-4 md:px-5 py-3.5 text-right text-[10px] md:text-[11px] font-semibold text-brand-muted/45 uppercase tracking-wider"
-                style={{ fontFamily: "'Satoshi', 'Outfit', sans-serif" }}
+                className="px-4 md:px-5 py-3.5 text-right text-[10px] md:text-[11px] font-semibold text-brand-muted uppercase tracking-wider"
               >
                 {t('reports.sold')}
               </th>
               <th
-                className="px-4 md:px-5 py-3.5 text-right text-[10px] md:text-[11px] font-semibold text-brand-muted/45 uppercase tracking-wider"
-                style={{ fontFamily: "'Satoshi', 'Outfit', sans-serif" }}
+                className="px-4 md:px-5 py-3.5 text-right text-[10px] md:text-[11px] font-semibold text-brand-muted uppercase tracking-wider"
               >
                 {t('reports.totalUsd')}
               </th>
               <th
-                className="hidden md:table-cell px-4 md:px-5 py-3.5 text-right text-[10px] md:text-[11px] font-semibold text-brand-muted/45 uppercase tracking-wider"
-                style={{ fontFamily: "'Satoshi', 'Outfit', sans-serif" }}
+                className="hidden md:table-cell px-4 md:px-5 py-3.5 text-right text-[10px] md:text-[11px] font-semibold text-brand-muted uppercase tracking-wider"
               >
                 {t('reports.totalSyp')}
               </th>
               <th
-                className="px-4 md:px-5 py-3.5 text-right text-[10px] md:text-[11px] font-semibold text-brand-muted/45 uppercase tracking-wider"
-                style={{ fontFamily: "'Satoshi', 'Outfit', sans-serif" }}
+                className="px-4 md:px-5 py-3.5 text-right text-[10px] md:text-[11px] font-semibold text-brand-muted uppercase tracking-wider"
               >
                 {t('reports.profit', 'Profit')}
               </th>
@@ -221,7 +215,7 @@ export const TopProductsTable = ({ data, loading, compact }: TopProductsTablePro
                           <span className="sr-only">#{i + 1}</span>
                         </div>
                       ) : (
-                        <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-brand-border/8 text-brand-muted/40">
+                        <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-brand-border/8 text-brand-muted">
                           <span className="text-[10px] font-mono font-bold">#{i + 1}</span>
                         </div>
                       )}
@@ -233,19 +227,18 @@ export const TopProductsTable = ({ data, loading, compact }: TopProductsTablePro
                         <div className={`w-9 h-9 rounded-lg flex items-center justify-center text-xs font-bold font-mono shrink-0 ${
                           rankStyle
                             ? `${rankStyle.bg} ${rankStyle.text}`
-                            : 'bg-brand-border/8 text-brand-muted/45'
+                            : 'bg-brand-border/8 text-brand-muted'
                         }`}>
                           {p.productName.charAt(0).toUpperCase()}
                         </div>
                         <div className="min-w-0">
                           <p
-                            className="text-sm font-medium text-brand-light/90 group-hover/row:text-brand-gold transition-colors duration-300 leading-snug truncate"
-                            style={{ fontFamily: "'Satoshi', 'Outfit', sans-serif" }}
+                            className="text-sm font-medium text-brand-light/90 group-hover/row:text-brand-accent transition-colors duration-300 leading-snug truncate"
                           >
                             {p.productName}
                           </p>
                           {p.sku && (
-                            <p className="hidden md:block text-[10px] font-mono text-brand-muted/35 mt-0.5">{p.sku}</p>
+                            <p className="hidden md:block text-[10px] font-mono text-brand-muted mt-0.5">{p.sku}</p>
                           )}
                         </div>
                       </div>
@@ -258,21 +251,21 @@ export const TopProductsTable = ({ data, loading, compact }: TopProductsTablePro
 
                     {/* USD */}
                     <td className="px-4 md:px-5 py-4 text-right">
-                      <span className="text-sm font-mono text-brand-gold tabular-nums">${formatCurrency(p.totalUsd)}</span>
+                      <span className="text-sm font-mono text-brand-accent tabular-nums">${formatCurrency(p.totalUsd)}</span>
                     </td>
 
                     {/* SYP */}
                     <td className="hidden md:table-cell px-4 md:px-5 py-4 text-right">
-                      <span className="text-sm font-mono text-brand-light/55 tabular-nums">{p.totalSyp.toLocaleString()} ل.س</span>
+                      <span data-contrast="top-syp" className="text-sm font-mono text-brand-muted tabular-nums">{p.totalSyp.toLocaleString()} ل.س</span>
                     </td>
 
                     {/* Profit */}
                     <td className="px-4 md:px-5 py-4 text-right">
-                      <span className={`text-sm font-mono tabular-nums font-medium ${p.profitUsd >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+                      <span className={`text-sm font-mono tabular-nums font-medium ${p.profitUsd >= 0 ? 'text-status-success' : 'text-status-danger'}`}>
                         {p.profitCoverageRatio === 0 ? '—' : `$${formatCurrency(p.profitUsd)}`}
                       </span>
                       {p.profitCoverageRatio !== undefined && p.profitCoverageRatio < 1 && (
-                        <p className="mt-1 text-[10px] text-amber-300/70">
+                        <p className="mt-1 text-[10px] text-status-warning">
                           {t('reports.legacyCostCoverage', { percent: Math.round(p.profitCoverageRatio * 100) })}
                         </p>
                       )}

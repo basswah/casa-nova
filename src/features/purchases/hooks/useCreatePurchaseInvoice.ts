@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { receivePurchaseInvoice } from '../services/stock';
 import { useRetryableOperation } from '@/lib/use-retryable-operation';
+import { invalidateBusinessQueries } from '@/lib/invalidate-business-queries';
 
 interface InvoiceItem {
   product_id: string | null;
@@ -36,11 +37,6 @@ export const useCreatePurchaseInvoice = () => {
       }));
       return { ...order, id: orderId, status: 'received' };
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['purchase-orders'] });
-      qc.invalidateQueries({ queryKey: ['products'] });
-      qc.invalidateQueries({ queryKey: ['pos-products'] });
-      qc.invalidateQueries({ queryKey: ['dashboard'] });
-    },
+    onSuccess: () => { void invalidateBusinessQueries(qc, 'purchase_invoice'); },
   });
 };

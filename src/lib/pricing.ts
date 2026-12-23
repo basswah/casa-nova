@@ -16,6 +16,23 @@ export interface DiscountedPrice {
   totalSyp: number;
 }
 
+export const roundMoney = (value: number): number =>
+  Math.round((value + Number.EPSILON * Math.max(1, Math.abs(value))) * 100) / 100;
+
+/** Purchase prices are stored at two decimals before generated line totals are calculated. */
+export const pricePurchaseLine = (quantity: number, usd: number, exchangeRate: number) => {
+  if (!Number.isSafeInteger(quantity) || quantity <= 0 || !Number.isFinite(usd) || usd <= 0
+    || !Number.isFinite(exchangeRate) || exchangeRate <= 0) return null;
+  const unit_price_usd = roundMoney(usd);
+  const unit_price_syp = roundMoney(unit_price_usd * exchangeRate);
+  if (!Number.isFinite(unit_price_syp) || unit_price_usd <= 0 || unit_price_syp <= 0) return null;
+  return {
+    quantity, unit_price_usd, unit_price_syp,
+    line_total_usd: roundMoney(quantity * unit_price_usd),
+    line_total_syp: roundMoney(quantity * unit_price_syp),
+  };
+};
+
 const allocateMinorUnits = (amounts: number[], scale: number): number[] => {
   const scaled = amounts.map(amount => amount * scale);
   const allocated = scaled.map(value => Math.floor(value + 1e-9));
@@ -32,16 +49,13 @@ const allocateMinorUnits = (amounts: number[], scale: number): number[] => {
   return allocated.map(value => value / scale);
 };
 
-const unitPriceForLineTotal = (total: number, quantity: number, scale: number): number => {
-  const unitScale = 1_000_000;
-  let unitPrice = Math.round((total / quantity) * unitScale) / unitScale;
-  const target = Math.round(total * scale);
-  for (let attempt = 0; attempt < 3; attempt += 1) {
-    const actual = Math.round(unitPrice * quantity * scale);
-    if (actual === target) return unitPrice;
-    unitPrice += (actual < target ? 1 : -1) / unitScale;
-  }
-  return unitPrice;
+const storedSalePrice = (total: number, quantity: number) => {
+  // Sale unit prices have six decimals. Derive the line from that stored precision.
+  const unitMicros = Math.round(total * 1_000_000 / quantity);
+  return {
+    unit: unitMicros / 1_000_000,
+    line: Math.round(unitMicros * quantity / 10_000) / 100,
+  };
 };
 
 export const priceDiscountedLines = (items: PriceLineInput[], discountPercent: number): DiscountedPrice => {
@@ -53,17 +67,18 @@ export const priceDiscountedLines = (items: PriceLineInput[], discountPercent: n
   }
   const factor = 1 - discountPercent / 100;
   const usdTotals = allocateMinorUnits(items.map(item => item.unit_price_usd * item.quantity * factor), 100);
-  const sypTotals = allocateMinorUnits(items.map(item => item.unit_price_syp * item.quantity * factor), 1);
-  const pricedItems = items.map((item, index) => ({
-    ...item,
-    unit_price_usd: unitPriceForLineTotal(usdTotals[index], item.quantity, 100),
-    unit_price_syp: unitPriceForLineTotal(sypTotals[index], item.quantity, 1),
-    line_total_usd: usdTotals[index],
-    line_total_syp: sypTotals[index],
-  }));
+  const sypTotals = allocateMinorUnits(items.map(item => item.unit_price_syp * item.quantity * factor), 100);
+  const pricedItems = items.map((item, index) => {
+    const usd = storedSalePrice(usdTotals[index], item.quantity);
+    const syp = storedSalePrice(sypTotals[index], item.quantity);
+    return {
+      ...item, unit_price_usd: usd.unit, unit_price_syp: syp.unit,
+      line_total_usd: usd.line, line_total_syp: syp.line,
+    };
+  });
   return {
     items: pricedItems,
-    totalUsd: usdTotals.reduce((sum, amount) => sum + amount, 0),
-    totalSyp: sypTotals.reduce((sum, amount) => sum + amount, 0),
+    totalUsd: roundMoney(pricedItems.reduce((sum, item) => sum + item.line_total_usd, 0)),
+    totalSyp: roundMoney(pricedItems.reduce((sum, item) => sum + item.line_total_syp, 0)),
   };
 };

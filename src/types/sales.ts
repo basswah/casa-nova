@@ -49,6 +49,8 @@ export interface ReturnRecord {
   quantity: number;
   unit_price_usd: number;
   unit_price_syp: number;
+  refund_usd: number | null;
+  refund_syp: number | null;
   reason: string;
   created_at: string;
 }

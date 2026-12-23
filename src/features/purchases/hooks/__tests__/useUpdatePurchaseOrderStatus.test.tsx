@@ -4,45 +4,33 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { useUpdatePurchaseOrderStatus } from '../useUpdatePurchaseOrderStatus';
 
-const api = vi.hoisted(() => ({
-  from: vi.fn(), update: vi.fn(), eq: vi.fn(), select: vi.fn(), maybeSingle: vi.fn(),
-}));
-vi.mock('@/lib/supabase', () => ({ supabase: { from: api.from } }));
+const api = vi.hoisted(() => ({ rpc: vi.fn(), retry: vi.fn() }));
+vi.mock('@/lib/supabase', () => ({ supabase: { rpc: api.rpc } }));
+vi.mock('@/lib/use-retryable-operation', () => ({ useRetryableOperation: () => api.retry }));
 
-describe('purchase status update', () => {
+describe('purchase cancellation', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
-    api.from.mockReturnValue(api);
-    api.update.mockReturnValue(api);
-    api.eq.mockReturnValue(api);
-    api.select.mockReturnValue(api);
+    vi.resetAllMocks();
+    api.retry.mockImplementation((_payload, execute) => execute('operation-1'));
   });
-
   const setup = () => {
     const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
     const wrapper = ({ children }: { children: ReactNode }) =>
       <QueryClientProvider client={client}>{children}</QueryClientProvider>;
     return renderHook(() => useUpdatePurchaseOrderStatus(), { wrapper });
   };
-
-  it('only updates rows still pending at the time of cancellation', async () => {
-    api.maybeSingle.mockResolvedValue({ data: {
-      id: 'order-1', supplier_id: null, order_date: '2026-12-18',
-      total_usd: 10, total_syp: 1000, status: 'cancelled', created_at: '2026-12-18T12:00:00Z',
-    }, error: null });
+  it('cancels through the idempotent RPC with the saved operation ID', async () => {
+    api.rpc.mockResolvedValue({ data: { success: true, order_id: 'order-1' }, error: null });
     const { result } = setup();
     await act(async () => { await result.current.mutateAsync({ id: 'order-1', status: 'cancelled' }); });
-    expect(api.from).toHaveBeenCalledWith('purchase_orders');
-    expect(api.update).toHaveBeenCalledWith({ status: 'cancelled' });
-    expect(api.eq).toHaveBeenCalledWith('id', 'order-1');
-    expect(api.eq).toHaveBeenCalledWith('status', 'pending');
+    expect(api.retry).toHaveBeenCalledWith({ id: 'order-1' }, expect.any(Function));
+    expect(api.rpc).toHaveBeenCalledWith('cancel_pending_purchase_order', { p_operation_id: 'operation-1', p_order_id: 'order-1' });
   });
-
-  it('reports a changed or inaccessible invoice as a failure', async () => {
-    api.maybeSingle.mockResolvedValue({ data: null, error: null });
+  it('keeps transport failures unconfirmed', async () => {
+    api.rpc.mockResolvedValue({ data: null, error: { message: 'Network failed' } });
     const { result } = setup();
     await act(async () => {
-      await expect(result.current.mutateAsync({ id: 'order-1', status: 'cancelled' })).rejects.toThrow();
+      await expect(result.current.mutateAsync({ id: 'order-1', status: 'cancelled' })).rejects.toThrow('Network failed');
     });
   });
 });

@@ -48,6 +48,7 @@ export type NewPurchaseNeed = Omit<PurchaseNeed, 'id' | 'created_at'>;
 export type UpdatePurchaseNeed = Partial<Omit<PurchaseNeed, 'id' | 'created_at'>>;
 
 export interface PurchaseReturn {
+  purchase_order_item_id?: string | null;
   id: string;
   product_id: string | null;
   po_id: string | null;

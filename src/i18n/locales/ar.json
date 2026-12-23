@@ -11,11 +11,20 @@
       "purchase_invoice": "فاتورة مشتريات",
       "purchase_return": "مرتجع مشتريات",
       "purchase_return_void": "إلغاء مرتجع مشتريات",
+      "purchase_order_cancel": "إلغاء طلب شراء",
       "stock_adjustment": "تعديل المخزون",
-      "consignment_settlement": "تسوية الأمانة"
+      "consignment_settlement": "تسوية الأمانة",
+      "supplier_create": "إنشاء المورد",
+      "settings_write": "حفظ الإعدادات",
+      "account_create": "إنشاء حساب"
     }
   },
-"common": {
+  "common": {
+    "unknown": "غير معروف",
+    "switchToLight": "التبديل إلى الوضع الفاتح",
+    "switchToDark": "التبديل إلى الوضع الداكن",
+    "saved": "تم الحفظ بنجاح.",
+    "appearance": "المظهر",
     "loading": "جارٍ التحميل...",
     "error": "خطأ",
     "save": "حفظ",
@@ -51,6 +60,7 @@
     "shortcuts": "اختصارات لوحة المفاتيح",
     "pressEsc": "اضغط Esc للإغلاق",
     "retry": "إعادة المحاولة",
+    "readFailed": "تعذر تحميل البيانات. يرجى إعادة المحاولة.",
     "noResults": "لا توجد نتائج",
     "tryDifferentSearch": "جرّب مصطلح بحث مختلف",
     "remove": "إزالة",
@@ -71,6 +81,7 @@
     "syp": "ل.س"
   },
   "dashboard": {
+    "staleData": "تعذر التحديث. تُعرض آخر بيانات تم تحميلها.",
     "title": "لوحة التحكم",
     "todaySalesUsd": "مبيعات اليوم (دولار)",
     "todaySalesSyp": "مبيعات اليوم (ل.س)",
@@ -97,9 +108,16 @@
     "users": "المستخدمين"
   },
   "inventory": {
+    "matching": "المطابقة لـ «{{search}}»",
+    "noProductsMatch": "لا توجد منتجات تطابق المرشح",
+    "startAdding": "ابدأ بإضافة أول منتج",
+    "totalValueUsd": "القيمة الإجمالية (دولار)",
+    "searchProducts": "البحث عن المنتجات",
     "adjustStock": "تصحيح الجرد",
     "adjustQuantity": "فرق الكمية (موجب أو سالب)",
     "adjustReason": "سبب التصحيح",
+    "adjustInvalidQuantity": "أدخل فرقاً صحيحاً لا يساوي صفراً.",
+    "adjustReasonRequired": "أدخل سبب التصحيح.",
     "title": "المخزون",
     "addProduct": "+ إضافة منتج",
     "editProduct": "تعديل المنتج",
@@ -132,6 +150,20 @@
     "filterRegular": "عادي"
   },
   "pos": {
+    "positivePriceRequired": "يجب أن يبقى سعر كل قطعة موجباً بعد الخصم.",
+    "priceFor": "سعر {{product}} ({{currency}})",
+    "priceCurrencyFor": "عملة سعر {{product}}",
+    "increaseFor": "زيادة كمية {{product}}",
+    "decreaseFor": "إنقاص كمية {{product}}",
+    "productCount_zero": "لا توجد منتجات",
+    "productCount_one": "منتج واحد",
+    "productCount_two": "منتجان",
+    "productCount_few": "{{count}} منتجات",
+    "productCount_many": "{{count}} منتجاً",
+    "productCount_other": "{{count}} منتج",
+    "clearSearch": "مسح البحث",
+    "searchHint": "جرّب البحث بكلمة أخرى",
+    "addProductsHint": "أضف المنتجات للبدء",
     "title": "نقطة البيع",
     "cart": "السلة ({{count}})",
     "cartEmpty": "السلة فارغة",
@@ -162,6 +194,8 @@
     "cartTotal": "مجموع السلة"
   },
   "purchases": {
+    "productPricesRequired": "أدخل تكلفة وسعر بيع صالحين. أدخل الصفر صراحة إذا كان مقصوداً.",
+    "productSavedImmediately": "يُحفظ المنتج في الكتالوج فوراً حتى لو ألغيت الفاتورة.",
     "title": "المشتريات",
     "invoices": "الفواتير",
     "shortages": "النواقص",
@@ -206,7 +240,7 @@
     "invoiceDetails": "تفاصيل الفاتورة",
     "items": "الأصناف",
     "totalInvoices": "إجمالي الفواتير",
-    "totalValue": "إجمالي الفواتير",
+    "totalValue": "قيمة الفواتير (دولار)",
     "totalSuppliers": "إجمالي الموردين",
     "thisMonth": "هذا الشهر",
     "shortagesComingSoon": "قريباً",
@@ -248,6 +282,8 @@
     "markedPending": "تم الإرجاع للمعلق"
   },
   "suppliers": {
+    "inUse": "هذا المورد مرتبط بسجلات موجودة ولا يمكن حذفه.",
+    "withoutContact": "بلا بيانات اتصال",
     "title": "الموردين",
     "addSupplier": "+ إضافة مورد",
     "editSupplier": "تعديل المورد",
@@ -260,19 +296,48 @@
     "subtitle": "إدارة جهات اتصال الموردين"
   },
   "settings": {
+    "reviewRate": "مراجعة سعر الصرف",
+    "rateImpact": "تغيير السعر من {{previous}} إلى {{next}} ليرة للدولار يعيد حساب أسعار وتكاليف جميع المنتجات بالليرة. تبقى الفواتير السابقة دون تغيير.",
+    "rateChanged": "تغير السعر المحفوظ. راجع السعر الحالي قبل المحاولة مجدداً.",
     "title": "الإعدادات",
     "exchangeRate": "سعر الصرف",
     "rateDescription": "1 دولار إلى ل.س",
     "storeInfo": "معلومات المتجر",
     "storeName": "اسم المتجر",
+    "storeNameRequired": "أدخل اسم المتجر.",
+    "writeUncertain": "تعذر تأكيد نتيجة الحفظ. تحقق من القيم الأحدث قبل إعادة المحاولة.",
+    "checkLatest": "تحقق من القيم الأحدث",
+    "storeConflict": "تغيرت معلومات المتجر في جلسة أخرى. راجع القيم الأحدث قبل التعديل مجدداً.",
+    "discardDraft": "تجاهل المسودة وحمّل القيم الأحدث",
     "storeAddress": "عنوان المتجر",
     "rateUpdated": "تم تحديث سعر الصرف بنجاح",
     "rateUpdatedProducts": "تم تحديث سعر الصرف وأسعار {{count}} منتج بنجاح",
     "currentRate": "سعر الصرف المحفوظ حالياً: {{rate}} ل.س لكل دولار",
     "invalidRate": "الرجاء إدخال سعر صحيح",
+    "rateUnavailable": "سعر الصرف غير متاح. حدّثه من الإعدادات قبل المتابعة.",
     "storeInfoUpdated": "تم تحديث معلومات المتجر بنجاح"
   },
   "reports": {
+    "profit": "الربح",
+    "netProfit": "صافي الربح",
+    "netLoss": "صافي الخسارة",
+    "totalSales": "إجمالي المبيعات",
+    "tx": "معاملة",
+    "transactionCount_zero": "لا معاملات",
+    "transactionCount_one": "معاملة واحدة",
+    "transactionCount_two": "معاملتان",
+    "transactionCount_few": "{{count}} معاملات",
+    "transactionCount_many": "{{count}} معاملة",
+    "transactionCount_other": "{{count}} معاملة",
+    "soldCount_zero": "لم يُبع شيء",
+    "soldCount_one": "بيع واحد",
+    "soldCount_two": "بيع وحدتين",
+    "soldCount_few": "بيع {{count}} وحدات",
+    "soldCount_many": "بيع {{count}} وحدة",
+    "soldCount_other": "بيع {{count}} وحدة",
+    "estimatedSyp": "صافي الربح التقديري بالليرة",
+    "totalRevenue": "إجمالي الإيراد",
+    "topThree": "أفضل 3 منتجات",
     "title": "التقارير",
     "salesSummary": "ملخص المبيعات",
     "profitSummary": "ملخص الأرباح",
@@ -316,8 +381,7 @@
     "selectPeriod": "اختر الفترة",
     "close": "إغلاق",
     "subtitle": "تحليلات المبيعات الفورية والرؤى",
-    "topProductsDesc": "الأفضل أداءً في الفترة المحددة",
-    "rankedByRevenue": "مرتب حسب الإيراد"
+    "topProductsDesc": "الأفضل أداءً في الفترة المحددة"
   },
   "categories": {
     "title": "التصنيفات",
@@ -337,6 +401,14 @@
     "noCategories": "لا توجد تصنيفات بعد"
   },
   "productForm": {
+    "supplierRequired": "اختر مورداً لمنتج برسم البيع.",
+    "updateDetails": "حدّث معلومات المنتج",
+    "fillDetails": "أدخل تفاصيل المنتج",
+    "namePlaceholder": "أدخل اسم المنتج",
+    "image": "صورة المنتج",
+    "imagePreview": "معاينة المنتج",
+    "uploadHint": "انقر لرفع صورة",
+    "pricing": "الأسعار",
     "title": "المنتج",
     "newProduct": "منتج جديد",
     "editProduct": "تعديل المنتج",
@@ -348,7 +420,7 @@
     "updateProduct": "تحديث المنتج",
     "submitting": "جارٍ الإرسال...",
     "isConsignment": "بضاعة برسم البيع",
-    "consignmentHint": "Consignment goods",
+    "consignmentHint": "بضاعة برسم البيع",
     "supplier": "المورد",
     "selectSupplier": "اختر المورد"
   },
@@ -357,6 +429,7 @@
     "newSupplier": "مورد جديد",
     "editSupplier": "تعديل المورد",
     "supplierName": "اسم المورد",
+    "nameRequired": "أدخل اسم المورد.",
     "contactInfo": "معلومات الاتصال",
     "addSupplier": "إضافة مورد",
     "updateSupplier": "تحديث المورد",
@@ -367,6 +440,7 @@
     "message": "هل أنت متأكد من حذف هذا العنصر؟ لا يمكن التراجع عن هذا الإجراء."
   },
   "sales": {
+    "searchPlaceholder": "ابحث باسم المنتج…",
     "title": "سجل المبيعات",
     "noOrders": "لا توجد مبيعات مسجلة",
     "orderDate": "التاريخ",
@@ -375,6 +449,9 @@
     "cancelled": "ملغي",
     "return": "إرجاع",
     "returnTitle": "إرجاع منتج",
+    "fullAvailableReturn": "سيتم إرجاع كامل الكمية المتاحة لكل صنف محدد.",
+    "refundAmount": "مبلغ الاسترداد",
+    "returnTotal": "إجمالي الاسترداد",
     "returnMax": "الحد الأقصى: {{max}}",
     "returnReason": "سبب الإرجاع",
     "confirmReturn": "تأكيد الإرجاع",
@@ -396,6 +473,7 @@
     "reasonPlaceholder": "سبب الإرجاع...",
     "returns": "المرتجعات",
     "totalReturns": "إجمالي المرتجعات",
+    "unverifiedRefunds": "المجاميع تشمل مبالغ الاسترداد الموثقة فقط. بعض المرتجعات القديمة لا تتضمن مبلغاً موثقاً.",
     "backToSales": "العودة إلى المبيعات",
     "addReturn": "تسجيل مرتجع شراء",
     "product": "المنتج",
@@ -407,7 +485,11 @@
     "created": "تم تسجيل المرتجع بنجاح",
     "deleted": "تم حذف المرتجع",
     "deleteConfirm": "حذف مرتجع \"{{name}}\"?",
-    "submitReturn": "إرسال المرتجع"
+    "submitReturn": "إرسال المرتجع",
+    "purchaseInvoice": "فاتورة الشراء",
+    "selectInvoice": "اختر فاتورة مستلمة",
+    "invoiceLine": "بند الفاتورة",
+    "selectInvoiceLine": "اختر بند الفاتورة"
   },
   "profile": {
     "title": "الملف الشخصي",
@@ -416,6 +498,8 @@
     "profile": "الملف الشخصي"
   },
   "auth": {
+    "signingOut": "جارٍ إنهاء الجلسة البعيدة…",
+    "remoteSignOutFailed": "تم تسجيل الخروج من هذا الجهاز. تعذر تأكيد إبطال الجلسة البعيدة.",
     "login": "تسجيل الدخول",
     "logout": "تسجيل الخروج",
     "email": "البريد الإلكتروني",
@@ -423,6 +507,7 @@
     "emailPlaceholder": "أدخل بريدك الإلكتروني",
     "passwordPlaceholder": "أدخل كلمة المرور",
     "loginError": "فشل تسجيل الدخول",
+    "invalidCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
     "accountInactive": "حسابك معطّل. تواصل مع مسؤول المتجر.",
     "profileMissing": "حسابك غير مرتبط بملف في المتجر. تواصل مع مسؤول المتجر.",
     "profileError": "تعذّر تحميل صلاحيات حسابك. أعد المحاولة.",
@@ -432,12 +517,28 @@
   "users": {
     "title": "إدارة المستخدمين",
     "managementNotice": "المدير العام وحده يملك صلاحية إنشاء الحسابات وتعديل صلاحياتها وكلمات مرورها.",
+    "missingProfile": "ملف المتجر مفقود. راجع الحساب قبل تعديله.",
+    "protectedAdmin": "لا يمكن خفض صلاحية حساب المدير أو تعطيله.",
+    "creationUncertain": "تعذر تأكيد إنشاء الحساب. أغلق النموذج وتحقق من قائمة الحسابات ومراجعات الحسابات قبل محاولة الإنشاء مجدداً.",
+    "reconciliationTitle": "مراجعة الحسابات",
+    "reconciliationNotice": "راجع الحساب في Auth وملف المتجر قبل إكمال المراجعة. لا تغيّر هذه الصفحة الحسابات.",
+    "reconciliationConfirm": "هل راجعت Auth وملف المتجر وأكملت التصحيح اللازم؟",
+    "reconciliationResolve": "تحديد كمراجع",
+    "reconciliationError": "تعذر تحميل مراجعات الحسابات أو إكمالها.",
+    "reconciliationEmpty": "لا توجد مراجعات حسابات معلّقة.",
+    "reconciliationStages": {
+      "profile_update": "فشل تحديث الملف",
+      "auth_update_unknown": "تعذر تأكيد تحديث المصادقة",
+      "create_profile_cleanup": "إعداد الحساب يحتاج مراجعة",
+      "auth_authorization_recheck": "تغيرت الصلاحية أو تعذر التحقق منها"
+    },
     "addUser": "+ إضافة مستخدم",
     "editUser": "تعديل المستخدم",
     "displayName": "الاسم",
     "email": "البريد الإلكتروني",
     "password": "كلمة المرور",
     "passwordRequired": "كلمة المرور مطلوبة للمستخدمين الجدد",
+    "passwordMinimum": "استخدم {{count}} حرفاً على الأقل.",
     "passwordUnchanged": "اترك الحقل فارغاً للإبقاء على كلمة المرور الحالية.",
     "role": "الصلاحية",
     "active": "نشط",
@@ -460,6 +561,10 @@
     "goHome": "الذهاب للرئيسية"
   },
   "consignment": {
+    "reviewSettlement": "مراجعة التسوية",
+    "settlementChanged": "تغيرت تفاصيل التسوية. راجعها مجدداً قبل التأكيد.",
+    "costPrice": "تكلفة الوحدة",
+    "totalCost": "التكلفة الإجمالية",
     "title": "بضاعة برسم البيع",
     "subtitle": "تتبع وتسوية مبيعات البضاعة برسم البيع مع الموردين",
     "totalSales": "إجمالي المبيعات",

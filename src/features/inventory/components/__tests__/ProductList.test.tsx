@@ -74,7 +74,7 @@ describe('ProductList', () => {
     );
 
     const quantity = screen.getByText('2');
-    expect(quantity.closest('[class*="bg-amber-900"]')).toBeTruthy();
+    expect(quantity.closest('[class*="bg-status-warning"]')).toBeTruthy();
   });
 
   it('calls onEdit when edit button is clicked', async () => {

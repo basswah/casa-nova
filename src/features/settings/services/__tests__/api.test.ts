@@ -1,29 +1,28 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { setExchangeRate } from '@/features/settings/services/api';
+import { saveSettings, SettingsWriteRejected } from '../api';
+const db = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn() }));
+vi.mock('@/lib/supabase', () => ({ supabase: db }));
 
-const db=vi.hoisted(()=>({rpc:vi.fn(),from:vi.fn()}));
-vi.mock('@/lib/supabase',()=>({supabase:db}));
-describe('atomic exchange rate service',()=>{
-  beforeEach(()=>{vi.clearAllMocks();db.rpc.mockResolvedValue({data:225,error:null});});
-  it('uses one server transaction without a separate settings write',async()=>{
-    expect(await setExchangeRate(146)).toBe(225);
-    expect(db.rpc).toHaveBeenCalledExactlyOnceWith('set_exchange_rate',{p_rate:146});
+describe('guarded settings writes', () => {
+  beforeEach(() => vi.resetAllMocks());
+  it('sends the operation ID and expected values in one request', async () => {
+    db.rpc.mockResolvedValue({ data: { success: true, count: 7 }, error: null });
+    const input = { values: { exchange_rate: '13000' }, expected: { exchange_rate: '12500' } };
+    expect(await saveSettings('operation', input)).toBe(7);
+    expect(db.rpc).toHaveBeenCalledExactlyOnceWith('save_settings_v2', {
+      p_operation_id: 'operation', p_values: input.values, p_expected: input.expected,
+    });
     expect(db.from).not.toHaveBeenCalled();
   });
-  it.each([0,-1,NaN,Infinity,-Infinity])('rejects invalid rate %s before sending it',async(rate)=>{
-    await expect(setExchangeRate(rate)).rejects.toThrow('finite positive');
-    expect(db.rpc).not.toHaveBeenCalled();
+  it('distinguishes a rejected write from an uncertain response', async () => {
+    const input = { values: { store_name: 'Shop', store_address: 'Street' }, expected: { store_name: 'Old', store_address: '' } };
+    db.rpc.mockResolvedValueOnce({ data: { success: false, error: 'Settings changed elsewhere' }, error: null });
+    await expect(saveSettings('operation', input)).rejects.toBeInstanceOf(SettingsWriteRejected);
+    db.rpc.mockResolvedValueOnce({ data: null, error: { message: 'Network error' } });
+    await expect(saveSettings('operation', input)).rejects.not.toBeInstanceOf(SettingsWriteRejected);
   });
-  it('reports a server failure instead of declaring success',async()=>{
-    db.rpc.mockResolvedValue({data:null,error:{message:'numeric field overflow'}});
-    await expect(setExchangeRate(146)).rejects.toThrow('numeric field overflow');
-  });
-  it('accepts zero affected products for an empty catalog',async()=>{
-    db.rpc.mockResolvedValue({data:0,error:null});
-    expect(await setExchangeRate(146)).toBe(0);
-  });
-  it.each([null,{},'225',-1,1.5])('rejects a malformed success response %s',async(data)=>{
-    db.rpc.mockResolvedValue({data,error:null});
-    await expect(setExchangeRate(146)).rejects.toThrow('Invalid exchange rate update response');
+  it('rejects malformed success responses', async () => {
+    db.rpc.mockResolvedValue({ data: { success: true }, error: null });
+    await expect(saveSettings('operation', { values: {}, expected: {} })).rejects.toThrow();
   });
 });

@@ -3,21 +3,23 @@ import { supabase } from '@/lib/supabase';
 import { toArray, toSingle, withTimeout, DEFAULT_TIMEOUT_MS, HEAVY_TIMEOUT_MS } from '@/lib/supabase-utils';
 import { purchaseNeedSchema } from '@/types/schemas';
 import type { PurchaseNeed, NewPurchaseNeed, UpdatePurchaseNeed } from '@/types/purchases';
+import { fetchAllKeysetPages } from '@/lib/keyset-pagination';
+import { createdAtCursorFilter } from '@/lib/created-at-pagination';
 
 export const usePurchaseNeeds = () => {
   return useQuery({
     queryKey: ['purchase-needs'],
     queryFn: async () => {
-      const { data, error } = await withTimeout(
-        supabase
+      return fetchAllKeysetPages(async (cursor, size) => {
+        let query = supabase
           .from('purchase_needs')
           .select('*')
-          .order('created_at', { ascending: false }),
-        DEFAULT_TIMEOUT_MS,
-        'Fetch purchase needs',
-      );
-      if (error) throw new Error(error.message);
-      return toArray(data, purchaseNeedSchema) as PurchaseNeed[];
+          .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(size);
+        if (cursor) query = query.or(createdAtCursorFilter(cursor));
+        const { data, error } = await withTimeout(query, DEFAULT_TIMEOUT_MS, 'Fetch purchase needs');
+        if (error) throw new Error(error.message);
+        return toArray(data, purchaseNeedSchema) as PurchaseNeed[];
+      }, row => row.created_at, 500);
     },
   });
 };

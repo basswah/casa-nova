@@ -11,9 +11,18 @@ const settlementResultSchema = z.discriminatedUnion('success', [
   z.object({ success: z.literal(false), error: z.string().optional() }),
 ]);
 
-export const settleConsignment = async (operationId: string, supplierId: string, itemIds: string[]) => {
-  const { data, error } = await withTimeout(supabase.rpc('create_consignment_settlement', {
-    p_operation_id: operationId, p_supplier_id: supplierId, p_sales_item_ids: itemIds,
+export interface SettlementReview {
+  supplierId: string;
+  itemIds: string[];
+  adjustmentIds: string[];
+  expectedUsd: number;
+  expectedSyp: number;
+}
+
+export const settleConsignment = async (operationId: string, review: SettlementReview) => {
+  const { data, error } = await withTimeout(supabase.rpc('create_reviewed_consignment_settlement', {
+    p_operation_id: operationId, p_supplier_id: review.supplierId, p_sales_item_ids: review.itemIds,
+    p_adjustment_ids: review.adjustmentIds, p_expected_usd: review.expectedUsd, p_expected_syp: review.expectedSyp,
   }), HEAVY_TIMEOUT_MS, 'Create consignment settlement').catch(async (err: unknown) => {
     const status = await supabase.rpc('get_operation_status', {
       p_operation_id: operationId, p_operation_type: 'consignment_settlement',

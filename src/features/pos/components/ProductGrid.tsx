@@ -26,15 +26,15 @@ export const ProductGrid = ({ products, onAddToCart, search, onSearchChange }: P
 
   const filtered = products.filter((p) => {
     if (!search) return true;
-    const q = search.toLowerCase();
+    const q = search.trim().toLowerCase();
     return p.name.toLowerCase().includes(q) || (p.sku && p.sku.toLowerCase().includes(q));
   });
 
   return (
     <div className="flex flex-col h-full">
       {/* Search Bar */}
-      <div className="relative mb-6 md:mb-8">
-        <div className="absolute inset-y-0 left-0 pl-5 flex items-center pointer-events-none text-brand-muted/25">
+      <div className="relative mb-3 md:mb-4">
+        <div className="absolute inset-y-0 start-0 ps-5 flex items-center pointer-events-none text-brand-muted">
           <MagnifyingGlass size={18} weight="bold" />
         </div>
         <label htmlFor="pg-search" className="sr-only">{t('pos.searchProducts')}</label>
@@ -44,14 +44,13 @@ export const ProductGrid = ({ products, onAddToCart, search, onSearchChange }: P
           placeholder={t('pos.searchProducts')}
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="w-full pl-13 pr-12 py-4 bg-brand-dark/50 backdrop-blur-xl border border-brand-border/25 rounded-2xl text-sm text-brand-light placeholder-brand-muted/25 hover:border-brand-gold/15 focus:outline-none focus:ring-2 focus:ring-brand-gold/10 focus:border-brand-gold/30 transition-all duration-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.03),0_2px_12px_-4px_rgba(0,0,0,0.15)]"
-          style={{ fontFamily: "'Satoshi', 'Outfit', sans-serif" }}
+          className="w-full ps-13 pe-12 py-3 bg-brand-dark backdrop-blur-xl border border-brand-border/25 rounded-2xl text-sm text-brand-light placeholder-brand-muted hover:border-brand-accent/15 focus:outline-none focus:ring-2 focus:ring-brand-accent/10 focus:border-brand-accent/30 transition-all duration-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.03),0_2px_12px_-4px_rgba(0,0,0,0.15)]"
         />
         {search && (
           <button
             onClick={() => onSearchChange('')}
-            className="absolute inset-y-0 right-0 pr-5 flex items-center text-brand-muted/30 hover:text-brand-light/60 transition-colors duration-200"
-            aria-label="Clear search"
+            className="absolute inset-y-0 end-0 pe-5 flex items-center text-brand-muted hover:text-brand-light/60 transition-colors duration-200"
+            aria-label={t("pos.clearSearch")}
           >
             <X size={14} weight="bold" />
           </button>
@@ -60,9 +59,9 @@ export const ProductGrid = ({ products, onAddToCart, search, onSearchChange }: P
 
       {/* Product count */}
       {filtered.length > 0 && (
-        <div className="flex items-center justify-between mb-4 md:mb-5">
-          <p className="text-[11px] font-medium text-brand-muted/30 uppercase tracking-widest">
-            {filtered.length} {filtered.length === 1 ? 'product' : 'products'}
+        <div className="flex items-center justify-between mb-2 md:mb-3">
+          <p className="text-[11px] font-medium text-brand-muted uppercase tracking-widest">
+            {t('pos.productCount', { count: filtered.length })}
           </p>
         </div>
       )}
@@ -79,13 +78,13 @@ export const ProductGrid = ({ products, onAddToCart, search, onSearchChange }: P
           >
             <div className="text-center">
               <div className="w-20 h-20 mx-auto mb-5 rounded-2xl bg-brand-dark/50 border border-brand-border/20 flex items-center justify-center">
-                <Package size={32} weight="duotone" className="text-brand-muted/15" />
+                <Package size={32} weight="duotone" className="text-brand-muted" />
               </div>
-              <p className="text-sm font-medium text-brand-muted/40 mb-1" style={{ fontFamily: "'Satoshi', 'Outfit', sans-serif" }}>
+              <p className="text-sm font-medium text-brand-muted mb-1">
                 {t('pos.noProducts')}
               </p>
-              <p className="text-[11px] text-brand-muted/25">
-                {search ? 'Try a different search term' : 'Add products to get started'}
+              <p className="text-[11px] text-brand-muted">
+                {search ? t('pos.searchHint') : t('pos.addProductsHint')}
               </p>
             </div>
           </motion.div>
@@ -105,87 +104,47 @@ export const ProductGrid = ({ products, onAddToCart, search, onSearchChange }: P
                 <motion.button
                   key={product.id}
                   variants={cardVariant}
-                  whileHover={{ y: -6, transition: { duration: 0.25, ease: [0.16, 1, 0.3, 1] } }}
+                  whileHover={{ y: -2, transition: { duration: 0.25, ease: [0.16, 1, 0.3, 1] } }}
                   whileTap={{ scale: 0.97 }}
                   onClick={() => onAddToCart(product)}
                   disabled={isOutOfStock}
-                  className="group relative flex flex-col aspect-[3/4] rounded-2xl text-left cursor-pointer
-                    border border-brand-border/20
-                    hover:border-brand-gold/20 hover:shadow-[0_12px_40px_-12px_rgba(201,160,60,0.12)]
-                    disabled:opacity-25 disabled:cursor-not-allowed disabled:hover:shadow-none disabled:hover:border-brand-border/20 disabled:hover:y-0 disabled:active:scale-100
-                    shadow-[0_2px_8px_-2px_rgba(0,0,0,0.15)]"
+                  className="group relative flex flex-col overflow-hidden rounded-xl text-start bg-brand-dark border border-brand-border/60 hover:border-brand-accent hover:shadow-[var(--shadow-hover)] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  {/* Full Background Image */}
-                  <div className="absolute inset-0 rounded-2xl overflow-hidden">
+                  <div className="relative aspect-[4/3] max-h-40 w-full overflow-hidden bg-brand-surface-hover">
                     {product.image_url ? (
-                      <img
-                        src={product.image_url}
-                        alt={product.name}
-                        className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
-                      />
+                      <img src={product.image_url} alt={product.name} className="w-full h-full object-contain" loading="lazy" />
                     ) : (
-                      <div className="w-full h-full bg-gradient-to-br from-brand-dark/80 to-brand-black flex items-center justify-center">
-                        <Package size={40} weight="duotone" className="text-brand-muted/10" />
+                      <div className="w-full h-full flex items-center justify-center">
+                        <Package size={36} weight="regular" className="text-brand-muted" />
                       </div>
                     )}
-                  </div>
-
-                  {/* Dark gradient overlay — always visible, stronger at bottom */}
-                  <div className="absolute inset-0 rounded-2xl bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-
-                  {/* Top badges */}
-                  <div className="absolute top-0 left-0 right-0 p-3 flex items-start justify-between z-10">
-                    {/* Consignment Badge */}
-                    {product.is_consignment && (
-                      <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-900/50 border border-amber-700/30 backdrop-blur-md">
-                        <Tag size={9} weight="bold" className="text-amber-300/80" />
-                        <span className="text-[9px] font-semibold text-amber-300/80 leading-none">{t('pos.consignment', 'برسم البيع')}</span>
-                      </div>
-                    )}
-
-                    {/* Stock Badge */}
-                    <div className={`ml-auto inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-mono font-medium leading-none backdrop-blur-md border ${
-                      isOutOfStock
-                        ? 'bg-black/40 text-brand-muted/60 border-white/5'
-                        : isLowStock
-                          ? 'bg-red-900/50 text-red-300/90 border-red-700/30'
-                          : 'bg-green-900/40 text-green-300/80 border-green-700/20'
-                    }`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${
-                        isOutOfStock ? 'bg-brand-muted/40' :
-                        isLowStock ? 'bg-red-400 animate-pulse' : 'bg-green-400'
-                      }`} />
-                      {isOutOfStock ? '0' : product.quantity}
+                    <div className="absolute inset-x-2 top-2 flex items-start justify-between gap-1">
+                      {product.is_consignment && (
+                        <span className="inline-flex items-center gap-1 rounded-md bg-brand-petrol text-brand-ivory px-2 py-1 text-[10px] font-medium">
+                          <Tag size={12} />{t('pos.consignment', 'برسم البيع')}
+                        </span>
+                      )}
+                      <span className={`ms-auto rounded-md border bg-brand-dark px-2 py-1 text-xs font-semibold tabular-nums ${
+                        isOutOfStock || isLowStock
+                          ? 'text-status-danger border-red-500/30'
+                          : 'text-status-success border-green-500/30'
+                      }`}>
+                        {isOutOfStock ? '0' : product.quantity}
+                      </span>
                     </div>
                   </div>
-
-                  {/* Bottom content — overlaid on image */}
-                  <div className="absolute bottom-0 left-0 right-0 p-4 z-10">
-                    {/* Name */}
-                    <h3 className="text-sm font-semibold text-white truncate leading-snug tracking-tight mb-1" style={{ fontFamily: "'Satoshi', 'Outfit', sans-serif" }}>
-                      {product.name}
-                    </h3>
-
-                    {/* SKU */}
-                    <p className="text-[10px] font-mono text-white/30 mb-2.5 tracking-tight truncate">
-                      {product.sku || t('pos.noSku')}
-                    </p>
-
-                    {/* Price + Add button row */}
-                    <div className="flex items-end justify-between">
-                      <div>
-                        <p className="text-[var(--clr-gold)] font-bold text-lg font-mono tracking-tight leading-none">
-                          ${product.price_usd.toFixed(2)}
-                        </p>
-                        <p className="text-white/30 text-[10px] font-mono leading-none tracking-tight mt-1">
-                          {product.price_syp.toLocaleString()} SYP
-                        </p>
+                  <div className="flex flex-1 flex-col p-3 w-full min-w-0 border-t border-brand-border/40">
+                    <h3 className="text-sm font-semibold text-brand-light leading-snug line-clamp-2 min-h-9">{product.name}</h3>
+                    <p className="text-xs font-mono text-brand-muted truncate mb-3" dir="ltr">{product.sku || t('pos.noSku')}</p>
+                    <div className="flex items-end justify-between gap-2 mt-auto">
+                      <div className="min-w-0" dir="ltr">
+                        <p className="text-brand-accent font-bold text-lg tabular-nums leading-tight">${product.price_usd.toFixed(2)}</p>
+                        <p className="text-brand-muted text-xs tabular-nums mt-1">{product.price_syp.toLocaleString()} {t('common.syp')}</p>
                       </div>
-
                       {!isOutOfStock && (
-                        <div className="w-10 h-10 rounded-xl bg-[var(--clr-gold)] flex items-center justify-center opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all duration-300 shadow-[0_4px_20px_-4px_rgba(201,160,60,0.5)]">
-                          <Plus size={18} weight="bold" className="text-brand-black" />
-                        </div>
+                        <span className="w-9 h-9 shrink-0 rounded-lg bg-brand-accent text-brand-on-accent flex items-center justify-center" aria-hidden="true">
+                          <Plus size={18} weight="bold" />
+                        </span>
                       )}
                     </div>
                   </div>

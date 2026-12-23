@@ -11,11 +11,20 @@
       "purchase_invoice": "Purchase invoice",
       "purchase_return": "Purchase return",
       "purchase_return_void": "Void purchase return",
+      "purchase_order_cancel": "Cancel purchase order",
       "stock_adjustment": "Stock adjustment",
-      "consignment_settlement": "Consignment settlement"
+      "consignment_settlement": "Consignment settlement",
+      "supplier_create": "Supplier creation",
+      "settings_write": "Settings save",
+      "account_create": "Account creation"
     }
   },
   "common": {
+    "unknown": "Unknown",
+    "switchToLight": "Switch to light mode",
+    "switchToDark": "Switch to dark mode",
+    "saved": "Saved successfully.",
+    "appearance": "Appearance",
     "loading": "Loading...",
     "error": "Error",
     "save": "Save",
@@ -51,6 +60,7 @@
     "shortcuts": "Keyboard Shortcuts",
     "pressEsc": "Press Esc to close",
     "retry": "Retry",
+    "readFailed": "Could not load the data. Please try again.",
     "noResults": "No results found",
     "tryDifferentSearch": "Try a different search term",
     "remove": "Remove",
@@ -71,6 +81,7 @@
     "syp": "SYP"
   },
   "dashboard": {
+    "staleData": "Refresh failed. Showing the last loaded data.",
     "title": "Dashboard",
     "todaySalesUsd": "Today Sales (USD)",
     "todaySalesSyp": "Today Sales (SYP)",
@@ -97,9 +108,16 @@
     "users": "Users"
   },
   "inventory": {
+    "matching": "matching “{{search}}”",
+    "noProductsMatch": "No products match your filter",
+    "startAdding": "Start by adding your first product",
+    "totalValueUsd": "Total value (USD)",
+    "searchProducts": "Search products",
     "adjustStock": "Adjust stock",
     "adjustQuantity": "Quantity change (positive or negative)",
     "adjustReason": "Adjustment reason",
+    "adjustInvalidQuantity": "Enter a nonzero whole-number adjustment.",
+    "adjustReasonRequired": "Enter a reason for the adjustment.",
     "title": "Inventory",
     "addProduct": "+ Add Product",
     "editProduct": "Edit Product",
@@ -132,6 +150,16 @@
     "filterRegular": "Regular"
   },
   "pos": {
+    "positivePriceRequired": "Each sale line must have a positive price after discount.",
+    "priceFor": "Price for {{product}} ({{currency}})",
+    "priceCurrencyFor": "Price currency for {{product}}",
+    "increaseFor": "Increase quantity of {{product}}",
+    "decreaseFor": "Decrease quantity of {{product}}",
+    "productCount_one": "{{count}} product",
+    "productCount_other": "{{count}} products",
+    "clearSearch": "Clear search",
+    "searchHint": "Try a different search term",
+    "addProductsHint": "Add products to get started",
     "title": "Point of Sale",
     "cart": "Cart ({{count}})",
     "cartEmpty": "Cart is empty",
@@ -162,6 +190,8 @@
     "cartTotal": "Cart Total"
   },
   "purchases": {
+    "productPricesRequired": "Enter a valid cost and selling price. Enter zero explicitly if intended.",
+    "productSavedImmediately": "The product is saved to the catalog immediately, even if you cancel the invoice.",
     "title": "Purchases",
     "invoices": "Invoices",
     "shortages": "Shortages",
@@ -206,7 +236,7 @@
     "invoiceDetails": "Invoice Details",
     "items": "Items",
     "totalInvoices": "Total Invoices",
-    "totalValue": "Total Value",
+    "totalValue": "Invoice value (USD)",
     "totalSuppliers": "Total Suppliers",
     "thisMonth": "This Month",
     "shortagesComingSoon": "Coming Soon",
@@ -248,6 +278,8 @@
     "markedPending": "Marked as pending"
   },
   "suppliers": {
+    "inUse": "This supplier is linked to existing records and cannot be deleted.",
+    "withoutContact": "Without contact details",
     "title": "Suppliers",
     "addSupplier": "+ Add Supplier",
     "editSupplier": "Edit Supplier",
@@ -260,19 +292,40 @@
     "subtitle": "Manage your supplier contacts"
   },
   "settings": {
+    "reviewRate": "Review exchange rate",
+    "rateImpact": "Changing {{previous}} to {{next}} SYP per USD recalculates the SYP prices and costs of all products. Historical invoices remain unchanged.",
+    "rateChanged": "The saved rate changed. Review the current rate before trying again.",
     "title": "Settings",
     "exchangeRate": "Exchange Rate",
     "rateDescription": "1 USD to SYP",
     "storeInfo": "Store Information",
     "storeName": "Store Name",
+    "storeNameRequired": "Enter a store name.",
+    "writeUncertain": "The save result could not be confirmed. Check the latest values before trying again.",
+    "checkLatest": "Check latest values",
+    "storeConflict": "Store information changed elsewhere. Review the latest values before editing again.",
+    "discardDraft": "Discard draft and load latest values",
     "storeAddress": "Store Address",
     "rateUpdated": "Exchange rate updated successfully",
     "rateUpdatedProducts": "Exchange rate and prices for {{count}} products updated successfully",
     "currentRate": "Currently saved exchange rate: {{rate}} SYP per USD",
     "invalidRate": "Please enter a valid rate",
+    "rateUnavailable": "The exchange rate is unavailable. Update it in Settings before continuing.",
     "storeInfoUpdated": "Store info updated successfully"
   },
   "reports": {
+    "profit": "Profit",
+    "netProfit": "Net profit",
+    "netLoss": "Net loss",
+    "totalSales": "Total sales",
+    "tx": "transactions",
+    "transactionCount_one": "{{count}} transaction",
+    "transactionCount_other": "{{count}} transactions",
+    "soldCount_one": "{{count}} sold",
+    "soldCount_other": "{{count}} sold",
+    "estimatedSyp": "Net profit (SYP estimate)",
+    "totalRevenue": "Total revenue",
+    "topThree": "Top 3 performers",
     "title": "Reports",
     "salesSummary": "Sales Summary",
     "profitSummary": "Profit Summary",
@@ -316,8 +369,7 @@
     "selectPeriod": "Select Period",
     "close": "Close",
     "subtitle": "Real-time sales analytics and insights",
-    "topProductsDesc": "Best performers in the selected period",
-    "rankedByRevenue": "Ranked by revenue"
+    "topProductsDesc": "Best performers in the selected period"
   },
   "categories": {
     "title": "Categories",
@@ -337,6 +389,14 @@
     "noCategories": "No categories yet"
   },
   "productForm": {
+    "supplierRequired": "Select a supplier for a consignment product.",
+    "updateDetails": "Update product information",
+    "fillDetails": "Fill in the product details",
+    "namePlaceholder": "Enter product name",
+    "image": "Product image",
+    "imagePreview": "Product preview",
+    "uploadHint": "Click to upload image",
+    "pricing": "Pricing",
     "title": "Product",
     "newProduct": "New Product",
     "editProduct": "Edit Product",
@@ -357,6 +417,7 @@
     "newSupplier": "New Supplier",
     "editSupplier": "Edit Supplier",
     "supplierName": "Supplier Name",
+    "nameRequired": "Enter a supplier name.",
     "contactInfo": "Contact Info",
     "addSupplier": "Add Supplier",
     "updateSupplier": "Update Supplier",
@@ -367,6 +428,7 @@
     "message": "Are you sure you want to delete this item? This action cannot be undone."
   },
   "sales": {
+    "searchPlaceholder": "Search by product name…",
     "title": "Sales History",
     "noOrders": "No sales recorded yet",
     "orderDate": "Date",
@@ -375,6 +437,9 @@
     "cancelled": "Cancelled",
     "return": "Return",
     "returnTitle": "Return Product",
+    "fullAvailableReturn": "The full available quantity of each selected item will be returned.",
+    "refundAmount": "Refund amount",
+    "returnTotal": "Total refund",
     "returnMax": "Max: {{max}}",
     "returnReason": "Return Reason",
     "confirmReturn": "Confirm Return",
@@ -396,6 +461,7 @@
     "reasonPlaceholder": "Why is this being returned?",
     "returns": "Returns",
     "totalReturns": "Total Returns",
+    "unverifiedRefunds": "Totals include recorded refund amounts only. Some older returns lack a recorded amount.",
     "backToSales": "Back to Sales",
     "addReturn": "Record Purchase Return",
     "product": "Product",
@@ -407,7 +473,11 @@
     "created": "Return recorded successfully",
     "deleted": "Return deleted",
     "deleteConfirm": "Delete return for \"{{name}}\"?",
-    "submitReturn": "Submit Return"
+    "submitReturn": "Submit Return",
+    "purchaseInvoice": "Purchase invoice",
+    "selectInvoice": "Select received invoice",
+    "invoiceLine": "Invoice line",
+    "selectInvoiceLine": "Select invoice line"
   },
   "profile": {
     "title": "Profile",
@@ -416,6 +486,8 @@
     "profile": "Profile"
   },
   "auth": {
+    "signingOut": "Ending the remote session…",
+    "remoteSignOutFailed": "Signed out on this device. Remote session revocation could not be confirmed.",
     "login": "Login",
     "logout": "Logout",
     "email": "Email",
@@ -423,6 +495,7 @@
     "emailPlaceholder": "Enter your email",
     "passwordPlaceholder": "Enter your password",
     "loginError": "Login failed",
+    "invalidCredentials": "Incorrect email or password.",
     "accountInactive": "Your account is disabled. Contact the store administrator.",
     "profileMissing": "Your account has no store profile. Contact the store administrator.",
     "profileError": "Unable to load your account permissions. Please try again.",
@@ -432,12 +505,28 @@
   "users": {
     "title": "User Management",
     "managementNotice": "Only the General Manager can create accounts and change their roles or passwords.",
+    "missingProfile": "Store profile missing. Review this account before editing.",
+    "protectedAdmin": "Administrator accounts cannot be demoted or disabled.",
+    "creationUncertain": "Account creation could not be confirmed. Close this form and check the account list and account reviews before creating it again.",
+    "reconciliationTitle": "Account reviews",
+    "reconciliationNotice": "Check the account in Auth and the store profile before marking a review complete. No account changes are made here.",
+    "reconciliationConfirm": "Have you checked Auth and the store profile and completed the necessary correction?",
+    "reconciliationResolve": "Mark reviewed",
+    "reconciliationError": "Could not load or resolve account reviews.",
+    "reconciliationEmpty": "No outstanding account reviews.",
+    "reconciliationStages": {
+      "profile_update": "Profile update failed",
+      "auth_update_unknown": "Authentication update could not be confirmed",
+      "create_profile_cleanup": "Account setup needs review",
+      "auth_authorization_recheck": "Authorization changed or could not be verified"
+    },
     "addUser": "+ Add User",
     "editUser": "Edit User",
     "displayName": "Display Name",
     "email": "Email",
     "password": "Password",
     "passwordRequired": "Password is required for new users",
+    "passwordMinimum": "Use at least {{count}} characters.",
     "passwordUnchanged": "Leave blank to keep the current password.",
     "role": "Role",
     "active": "Active",
@@ -460,6 +549,10 @@
     "goHome": "Go Home"
   },
   "consignment": {
+    "reviewSettlement": "Review settlement",
+    "settlementChanged": "Settlement details changed. Review them again before confirming.",
+    "costPrice": "Unit cost",
+    "totalCost": "Total cost",
     "title": "Consignment Sales",
     "subtitle": "Track and settle consignment sales with suppliers",
     "totalSales": "Total Sales",

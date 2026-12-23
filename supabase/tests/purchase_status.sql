@@ -29,18 +29,18 @@ INSERT INTO public.purchase_orders(id,supplier_id,status,created_by)
 VALUES(current_setting('test.pending_id')::uuid,current_setting('test.supplier')::uuid,'pending',current_setting('test.manager')::uuid);
 SELECT pg_temp.login(current_setting('test.manager'),'authenticated');
 SET LOCAL ROLE authenticated;
-SELECT pg_temp.assert_true(pg_temp.try_purchase_status(current_setting('test.received_id')::uuid,'cancelled')='blocked',
+SELECT pg_temp.assert_true(pg_temp.try_purchase_status(current_setting('test.received_id')::uuid,'cancelled')='denied',
+  'manager cannot write purchase status directly');
+SELECT pg_temp.assert_true(NOT (public.cancel_pending_purchase_order(gen_random_uuid(),current_setting('test.received_id')::uuid)->>'success')::boolean,
   'manager cannot cancel received purchase');
-SELECT pg_temp.assert_true(pg_temp.try_purchase_status(current_setting('test.received_id')::uuid,'pending')='blocked',
-  'manager cannot reopen received purchase');
-SELECT pg_temp.assert_true(pg_temp.try_purchase_status(current_setting('test.pending_id')::uuid,'received')='blocked',
+SELECT pg_temp.assert_true(pg_temp.try_purchase_status(current_setting('test.pending_id')::uuid,'received')='denied',
   'pending purchase cannot bypass receiving stock');
-SELECT pg_temp.assert_true(pg_temp.try_purchase_status(current_setting('test.pending_id')::uuid,'cancelled')='updated',
+SELECT pg_temp.assert_true((public.cancel_pending_purchase_order(gen_random_uuid(),current_setting('test.pending_id')::uuid)->>'success')::boolean,
   'manager can cancel pending purchase');
 RESET ROLE;
 SELECT pg_temp.login(current_setting('test.admin'),'authenticated');
 SET LOCAL ROLE authenticated;
-SELECT pg_temp.assert_true(pg_temp.try_purchase_status(current_setting('test.received_id')::uuid,'cancelled')='blocked',
+SELECT pg_temp.assert_true(NOT (public.cancel_pending_purchase_order(gen_random_uuid(),current_setting('test.received_id')::uuid)->>'success')::boolean,
   'admin cannot cancel received purchase');
 RESET ROLE;
 SELECT pg_temp.login(current_setting('test.cashier'),'authenticated');

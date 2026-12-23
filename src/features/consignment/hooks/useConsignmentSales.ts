@@ -3,7 +3,11 @@ import { supabase } from '@/lib/supabase';
 import { withTimeout, DEFAULT_TIMEOUT_MS } from '@/lib/supabase-utils';
 import { fetchAllKeysetPages } from '@/lib/keyset-pagination';
 import { useRetryableOperation } from '@/lib/use-retryable-operation';
-import { settleConsignment } from '../services/settlement';
+import { settleConsignment, type SettlementReview } from '../services/settlement';
+import { z } from 'zod';
+import { salesOrderItemSchema } from '@/types/schemas';
+import { formatStoreDate } from '@/lib/store-day';
+import { invalidateBusinessQueries } from '@/lib/invalidate-business-queries';
 
 export interface ConsignmentSaleItem {
   id: string;
@@ -62,6 +66,26 @@ interface RawItem {
   snapshot_source: string;
 }
 
+const rawItemSchema = salesOrderItemSchema.extend({
+  is_settled: z.boolean(), settled_at: z.string().nullable(),
+  product_name_snapshot: z.string().nullable(), product_sku_snapshot: z.string().nullable(),
+  unit_cost_usd_snapshot: z.number().finite().nonnegative().nullable(),
+  unit_cost_syp_snapshot: z.number().finite().nonnegative().nullable(),
+  supplier_id_snapshot: z.string().nullable(), supplier_name_snapshot: z.string().nullable(),
+  is_consignment_snapshot: z.boolean().nullable(), snapshot_source: z.string(),
+});
+
+const adjustmentSchema = z.object({
+  id: z.string().min(1), settlement_id: z.string().nullable(), sales_order_item_id: z.string().nullable(),
+  supplier_id: z.string().nullable(), supplier_name_snapshot: z.string().nullable(),
+  product_name_snapshot: z.string(), quantity_delta: z.number().int().negative(),
+  unit_cost_usd_snapshot: z.number().finite().nonnegative().nullable(),
+  unit_cost_syp_snapshot: z.number().finite().nonnegative().nullable(),
+  amount_usd: z.number().finite().nullable(), amount_syp: z.number().finite().nullable(),
+  source: z.enum(['return_after_settlement', 'legacy_unverified']),
+  created_at: z.string().refine(value => Number.isFinite(Date.parse(value)), 'Invalid adjustment date'),
+});
+
 const splitIntoChunks = <T,>(values: T[], size: number): T[][] => {
   const chunks: T[][] = [];
   for (let offset = 0; offset < values.length; offset += size) chunks.push(values.slice(offset, offset + size));
@@ -74,13 +98,11 @@ const isKnownCost = (value: number | null): value is number =>
 export const fetchConsignmentSales = async (): Promise<ConsignmentSaleItem[]> => {
   const [rawItems, adjustmentsResponse] = await Promise.all([
     fetchAllKeysetPages(async (cursor, pageSize) => {
-      let query = supabase.from('sales_order_items')
-        .select('id,created_at,so_id,product_id,quantity,unit_price_usd,unit_price_syp,line_total_usd,line_total_syp,is_settled,settled_at,product_name_snapshot,product_sku_snapshot,unit_cost_usd_snapshot,unit_cost_syp_snapshot,supplier_id_snapshot,supplier_name_snapshot,is_consignment_snapshot,snapshot_source')
-        .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(pageSize);
-      if (cursor) query = query.or(`created_at.lt.${cursor.date},and(created_at.eq.${cursor.date},id.lt.${cursor.id})`);
-      const { data, error } = await withTimeout(query, DEFAULT_TIMEOUT_MS, 'Fetch consignment sale items page');
+      const { data, error } = await withTimeout(supabase.rpc('get_consignment_sale_items_page', {
+        p_cursor_created_at: cursor?.date ?? null, p_cursor_id: cursor?.id ?? null, p_limit: pageSize,
+      }), DEFAULT_TIMEOUT_MS, 'Fetch consignment sale items page');
       if (error) throw new Error(error.message);
-      return (data ?? []) as RawItem[];
+      return z.array(rawItemSchema).parse(data) satisfies RawItem[];
     }, item => item.created_at, 500),
     fetchAllKeysetPages(async (cursor, pageSize) => {
       let query = supabase.from('consignment_settlement_adjustments')
@@ -93,7 +115,7 @@ export const fetchConsignmentSales = async (): Promise<ConsignmentSaleItem[]> =>
     }, adjustment => adjustment.created_at, 500),
   ]);
 
-  const rawAdjustments = adjustmentsResponse;
+  const rawAdjustments = adjustmentSchema.array().parse(adjustmentsResponse);
   const orderIds = [...new Set(rawItems.map(item => item.so_id))];
   const orderBatches = await Promise.all(splitIntoChunks(orderIds,100).map(async ids => {
       const { data, error } = await withTimeout(
@@ -107,10 +129,18 @@ export const fetchConsignmentSales = async (): Promise<ConsignmentSaleItem[]> =>
   const orders = orderBatches.flat();
   const orderMap = new Map((orders ?? []).map(order => [order.id, order.business_date]));
   const itemMap = new Map(rawItems.map(item => [item.id, item]));
+  const returnedAfterSettlement = new Map<string, number>();
+  for (const adjustment of rawAdjustments) {
+    if (adjustment.sales_order_item_id) {
+      const id = adjustment.sales_order_item_id;
+      returnedAfterSettlement.set(id, (returnedAfterSettlement.get(id) ?? 0) - adjustment.quantity_delta);
+    }
+  }
   const result: ConsignmentSaleItem[] = [];
 
   for (const item of rawItems) {
     if (item.snapshot_source === 'sale_transaction' && item.is_consignment_snapshot === false) continue;
+    if (!item.is_settled && item.quantity === 0) continue;
     const verified = item.snapshot_source === 'sale_transaction' && item.is_consignment_snapshot === true
       && Boolean(item.supplier_id_snapshot) && isKnownCost(item.unit_cost_usd_snapshot)
       && isKnownCost(item.unit_cost_syp_snapshot);
@@ -119,7 +149,7 @@ export const fetchConsignmentSales = async (): Promise<ConsignmentSaleItem[]> =>
       kind: 'sale',
       so_id: item.so_id,
       product_id: item.product_id ?? '',
-      quantity: item.quantity,
+      quantity: item.quantity + (item.is_settled ? (returnedAfterSettlement.get(item.id) ?? 0) : 0),
       unit_price_usd: Number(item.unit_price_usd) || 0,
       unit_price_syp: Number(item.unit_price_syp) || 0,
       line_total_usd: Number(item.line_total_usd) || 0,
@@ -164,7 +194,7 @@ export const fetchConsignmentSales = async (): Promise<ConsignmentSaleItem[]> =>
       product_sku: null,
       supplier_id: verified ? adjustment.supplier_id : null,
       supplier_name: verified ? adjustment.supplier_name_snapshot : null,
-      order_date: adjustment.created_at.slice(0, 10),
+      order_date: formatStoreDate(new Date(adjustment.created_at)),
       legacy_cost: !verified,
     });
   }
@@ -182,11 +212,10 @@ export const useSettleAllForSupplier = () => {
   const retryable = useRetryableOperation('consignment_settlement');
 
   return useMutation({
-    mutationFn: async ({ supplierId, itemIds }: { supplierId: string; itemIds: string[] }) => {
-      const sortedIds = [...itemIds].sort();
-      return retryable({ supplierId, itemIds: sortedIds }, operationId =>
-        settleConsignment(operationId, supplierId, sortedIds));
+    mutationFn: async (review: SettlementReview) => {
+      const sorted = { ...review, itemIds: [...review.itemIds].sort(), adjustmentIds: [...review.adjustmentIds].sort() };
+      return retryable(sorted, operationId => settleConsignment(operationId, sorted));
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['consignment-sales'] }),
+    onSuccess: () => { void invalidateBusinessQueries(qc, 'consignment_settlement'); },
   });
 };

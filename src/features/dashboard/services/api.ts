@@ -6,38 +6,50 @@ import type { DashboardData } from '@/types/dashboard';
 import type { SalesOrder } from '@/types/sales';
 import type { PurchaseOrder } from '@/types/purchases';
 import { formatStoreDate } from '@/lib/store-day';
+import { z } from 'zod';
+
+const monetaryTotal = z.union([z.number(), z.string().regex(/^\d+(?:\.\d+)?$/)])
+  .transform(Number).pipe(z.number().finite().nonnegative());
+
+export const dailySaleSchema = z.object({
+  id: z.string().min(1),
+  total_usd: monetaryTotal,
+  total_syp: monetaryTotal,
+});
 
 const fetchTodayTotals = async () => {
   const storeDate = formatStoreDate();
-  let offset = 0;
+  let count = 0;
+  let cursor: string | null = null;
   let todaySalesUsd = 0;
   let todaySalesSyp = 0;
 
   // Read every page: Supabase limits the number of rows in a single response.
   for (;;) {
-    const { data, count, error } = await withTimeout(
-      supabase.from('sales_orders')
-        .select('total_usd, total_syp', { count: 'exact' })
+    let query = supabase.from('sales_orders')
+        .select('id, total_usd, total_syp')
         .eq('status', 'completed')
         .eq('business_date', storeDate)
         .order('id')
-        .range(offset, offset + 499),
+        .limit(500);
+    if (cursor) query = query.gt('id', cursor);
+    const { data, error } = await withTimeout(
+      query,
       DEFAULT_TIMEOUT_MS, 'Dashboard daily sales',
     );
     if (error) throw new Error(error.message);
-    const rows = data ?? [];
+    const rows = dailySaleSchema.array().parse(data);
     for (const row of rows) {
-      todaySalesUsd += Number(row.total_usd) || 0;
-      todaySalesSyp += Number(row.total_syp) || 0;
+      todaySalesUsd += row.total_usd;
+      todaySalesSyp += row.total_syp;
     }
-    offset += rows.length;
-    if (count !== null && offset >= count) break;
-    if (rows.length === 0) {
-      if (count !== null && offset < count) throw new Error('Incomplete dashboard sales data');
-      break;
-    }
+    count += rows.length;
+    if (rows.length < 500) break;
+    const next = rows[rows.length - 1].id;
+    if (next === cursor) throw new Error('Dashboard sales cursor did not advance');
+    cursor = next;
   }
-  return { todaySalesUsd, todaySalesSyp, todaySalesCount: offset };
+  return { todaySalesUsd, todaySalesSyp, todaySalesCount: count };
 };
 
 export const fetchDashboardData = async (): Promise<DashboardData> => {
@@ -49,8 +61,9 @@ export const fetchDashboardData = async (): Promise<DashboardData> => {
     { data: recentPOs, error: recentPOsError },
   ] = await Promise.all([
     fetchTodayTotals(),
-    withTimeout(supabase.from('products').select('id', { count: 'exact', head: true })),
+    withTimeout(supabase.from('products').select('id', { count: 'exact', head: true }).is('archived_at', null)),
     withTimeout(supabase.from('products').select('id', { count: 'exact', head: true })
+      .is('archived_at', null)
       .lte('quantity', LOW_STOCK_THRESHOLD)),
     withTimeout(supabase.from('sales_orders').select('*')
       .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(5)),
@@ -61,6 +74,7 @@ export const fetchDashboardData = async (): Promise<DashboardData> => {
   for (const error of [productsError, lowStockError, recentSalesError, recentPOsError]) {
     if (error) throw new Error(error.message);
   }
+  if (totalProducts === null || lowStockCount === null) throw new Error('Missing inventory count');
   return {
     ...totals,
     totalProducts: totalProducts ?? 0,

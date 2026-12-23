@@ -1,15 +1,17 @@
 import { useTranslation } from 'react-i18next';
 import { Hash, Building, CalendarBlank, Circle } from '@phosphor-icons/react';
 import type { PurchaseOrder } from '@/types/purchases';
+import { formatStoreDisplayDate } from '@/lib/display-date';
+import { purchaseStatusKey } from '@/features/purchases/utils/purchase-status';
 
 interface PODetailInfoProps {
   order: PurchaseOrder;
 }
 
 const statusStyles: Record<string, string> = {
-  pending: 'bg-yellow-500/10 text-yellow-400 border border-yellow-500/20',
-  received: 'bg-green-500/10 text-green-400 border border-green-500/20',
-  cancelled: 'bg-red-500/10 text-red-400 border border-red-500/20',
+  pending: 'bg-yellow-500/10 text-status-warning border border-yellow-500/20',
+  received: 'bg-green-500/10 text-status-success border border-green-500/20',
+  cancelled: 'bg-red-500/10 text-status-danger border border-red-500/20',
 };
 
 const statusDots: Record<string, string> = {
@@ -19,7 +21,7 @@ const statusDots: Record<string, string> = {
 };
 
 export const PODetailInfo = ({ order }: PODetailInfoProps) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
       <div className="bg-brand-black/40 rounded-xl p-4 border border-white/[0.03]">
@@ -42,9 +44,7 @@ export const PODetailInfo = ({ order }: PODetailInfoProps) => {
           <span className="text-[11px] font-medium text-brand-muted uppercase tracking-wider">{t('common.date')}</span>
         </div>
         <p className="text-sm text-brand-light font-mono">
-          {new Date(order.order_date).toLocaleDateString(undefined, {
-            year: 'numeric', month: 'short', day: 'numeric',
-          })}
+          {formatStoreDisplayDate(order.order_date, i18n?.resolvedLanguage ?? i18n?.language ?? 'en')}
         </p>
       </div>
       <div className="bg-brand-black/40 rounded-xl p-4 border border-white/[0.03]">
@@ -55,7 +55,7 @@ export const PODetailInfo = ({ order }: PODetailInfoProps) => {
         <p className="mt-1">
           <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium ${statusStyles[order.status] ?? ''}`}>
             <span className={`w-1.5 h-1.5 rounded-full ${statusDots[order.status] ?? ''}`} />
-            {order.status}
+            {t(purchaseStatusKey(order.status))}
           </span>
         </p>
       </div>

@@ -1,107 +1,154 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Cairo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
-@import url('https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap');
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Lama Sans";
+  src: url("./assets/fonts/LamaSans-Regular.woff") format("woff");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Lama Sans";
+  src: url("./assets/fonts/LamaSans-Medium.woff") format("woff");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Lama Sans";
+  src: url("./assets/fonts/LamaSans-SemiBold.woff") format("woff");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Lama Sans";
+  src: url("./assets/fonts/LamaSans-Bold.woff") format("woff");
+  font-weight: 700 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Casa Nova Brand Guide v1.0 */
+:root {
+  --palette-petrol: #063D39;
+  --palette-ivory: #F5EBDD;
+  --palette-charcoal: #191919;
+  --palette-champagne: #C6A46A;
+  --palette-white: #FFFFFF;
+}
+
 :root, [data-theme="dark"] {
-  --clr-bg: #121212;
-  --clr-surface: #1E1E1E;
-  --clr-surface-hover: #282828;
-  --clr-text: #F9F9F9;
-  --clr-muted: #9CA3AF;
-  --clr-gold: #C9A03C;
-  --clr-gold-hover: #D4AF37;
-  --clr-border: #374151;
-  --clr-overlay: rgba(0, 0, 0, 0.5);
-  --shadow-hover: 0 2px 8px rgba(201, 160, 60, 0.08);
-  --shadow-floating: 0 8px 24px rgba(0, 0, 0, 0.25);
+  color-scheme: dark;
+  --clr-bg: var(--palette-charcoal);
+  --clr-surface: #242927;
+  --clr-surface-hover: #313A36;
+  --clr-text: var(--palette-ivory);
+  --clr-muted: #BABDB3;
+  --clr-accent: var(--palette-champagne);
+  --clr-accent-hover: #D7B984;
+  --clr-on-accent: var(--palette-charcoal);
+  --clr-border: #48544E;
+  --clr-danger: #FFB4AB;
+  --clr-success: #A9DFC0;
+  --clr-warning: #F3CB82;
+  --clr-info: #B2D5ED;
+  --clr-overlay: rgba(0, 0, 0, 0.6);
+  --shadow-hover: 0 2px 8px rgba(0, 0, 0, 0.14);
+  --shadow-floating: 0 12px 32px rgba(0, 0, 0, 0.32);
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
 [data-theme="light"] {
-  --clr-bg: #F5F3EF;
-  --clr-surface: #FEFDFB;
-  --clr-surface-hover: #F5F3EF;
-  --clr-text: #44403C;
-  --clr-muted: #6E685E;
-  --clr-gold: #7D7348;
-  --clr-gold-hover: #8E8356;
-  --clr-border: #D1C9BC;
-  --clr-overlay: rgba(0, 0, 0, 0.08);
-  --shadow-hover: 0 2px 8px rgba(0, 0, 0, 0.06);
-  --shadow-floating: 0 8px 28px rgba(0, 0, 0, 0.08);
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.03);
+  color-scheme: light;
+  --clr-bg: var(--palette-ivory);
+  --clr-surface: var(--palette-white);
+  --clr-surface-hover: #F2E9DA;
+  --clr-text: var(--palette-charcoal);
+  --clr-muted: #5D625B;
+  --clr-accent: var(--palette-petrol);
+  --clr-accent-hover: #12554D;
+  --clr-on-accent: var(--palette-white);
+  --clr-border: #B4B5A7;
+  --clr-danger: #992D24;
+  --clr-success: #17613B;
+  --clr-warning: #805112;
+  --clr-info: #265D81;
+  --clr-overlay: rgba(25, 25, 25, 0.5);
+  --shadow-hover: 0 2px 8px rgba(6, 61, 57, 0.08);
+  --shadow-floating: 0 12px 32px rgba(6, 61, 57, 0.14);
+  --shadow-sm: 0 1px 3px rgba(6, 61, 57, 0.06);
 }
 
-@theme {
+@theme inline {
+  --font-sans: "Lama Sans", Tahoma, Arial, sans-serif;
+  --font-mono: "Lama Sans", Tahoma, Arial, sans-serif;
   --color-brand-black: var(--clr-bg);
   --color-brand-dark: var(--clr-surface);
-  --color-brand-gold: var(--clr-gold);
+  --color-brand-accent: var(--clr-accent);
+  --color-brand-on-accent: var(--clr-on-accent);
   --color-brand-light: var(--clr-text);
   --color-brand-muted: var(--clr-muted);
   --color-brand-surface-hover: var(--clr-surface-hover);
   --color-brand-border: var(--clr-border);
+  --color-brand-petrol: var(--palette-petrol);
+  --color-brand-champagne: var(--palette-champagne);
+  --color-brand-ivory: var(--palette-ivory);
+  --color-status-danger: var(--clr-danger);
+  --color-status-success: var(--clr-success);
+  --color-status-warning: var(--clr-warning);
+  --color-status-info: var(--clr-info);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--clr-border) transparent;
-  scroll-behavior: smooth;
 }
 
 body {
-  font-family: 'Outfit', 'Cairo', system-ui, -apple-system, sans-serif;
+  background: var(--clr-bg);
+  color: var(--clr-text);
+  font-family: var(--font-sans);
   text-wrap: pretty;
 }
 
-h1, h2, h3, h4 {
-  text-wrap: balance;
-}
-
-.font-mono, [class*="font-mono"] {
-  font-family: 'JetBrains Mono', monospace;
-  font-variant-numeric: tabular-nums;
-}
-
-::selection {
-  background-color: color-mix(in srgb, var(--clr-gold) 30%, transparent);
-}
+h1, h2, h3, h4 { text-wrap: balance; }
+.font-mono, .tabular-nums { font-variant-numeric: tabular-nums; }
+:lang(ar) { letter-spacing: normal !important; }
+:focus-visible { outline: 2px solid var(--clr-accent); outline-offset: 3px; }
+::selection { background-color: color-mix(in srgb, var(--clr-accent) 25%, transparent); }
 
 @keyframes slideUp {
   from { transform: translateY(100%); }
   to { transform: translateY(0); }
 }
-
-@keyframes grain {
-  0%, 100% { transform: translate(0, 0); }
-  10% { transform: translate(-2%, -1%); }
-  20% { transform: translate(1%, 2%); }
-  30% { transform: translate(-1%, 1%); }
-  40% { transform: translate(2%, -2%); }
-  50% { transform: translate(-2%, 1%); }
-  60% { transform: translate(1%, -1%); }
-  70% { transform: translate(-1%, -2%); }
-  80% { transform: translate(2%, 1%); }
-  90% { transform: translate(-2%, 2%); }
-}
-
 @keyframes pulse-dot {
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: 0.35; transform: scale(0.75); }
 }
-
 @keyframes fade-slide-up {
   from { opacity: 0; transform: translateY(16px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  pointer-events: none;
-  opacity: 0.03;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
-  animation: grain 8s steps(10) infinite;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.brand-roof-pattern {
+  background-image: url("./assets/brand/slope.svg");
+  background-size: 104px 78px;
+  background-repeat: repeat-x;
+}
+
+[data-theme="dark"] .app-navigation {
+  --clr-surface: var(--palette-petrol);
+  --clr-surface-hover: #194C44;
+  --clr-text: var(--palette-ivory);
+  --clr-muted: #DBE2D6;
+  --clr-border: #527870;
 }

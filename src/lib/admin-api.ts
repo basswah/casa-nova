@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { withTimeout } from '@/lib/supabase-utils';
-import type { AdminUser, CreateUserInput, UpdateUserInput } from '@/types/user-management';
+import type { AccountReconciliation, AdminUser, CreateUserInput, UpdateUserInput } from '@/types/user-management';
 
 const functionUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/manage-users`;
 const ADMIN_API_TIMEOUT_MS = 15000;
@@ -15,13 +15,23 @@ export class AdminApiError extends Error {
   }
 }
 
+export class AccountCreationUncertainError extends Error {
+  constructor() {
+    super('Account creation could not be confirmed');
+    this.name = 'AccountCreationUncertainError';
+  }
+}
+
 async function callAdminApi<T>(action: string, options?: RequestInit): Promise<T> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new Error('Not authenticated');
 
   const controller = new AbortController();
   try {
-    const res = await withTimeout(
+    let res: Response;
+    let json: { error?: string; partial_update?: { auth_updated?: boolean; auth_outcome_unknown?: boolean; profile_updated?: boolean; audit_recorded?: boolean } };
+    try {
+      res = await withTimeout(
       fetch(`${functionUrl}/${action}`, {
         ...options,
         signal: controller.signal,
@@ -33,11 +43,18 @@ async function callAdminApi<T>(action: string, options?: RequestInit): Promise<T
       }),
       ADMIN_API_TIMEOUT_MS,
       `Admin API ${action}`,
-    );
-    const json = await withTimeout(res.json(), ADMIN_API_TIMEOUT_MS, `Admin API ${action} response`);
+      );
+      json = await withTimeout(res.json(), ADMIN_API_TIMEOUT_MS, `Admin API ${action} response`);
+    } catch (error) {
+      if (action === 'create-user') throw new AccountCreationUncertainError();
+      throw error;
+    }
+    if (action === 'create-user' && (res.status >= 500 || (res.ok && (!json || !('id' in json) || typeof json.id !== 'string')))) {
+      throw new AccountCreationUncertainError();
+    }
     if (!res.ok) {
-      const partialUpdate = json.partial_update?.auth_updated === true
-        && json.partial_update?.profile_updated === false;
+      const partialUpdate = (json.partial_update?.auth_updated === true
+        || json.partial_update?.auth_outcome_unknown === true) && json.partial_update?.profile_updated === false;
       const auditNote = json.partial_update?.audit_recorded === true
         ? ' The failure was recorded for review.'
         : json.partial_update?.audit_recorded === false
@@ -45,14 +62,21 @@ async function callAdminApi<T>(action: string, options?: RequestInit): Promise<T
           : '';
       throw new AdminApiError(`${json.error || 'Request failed'}${auditNote}`, partialUpdate);
     }
-    return json;
+    return json as T;
   } finally {
     controller.abort();
   }
 }
 
 export const adminApi = {
+  recoverCreateUser: (operationId: string) => callAdminApi<
+    { status: 'pending' | 'failed' } | { status: 'complete'; id: string; email: string }
+  >('recover-create-user', { method: 'POST', body: JSON.stringify({ operationId }) }),
   listUsers: () => callAdminApi<AdminUser[]>('users'),
+  listReconciliations: () => callAdminApi<AccountReconciliation[]>('reconciliations'),
+  resolveReconciliation: (id: string) => callAdminApi<{ resolved: boolean }>('resolve-reconciliation', {
+    method: 'POST', body: JSON.stringify({ id }),
+  }),
 
   createUser: (input: CreateUserInput) =>
     callAdminApi<{ id: string; email: string }>('create-user', {

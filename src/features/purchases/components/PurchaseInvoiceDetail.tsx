@@ -8,6 +8,8 @@ import { useUpdatePurchaseOrderStatus } from '@/features/purchases/hooks/useUpda
 import { useToastStore } from '@/features/shared/store/toastSlice';
 import { PODetailInfo } from '@/features/purchases/components/purchase-orders/PODetailInfo';
 import { POItemsTable } from '@/features/purchases/components/purchase-orders/POItemsTable';
+import { Dialog } from '@/features/shared/components/Dialog';
+import { QueryErrorState } from '@/features/shared/components/QueryErrorState';
 
 interface PurchaseInvoiceDetailProps {
   orderId: string | null;
@@ -17,8 +19,8 @@ interface PurchaseInvoiceDetailProps {
 export const PurchaseInvoiceDetail = ({ orderId, onClose }: PurchaseInvoiceDetailProps) => {
   const { t } = useTranslation();
   const addToast = useToastStore((s) => s.addToast);
-  const { data: order, isLoading: orderLoading, error: orderError } = usePurchaseOrder(orderId);
-  const { data: orderItems = [], error: itemsError } = usePurchaseOrderItems(orderId);
+  const { data: order, isLoading: orderLoading, error: orderError, refetch: refetchOrder } = usePurchaseOrder(orderId);
+  const { data: orderItems = [], error: itemsError, refetch: refetchItems } = usePurchaseOrderItems(orderId);
   const updateStatus = useUpdatePurchaseOrderStatus();
   const [deleting, setDeleting] = useState(false);
 
@@ -42,7 +44,7 @@ export const PurchaseInvoiceDetail = ({ orderId, onClose }: PurchaseInvoiceDetai
 
   if (orderLoading) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--clr-overlay)] backdrop-blur-sm p-4">
+      <Dialog open label={t('purchases.invoiceDetails', 'Invoice details')} onClose={onClose}>
         <div className="bg-brand-dark/95 backdrop-blur-xl rounded-3xl p-6 md:p-8 w-full max-w-2xl mx-auto border border-white/[0.05] shadow-[inset_0_1px_0_rgba(255,255,255,0.05),inset_0_-1px_0_rgba(0,0,0,0.1),0_8px_32px_rgba(0,0,0,0.3)] animate-pulse">
           <div className="h-6 w-48 bg-brand-surface-hover rounded-xl mb-6" />
           <div className="grid grid-cols-2 gap-4 mb-6">
@@ -57,7 +59,7 @@ export const PurchaseInvoiceDetail = ({ orderId, onClose }: PurchaseInvoiceDetai
             ))}
           </div>
         </div>
-      </div>
+      </Dialog>
     );
   }
 
@@ -65,27 +67,20 @@ export const PurchaseInvoiceDetail = ({ orderId, onClose }: PurchaseInvoiceDetai
 
   if (!order) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--clr-overlay)] backdrop-blur-sm p-4">
+      <Dialog open label={t('purchases.invoiceDetails', 'Invoice details')} onClose={onClose}>
         <div className="bg-brand-dark/95 backdrop-blur-xl rounded-3xl p-6 md:p-8 w-full max-w-md mx-auto border border-white/[0.05] shadow-[inset_0_1px_0_rgba(255,255,255,0.05),inset_0_-1px_0_rgba(0,0,0,0.1),0_8px_32px_rgba(0,0,0,0.3)] text-center">
           <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-red-500/10 flex items-center justify-center">
-            <WarningCircle size={28} weight="fill" className="text-red-400" />
+            <WarningCircle size={28} weight="fill" className="text-status-danger" />
           </div>
-          <p className="text-brand-muted mb-5">{t('common.noData')}</p>
+          {orderError ? <QueryErrorState onRetry={() => void refetchOrder()} /> : <p className="text-brand-muted mb-5">{t('common.noData')}</p>}
           <button onClick={onClose} className="px-5 py-2.5 bg-brand-dark border border-brand-border rounded-xl text-sm text-brand-muted hover:bg-brand-surface-hover transition-all duration-300 ease-out-expo">{t('common.close')}</button>
         </div>
-      </div>
+      </Dialog>
     );
   }
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.2 }}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--clr-overlay)] backdrop-blur-sm p-4"
-      onClick={onClose}
-    >
+    <Dialog open label={t('purchases.invoiceDetails', 'Invoice details')} onClose={onClose} dismissible={!deleting}>
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -96,31 +91,27 @@ export const PurchaseInvoiceDetail = ({ orderId, onClose }: PurchaseInvoiceDetai
       >
         <button
           onClick={onClose}
+          aria-label={t('common.close')}
           type="button"
           className="absolute top-4 right-4 w-9 h-9 flex items-center justify-center rounded-full text-brand-muted hover:text-brand-light hover:bg-brand-surface-hover transition-all duration-150 active:scale-[0.92]"
         >
           <X size={18} weight="bold" />
         </button>
 
-        <h2 className="mb-6 text-xl md:text-2xl font-bold text-brand-gold tracking-tight">
+        <h2 className="mb-6 text-xl md:text-2xl font-bold text-brand-accent tracking-tight">
           {t('purchases.invoiceDetails')}
         </h2>
 
-        {error && (
-          <div className="mb-5 p-4 bg-red-900/20 border border-red-800/30 rounded-xl text-red-400 text-sm flex items-start gap-2.5">
-            <WarningCircle size={20} weight="fill" className="shrink-0 mt-0.5" />
-            <span>{error.message}</span>
-          </div>
-        )}
+        {error && <QueryErrorState onRetry={() => { if (orderError) void refetchOrder(); if (itemsError) void refetchItems(); }} />}
 
         <PODetailInfo order={order} />
 
         <div className="mt-6">
-          <h3 className="text-sm font-semibold text-brand-gold tracking-wide uppercase mb-4">
+          <h3 className="text-sm font-semibold text-brand-accent tracking-wide uppercase mb-4">
             {t('purchases.items')}
             <span className="text-brand-muted font-mono text-xs ml-2">({orderItems.length})</span>
           </h3>
-          <POItemsTable items={orderItems} />
+          {!itemsError && <POItemsTable items={orderItems} />}
         </div>
 
         {order.status === 'received' && (
@@ -139,6 +130,6 @@ export const PurchaseInvoiceDetail = ({ orderId, onClose }: PurchaseInvoiceDetai
           </div>
         )}
       </motion.div>
-    </motion.div>
+    </Dialog>
   );
 };

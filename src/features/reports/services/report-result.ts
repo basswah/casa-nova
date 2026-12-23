@@ -36,6 +36,7 @@ export const parseSalesReportPayload = (payload: unknown): SalesReportResult => 
   return {
     salesSummary: {
       totalSalesUsd: parsed.sales_summary.total_sales_usd,
+      totalSalesSyp: parsed.sales_summary.total_sales_syp,
       transactionCount: parsed.sales_summary.transaction_count,
     },
     profitSummary: {

@@ -12,17 +12,18 @@ SELECT pg_temp.must_deny(format('UPDATE public.products SET quantity=42 WHERE id
   current_setting('test.product')), 'manager cannot directly update stock');
 INSERT INTO public.products(id,name,price_usd,price_syp,cost_usd,cost_syp,quantity)
 VALUES(current_setting('test.catalog_product')::uuid,'Catalog test',10,1000,5,500,10);
-SELECT pg_temp.assert_true((public.complete_sale(0,0,jsonb_build_array(jsonb_build_object(
+SELECT pg_temp.assert_true((public.complete_sale_v2(gen_random_uuid(),jsonb_build_array(jsonb_build_object(
   'product_id',current_setting('test.catalog_product'),'quantity',1,'unit_price_usd',10,
-  'unit_price_syp',1000)))->>'success')::boolean,'sale while catalog form is open');
+  'unit_price_syp',1000)),'cash')->>'success')::boolean,'sale while catalog form is open');
 UPDATE public.products SET name='Renamed catalog test' WHERE id=current_setting('test.catalog_product')::uuid;
 SELECT pg_temp.assert_true((SELECT quantity=9 AND name='Renamed catalog test' FROM public.products
   WHERE id=current_setting('test.catalog_product')::uuid),'catalog edit preserves sale quantity');
 SELECT set_config('test.catalog_adjust',gen_random_uuid()::text,true);
 SELECT pg_temp.assert_true((public.adjust_stock(current_setting('test.catalog_adjust')::uuid,
   current_setting('test.catalog_product')::uuid,2,'cycle count')->>'success')::boolean,'manager adjustment');
-SELECT pg_temp.assert_true((public.receive_stock(current_setting('test.catalog_product')::uuid,1,5,500)
-  ->>'success')::boolean,'legacy receipt remains compatible');
+SELECT pg_temp.must_deny('SELECT public.receive_stock(gen_random_uuid(),1,5,500)','legacy receipt is blocked');
+SELECT pg_temp.assert_true((public.adjust_stock(gen_random_uuid(),current_setting('test.catalog_product')::uuid,1,'test receipt adjustment')
+  ->>'success')::boolean,'keyed adjustment remains available');
 RESET ROLE;
 SELECT pg_temp.assert_true(EXISTS (SELECT 1 FROM public.inventory_movements WHERE
   operation_id=current_setting('test.catalog_adjust')::uuid AND product_id=current_setting('test.catalog_product')::uuid
@@ -30,8 +31,8 @@ SELECT pg_temp.assert_true(EXISTS (SELECT 1 FROM public.inventory_movements WHER
   'adjustment records actor and reason');
 SELECT pg_temp.assert_true(EXISTS (SELECT 1 FROM public.inventory_movements WHERE
   product_id=current_setting('test.catalog_product')::uuid AND quantity_delta=1
-  AND reason='Stock receipt via receive_stock' AND created_by=current_setting('test.manager')::uuid),
-  'legacy receipt records actor and reason');
+  AND reason='test receipt adjustment' AND created_by=current_setting('test.manager')::uuid),
+  'keyed adjustment records actor and reason');
 SELECT pg_temp.login(current_setting('test.admin'),'authenticated');
 SET LOCAL ROLE authenticated;
 UPDATE public.products SET name='Admin catalog test' WHERE id=current_setting('test.catalog_product')::uuid;

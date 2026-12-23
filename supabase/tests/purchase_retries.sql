@@ -52,16 +52,17 @@ SELECT pg_temp.assert_true(NOT (public.create_purchase_invoice_v2(current_settin
   '{}'::jsonb,current_setting('test.purchase_v2_items')::jsonb)->>'success')::boolean,'purchase ID conflict rejected');
 SELECT set_config('test.purchase_return_v2_id',gen_random_uuid()::text,true);
 SELECT set_config('test.purchase_return_v2_payload',jsonb_build_object('product_id',current_setting('test.product'),
-  'po_id',current_setting('test.purchase_v2_result')::jsonb->>'order_id','quantity',1,'unit_price_usd',5,'unit_price_syp',500)::text,true);
-SELECT set_config('test.purchase_return_v2_result',public.create_purchase_return_v2(
+  'po_id',current_setting('test.purchase_v2_result')::jsonb->>'order_id',
+  'purchase_order_item_id',(SELECT id FROM public.purchase_order_items WHERE po_id=(current_setting('test.purchase_v2_result')::jsonb->>'order_id')::uuid LIMIT 1),'quantity',1,'unit_price_usd',5,'unit_price_syp',500)::text,true);
+SELECT set_config('test.purchase_return_v2_result',public.create_linked_purchase_return(
   current_setting('test.purchase_return_v2_id')::uuid,current_setting('test.purchase_return_v2_payload')::jsonb)::text,true);
 SELECT pg_temp.assert_true((current_setting('test.purchase_return_v2_result')::jsonb->>'success')::boolean,'purchase return succeeds');
-SELECT pg_temp.assert_true(public.create_purchase_return_v2(current_setting('test.purchase_return_v2_id')::uuid,
+SELECT pg_temp.assert_true(public.create_linked_purchase_return(current_setting('test.purchase_return_v2_id')::uuid,
   current_setting('test.purchase_return_v2_payload')::jsonb)=current_setting('test.purchase_return_v2_result')::jsonb,'purchase return replay');
-SELECT pg_temp.assert_true(NOT (public.create_purchase_return_v2(current_setting('test.purchase_return_v2_id')::uuid,
+SELECT pg_temp.assert_true(NOT (public.create_linked_purchase_return(current_setting('test.purchase_return_v2_id')::uuid,
   jsonb_set(current_setting('test.purchase_return_v2_payload')::jsonb,'{quantity}','2'))->>'success')::boolean,
   'purchase return ID conflict rejected');
-SELECT pg_temp.assert_true(NOT (public.create_purchase_return_v2(gen_random_uuid(),
+SELECT pg_temp.assert_true(NOT (public.create_linked_purchase_return(gen_random_uuid(),
   jsonb_set(current_setting('test.purchase_return_v2_payload')::jsonb,'{quantity}','2'))->>'success')::boolean,
   'purchase return cannot exceed received quantity');
 SELECT set_config('test.purchase_void_id',gen_random_uuid()::text,true);
@@ -72,8 +73,7 @@ SELECT pg_temp.assert_true((public.void_purchase_return(current_setting('test.pu
   current_setting('test.purchase_return_id')::uuid)->>'success')::boolean,'void replay succeeds');
 SELECT pg_temp.assert_true(NOT (public.void_purchase_return(current_setting('test.purchase_void_id')::uuid,
   gen_random_uuid())->>'success')::boolean,'void ID conflict rejected');
-SELECT pg_temp.assert_true(NOT (public.delete_purchase_return(current_setting('test.purchase_return_id')::uuid)->>'success')::boolean,
-  'legacy void cannot restore stock twice');
+SELECT pg_temp.must_deny('SELECT public.delete_purchase_return(gen_random_uuid())','legacy void is blocked');
 RESET ROLE;
 SELECT pg_temp.assert_true((SELECT voided_at IS NOT NULL FROM public.purchase_returns
   WHERE id=current_setting('test.purchase_return_id')::uuid),'void retains audit record');
@@ -99,7 +99,7 @@ SELECT pg_temp.assert_true(NOT (public.create_purchase_invoice_v2(gen_random_uui
   'cashier cannot create purchases');
 SELECT pg_temp.assert_true(NOT (public.adjust_stock(gen_random_uuid(),current_setting('test.product')::uuid,1,'test')->>'success')::boolean,
   'cashier cannot adjust stock');
-SELECT pg_temp.assert_true(NOT (public.create_purchase_return_v2(gen_random_uuid(),
+SELECT pg_temp.assert_true(NOT (public.create_linked_purchase_return(gen_random_uuid(),
   current_setting('test.purchase_return_v2_payload')::jsonb)->>'success')::boolean,'cashier cannot create purchase returns');
 SELECT pg_temp.assert_true(NOT (public.void_purchase_return(gen_random_uuid(),
   current_setting('test.purchase_return_id')::uuid)->>'success')::boolean,'cashier cannot void purchase returns');

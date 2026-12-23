@@ -4,6 +4,24 @@ import { toArray, toSingle, withTimeout, DEFAULT_TIMEOUT_MS, HEAVY_TIMEOUT_MS } 
 import { supplierSchema } from '@/types/schemas';
 import type { Supplier } from '@/types/purchases';
 
+export class SupplierInUseError extends Error {}
+
+export const createSupplierWithId = async (payload: { id: string; name: string; contact_info?: string | null }) => {
+  const { data, error } = await withTimeout(
+    supabase.from('suppliers').upsert(payload, { onConflict: 'id', ignoreDuplicates: true }).select(),
+    HEAVY_TIMEOUT_MS, 'Create supplier',
+  );
+  if (error) throw new Error(error.message);
+  if (data?.length) return toSingle(data[0], supplierSchema);
+  const existing = await withTimeout(supabase.from('suppliers').select('*').eq('id', payload.id).single());
+  if (existing.error) throw new Error(existing.error.message);
+  const row = toSingle(existing.data, supplierSchema);
+  if (row.name !== payload.name || (row.contact_info ?? null) !== (payload.contact_info ?? null)) {
+    throw new Error('Supplier creation conflicts with an earlier attempt');
+  }
+  return row;
+};
+
 export const useSuppliers = () => {
   return useQuery({
     queryKey: ['suppliers'],
@@ -22,15 +40,7 @@ export const useSuppliers = () => {
 export const useCreateSupplier = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (payload: { name: string; contact_info?: string | null }) => {
-      const { data, error } = await withTimeout(
-        supabase.from('suppliers').insert(payload).select().single(),
-        HEAVY_TIMEOUT_MS,
-        'Create supplier',
-      );
-      if (error) throw new Error(error.message);
-      return toSingle(data, supplierSchema);
-    },
+    mutationFn: createSupplierWithId,
     onSuccess: () => qc.invalidateQueries({ queryKey: ['suppliers'] }),
   });
 };
@@ -60,6 +70,7 @@ export const useDeleteSupplier = () => {
         HEAVY_TIMEOUT_MS,
         'Delete supplier',
       );
+      if (error?.code === '23503') throw new SupplierInUseError();
       if (error) throw new Error(error.message);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['suppliers'] }),

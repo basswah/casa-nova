@@ -51,7 +51,7 @@ export const usePosCart = (products?: PosProduct[], exchangeRate?: number) => {
   }, [products]);
 
   const updateCustomPrice = useCallback((productId: string, field: 'usd' | 'syp', value: number, updateCurrency: boolean = true) => {
-    if (!Number.isFinite(value) || value < 0) return;
+    if (!Number.isFinite(value) || value <= 0) return;
     setItems((prev) =>
       prev.map((item) => {
         if (item.product.id !== productId) return item;

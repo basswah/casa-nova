@@ -1,10 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { adminApi } from '@/lib/admin-api';
+import { adminApi, AccountCreationUncertainError } from '@/lib/admin-api';
 
 const getSession = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/supabase', () => ({ supabase: { auth: { getSession } } }));
 
 describe('admin API transport', () => {
+  it('marks a lost account creation response as uncertain', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Network error')));
+    await expect(adminApi.createUser({ email: 'a@example.com', password: 'password', displayName: 'A', role: 'cashier' }))
+      .rejects.toBeInstanceOf(AccountCreationUncertainError);
+  });
   beforeEach(() => {
     getSession.mockResolvedValue({ data: { session: { access_token: 'test-token' } } });
   });

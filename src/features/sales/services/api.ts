@@ -1,8 +1,7 @@
 import { supabase } from '@/lib/supabase';
-import { toArray, toSingle, withTimeout, DEFAULT_TIMEOUT_MS, HEAVY_TIMEOUT_MS } from '@/lib/supabase-utils';
+import { toArray, withTimeout, DEFAULT_TIMEOUT_MS, HEAVY_TIMEOUT_MS } from '@/lib/supabase-utils';
 import { fetchAllKeysetPages, type KeysetCursor } from '@/lib/keyset-pagination';
 import { salesOrderItemSchema, salesOrderSchema } from '@/types/schemas';
-import type { UpdateSalesOrder } from '@/types/sales';
 import type { CheckoutPayload, RpcSaleResponse } from '@/types/pos';
 import type { Json } from '@/types/database';
 import type { BatchReturnInput } from '@/types/sales';
@@ -18,6 +17,8 @@ const operationStatusSchema = z.object({
   found: z.boolean(),
   result: z.unknown().optional(),
 });
+
+export const salesOrderItemColumns = 'id,so_id,product_id,quantity,unit_price_usd,unit_price_syp,line_total_usd,line_total_syp,created_at,is_settled,settled_at,product_name_snapshot,product_sku_snapshot,is_consignment_snapshot,snapshot_source' as const;
 
 const parseSaleResponse = (value: unknown, requireOrderId = false): RpcSaleResponse => {
   const parsed = saleResponseSchema.safeParse(value);
@@ -80,7 +81,7 @@ export const fetchSalesOrderItems = async (orderIds: string[]) => {
   for (let offset = 0; offset < orderIds.length; offset += 100) {
     const chunk = orderIds.slice(offset, offset + 100);
     const pageItems = await fetchAllKeysetPages<z.output<typeof salesOrderItemSchema>>(async (cursor, pageSize) => {
-      let query = supabase.from('sales_order_items').select('*').in('so_id', chunk)
+      let query = supabase.from('sales_order_items').select(salesOrderItemColumns).in('so_id', chunk)
         .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(pageSize);
       if (cursor) query = query.or(`created_at.lt.${cursor.date},and(created_at.eq.${cursor.date},id.lt.${cursor.id})`);
       const { data, error } = await withTimeout(query, DEFAULT_TIMEOUT_MS, 'Fetch sales order item page');
@@ -92,30 +93,6 @@ export const fetchSalesOrderItems = async (orderIds: string[]) => {
   return allItems;
 };
 
-export const updateSalesOrder = async (id: string, payload: UpdateSalesOrder) => {
-  const { data, error } = await withTimeout(
-    supabase.from('sales_orders').update(payload).eq('id', id).select().single(),
-    DEFAULT_TIMEOUT_MS,
-    'Update sales order',
-  );
-  if (error) throw new Error(error.message);
-  return toSingle(data, salesOrderSchema);
-};
-
-export const deleteSalesOrder = async (id: string): Promise<void> => {
-  await withTimeout(
-    supabase.from('sales_order_items').delete().eq('so_id', id),
-    DEFAULT_TIMEOUT_MS,
-    'Delete sales order items',
-  );
-  const { error } = await withTimeout(
-    supabase.from('sales_orders').delete().eq('id', id),
-    DEFAULT_TIMEOUT_MS,
-    'Delete sales order',
-  );
-  if (error) throw new Error(error.message);
-};
-
 /**
  * Completes a sale atomically via the `complete_sale` Postgres RPC.
  * The database function locks stock rows, validates availability, inserts the
@@ -125,6 +102,7 @@ export const completeSale = async (
   operationId: string,
   items: CheckoutPayload['items'],
   paymentMethod: string = 'cash',
+  pricing?: { baseItems: CheckoutPayload['items']; discount: number },
 ): Promise<RpcSaleResponse> => {
   const saleItems: Json = items.map(item => ({
     product_id: item.product_id,
@@ -134,7 +112,10 @@ export const completeSale = async (
   }));
   try {
     const { data, error } = await withTimeout(
-      supabase.rpc('complete_sale_v2', {
+        pricing ? supabase.rpc('complete_sale_v3', {
+          p_operation_id: operationId, p_items: pricing.baseItems as Json,
+          p_discount: pricing.discount, p_payment_method: paymentMethod,
+        }) : supabase.rpc('complete_sale_v2', {
         p_operation_id: operationId,
         p_items: saleItems,
         p_payment_method: paymentMethod,

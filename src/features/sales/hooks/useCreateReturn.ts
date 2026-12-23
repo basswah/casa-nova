@@ -1,7 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { createCustomerReturn, OperationUncertainError } from '@/features/sales/services/api';
-import { salesQueryKeys } from '@/features/sales/hooks/useSalesOrders';
-import { reportQueryKeys } from '@/features/reports/hooks/useReports';
+import { invalidateBusinessQueries } from '@/lib/invalidate-business-queries';
 import type { BatchReturnInput } from '@/types/sales';
 import { OperationRejected, useRetryableOperation } from '@/lib/use-retryable-operation';
 
@@ -16,15 +15,6 @@ export const useCreateReturn = () => {
       if (!result.success) throw new OperationRejected(result.error || 'Return failed');
       return result;
     }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['products'] });
-      queryClient.invalidateQueries({ queryKey: ['pos-products'] });
-      queryClient.invalidateQueries({ queryKey: salesQueryKeys.orders });
-      queryClient.invalidateQueries({ queryKey: ['returns'] });
-      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
-      queryClient.invalidateQueries({ queryKey: salesQueryKeys.orderItemsAll });
-      queryClient.invalidateQueries({ queryKey: salesQueryKeys.orderItemsBulkAll });
-      queryClient.invalidateQueries({ queryKey: reportQueryKeys.all });
-    },
+    onSuccess: () => { void invalidateBusinessQueries(queryClient, 'sales_return'); },
   });
 };

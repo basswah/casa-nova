@@ -29,6 +29,14 @@ const mockData = {
 };
 
 describe('DashboardPage', () => {
+  it('keeps the previous data visible when a refresh fails', () => {
+    mockUseDashboard.mockReturnValue({
+      data: mockData, isLoading: false, error: new Error('offline'), refetch,
+    } as unknown as ReturnType<typeof useDashboardModule.useDashboard>);
+    renderPage();
+    expect(screen.getByText('$1,250.50')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+  });
   beforeEach(() => {
     mockUseDashboard.mockReturnValue({
       data: mockData,

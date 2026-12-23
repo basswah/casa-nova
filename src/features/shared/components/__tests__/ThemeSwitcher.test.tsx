@@ -43,4 +43,15 @@ describe('ThemeSwitcher', () => {
     await user.click(button);
     expect(button.textContent).toContain('Dark');
   });
+
+  it('announces the destination theme in Arabic', async () => {
+    await i18n.changeLanguage('ar');
+    const view = render(<I18nextProvider i18n={i18n}><ThemeSwitcher /></I18nextProvider>);
+    try {
+      expect(screen.getByRole('button', { name: 'التبديل إلى الوضع الفاتح' })).toBeInTheDocument();
+    } finally {
+      view.unmount();
+      await i18n.changeLanguage('en');
+    }
+  });
 });

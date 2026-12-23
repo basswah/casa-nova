@@ -39,7 +39,7 @@ describe('pending operation recovery', () => {
   });
 
   it('does not send a write when storage cannot persist it', async () => {
-    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota'); });
+    const setItem = vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => { throw new Error('quota'); });
     const execute = vi.fn();
     const { result } = renderHook(() => useRetryableOperation('sale'));
     try {

@@ -15,7 +15,7 @@ const ROUTE_ROLES: Record<string, UserRole[]> = {
   '/consignment': OPERATIONAL_ROLES,
   '/returns': CASHIER_ROLES,
   '/admin/users': ['admin'],
-  '/settings': ['admin'],
+  '/settings': OPERATIONAL_ROLES,
   '/profile': ALL_ROLES,
 };
 

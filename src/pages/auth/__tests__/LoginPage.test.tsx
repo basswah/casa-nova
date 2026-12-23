@@ -84,6 +84,16 @@ describe('LoginPage', () => {
     });
   });
 
+  it('uses a localized message for invalid credentials', async () => {
+    mockSignIn.mockRejectedValueOnce(new Error('Invalid login credentials'));
+    const user = userEvent.setup({ delay: null });
+    render(<LoginPage />);
+    await user.type(screen.getByLabelText(/email/i), 'test@example.com');
+    await user.type(screen.getByLabelText(/password/i), 'wrongpassword');
+    await user.click(screen.getByRole('button', { name: /login/i }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Incorrect email or password.');
+  });
+
   it('waits for the active profile before navigating to the role home', async () => {
     mockSignIn.mockResolvedValueOnce(undefined);
     const user = userEvent.setup({ delay: null });

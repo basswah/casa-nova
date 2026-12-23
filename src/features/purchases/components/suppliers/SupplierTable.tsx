@@ -30,7 +30,7 @@ export const SupplierTable = ({ suppliers, onEdit, onDelete }: SupplierTableProp
             >
               <td className="px-5 py-4 whitespace-nowrap">
                 <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-brand-surface-hover flex items-center justify-center text-sm font-semibold text-brand-muted group-hover:bg-brand-gold/10 group-hover:text-brand-gold transition-all duration-200">
+                  <div className="w-9 h-9 rounded-lg bg-brand-surface-hover flex items-center justify-center text-sm font-semibold text-brand-muted group-hover:bg-brand-accent/10 group-hover:text-brand-accent transition-all duration-200">
                     {supplier.name.charAt(0).toUpperCase()}
                   </div>
                   <div className="min-w-0">
@@ -46,14 +46,14 @@ export const SupplierTable = ({ suppliers, onEdit, onDelete }: SupplierTableProp
                 <div className="flex items-center justify-end gap-1.5">
                   <button
                     onClick={() => onEdit(supplier)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-brand-gold bg-brand-gold/5 hover:bg-brand-gold/10 rounded-lg transition-all duration-200 active:scale-[0.95]"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-brand-accent bg-brand-accent/5 hover:bg-brand-accent/10 rounded-lg transition-all duration-200 active:scale-[0.95]"
                   >
                     <PencilSimple size={14} />
                     {t('common.edit')}
                   </button>
                   <button
                     onClick={() => onDelete(supplier)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-400 bg-red-400/5 hover:bg-red-400/10 rounded-lg transition-all duration-200 active:scale-[0.95]"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-status-danger bg-red-400/5 hover:bg-red-400/10 rounded-lg transition-all duration-200 active:scale-[0.95]"
                   >
                     <Trash size={14} />
                     {t('common.delete')}

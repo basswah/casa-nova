@@ -1,60 +1,28 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { OperationRejected } from '@/lib/use-retryable-operation';
+import { createPurchaseReturn } from '../stock';
+import type { NewPurchaseReturn } from '@/types/purchases';
 
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
+vi.mock('@/lib/supabase', () => ({ supabase: { rpc } }));
 
-vi.mock('@/lib/supabase', () => ({
-  supabase: { rpc },
-}));
+const payload: NewPurchaseReturn = {
+  product_id: '10000000-0000-4000-8000-000000000005', po_id: null,
+  quantity: 2, unit_price_usd: 10, unit_price_syp: 125000,
+  reason: 'Damaged packaging', created_by: null,
+};
 
-import { receiveStock } from '../stock';
-
-describe('receiveStock', () => {
+describe('purchase return response', () => {
   beforeEach(() => rpc.mockReset());
 
-  it('accepts a successful stock movement', async () => {
+  it('recognizes a definitive SQL rejection without a return record', async () => {
+    rpc.mockResolvedValue({ data: { success: false, error: 'Insufficient stock' }, error: null });
+    await expect(createPurchaseReturn('operation-id', payload)).rejects.toBeInstanceOf(OperationRejected);
+    await expect(createPurchaseReturn('operation-id', payload)).rejects.toThrow('Insufficient stock');
+  });
+
+  it('rejects a malformed success without treating it as a definitive rejection', async () => {
     rpc.mockResolvedValue({ data: { success: true }, error: null });
-
-    await expect(receiveStock({
-      p_product_id: 'product-1',
-      p_quantity: 3,
-      p_unit_cost_usd: 2,
-      p_unit_cost_syp: 200,
-    })).resolves.toBeUndefined();
-  });
-
-  it('rejects a business failure returned in a successful HTTP response', async () => {
-    rpc.mockResolvedValue({
-      data: { success: false, error: 'Insufficient stock' },
-      error: null,
-    });
-
-    await expect(receiveStock({
-      p_product_id: 'product-1',
-      p_quantity: -4,
-      p_unit_cost_usd: 0,
-      p_unit_cost_syp: 0,
-    })).rejects.toThrow('Insufficient stock');
-  });
-
-  it('rejects transport errors', async () => {
-    rpc.mockResolvedValue({ data: null, error: { message: 'Network error' } });
-
-    await expect(receiveStock({
-      p_product_id: 'product-1',
-      p_quantity: 1,
-      p_unit_cost_usd: 2,
-      p_unit_cost_syp: 200,
-    })).rejects.toThrow('Network error');
-  });
-
-  it('rejects malformed responses', async () => {
-    rpc.mockResolvedValue({ data: null, error: null });
-
-    await expect(receiveStock({
-      p_product_id: 'product-1',
-      p_quantity: 1,
-      p_unit_cost_usd: 2,
-      p_unit_cost_syp: 200,
-    })).rejects.toThrow('Invalid response from Stock service');
+    await expect(createPurchaseReturn('operation-id', payload)).rejects.not.toBeInstanceOf(OperationRejected);
   });
 });

@@ -49,7 +49,7 @@ export const POItemsTable = ({ items }: POItemsTableProps) => {
               <td className="px-4 py-3 text-sm text-center font-mono text-brand-light tabular-nums">{item.quantity}</td>
               <td className="px-4 py-3 text-sm text-right font-mono text-brand-light tabular-nums">${item.unit_price_usd.toFixed(2)}</td>
               <td className="px-4 py-3 text-sm text-right font-mono text-brand-muted tabular-nums">{item.unit_price_syp.toLocaleString()}</td>
-              <td className="px-4 py-3 text-sm text-right font-mono text-brand-gold tabular-nums font-medium">${(item.unit_price_usd * item.quantity).toFixed(2)}</td>
+              <td className="px-4 py-3 text-sm text-right font-mono text-brand-accent tabular-nums font-medium">${(item.unit_price_usd * item.quantity).toFixed(2)}</td>
               <td className="px-4 py-3 text-sm text-right font-mono text-brand-muted tabular-nums">{(item.unit_price_syp * item.quantity).toLocaleString()} SYP</td>
             </tr>
           ))}

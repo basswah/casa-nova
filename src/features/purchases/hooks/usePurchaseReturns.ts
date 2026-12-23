@@ -5,13 +5,16 @@ import { purchaseReturnSchema } from '@/types/schemas';
 import { createPurchaseReturn, deletePurchaseReturn } from '../services/stock';
 import type { NewPurchaseReturn, PurchaseReturn } from '@/types/purchases';
 import { useRetryableOperation } from '@/lib/use-retryable-operation';
+import { fetchAllKeysetPages } from '@/lib/keyset-pagination';
+import { createdAtCursorFilter } from '@/lib/created-at-pagination';
+import { invalidateBusinessQueries } from '@/lib/invalidate-business-queries';
 
 export const usePurchaseReturns = () => {
   return useQuery({
     queryKey: ['purchase-returns'],
     queryFn: async () => {
-      const { data, error } = await withTimeout(
-        supabase
+      return fetchAllKeysetPages(async (cursor, size) => {
+        let query = supabase
           .from('purchase_returns')
           .select(`
             *,
@@ -19,12 +22,12 @@ export const usePurchaseReturns = () => {
             purchase_order:purchase_orders(id, order_date)
           `)
           .is('voided_at', null)
-          .order('created_at', { ascending: false }),
-        DEFAULT_TIMEOUT_MS,
-        'Fetch purchase returns',
-      );
-      if (error) throw new Error(error.message);
-      return toArray(data, purchaseReturnSchema) as PurchaseReturn[];
+          .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(size);
+        if (cursor) query = query.or(createdAtCursorFilter(cursor));
+        const { data, error } = await withTimeout(query, DEFAULT_TIMEOUT_MS, 'Fetch purchase returns');
+        if (error) throw new Error(error.message);
+        return toArray(data, purchaseReturnSchema) as PurchaseReturn[];
+      }, row => row.created_at, 500);
     },
   });
 };
@@ -37,11 +40,7 @@ export const useCreatePurchaseReturn = () => {
       const data = await retryable(payload, id => createPurchaseReturn(id, payload));
       return toSingle(data, purchaseReturnSchema);
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['purchase-returns'] });
-      qc.invalidateQueries({ queryKey: ['products'] });
-      qc.invalidateQueries({ queryKey: ['pos-products'] });
-    },
+    onSuccess: () => { void invalidateBusinessQueries(qc, 'purchase_return'); },
   });
 };
 
@@ -52,10 +51,6 @@ export const useDeletePurchaseReturn = () => {
     mutationFn: async (ret: PurchaseReturn) => {
       await retryable(ret.id, id => deletePurchaseReturn(id, ret.id));
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['purchase-returns'] });
-      qc.invalidateQueries({ queryKey: ['products'] });
-      qc.invalidateQueries({ queryKey: ['pos-products'] });
-    },
+    onSuccess: () => { void invalidateBusinessQueries(qc, 'purchase_return_void'); },
   });
 };

@@ -39,8 +39,8 @@ class ErrorBoundaryBase extends Component<ErrorBoundaryProps, ErrorBoundaryState
     return (
       <div className="min-h-[100dvh] flex items-center justify-center bg-brand-black p-6">
         <div className="text-center max-w-sm">
-          <div className="w-16 h-16 mx-auto mb-5 rounded-2xl bg-red-900/15 border border-red-800/25 flex items-center justify-center">
-            <WarningOctagon size={30} weight="duotone" className="text-red-400/80" />
+          <div className="w-16 h-16 mx-auto mb-5 rounded-2xl bg-status-danger/5 border border-red-800/25 flex items-center justify-center">
+            <WarningOctagon size={30} weight="duotone" className="text-status-danger" />
           </div>
           <h1 className="text-lg font-semibold text-brand-light mb-2">{t('errorBoundary.title')}</h1>
           <p className="text-sm text-brand-muted/60 mb-6">
@@ -48,7 +48,7 @@ class ErrorBoundaryBase extends Component<ErrorBoundaryProps, ErrorBoundaryState
           </p>
           <button
             onClick={this.handleReload}
-            className="px-5 py-2.5 rounded-xl bg-brand-gold text-brand-black text-sm font-semibold transition-all duration-300 hover:-translate-y-0.5 active:scale-95"
+            className="px-5 py-2.5 rounded-xl bg-brand-accent text-brand-on-accent text-sm font-semibold transition-all duration-300 hover:-translate-y-0.5 active:scale-95"
           >
             {t('errorBoundary.reload')}
           </button>
@@ -93,8 +93,8 @@ class PageErrorBoundaryBase extends Component<PageErrorBoundaryProps, PageErrorB
     return (
       <div className="min-h-[60dvh] flex items-center justify-center p-6">
         <div className="text-center max-w-sm">
-          <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-red-900/15 border border-red-800/25 flex items-center justify-center">
-            <WarningOctagon size={26} weight="duotone" className="text-red-400/80" />
+          <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-status-danger/5 border border-red-800/25 flex items-center justify-center">
+            <WarningOctagon size={26} weight="duotone" className="text-status-danger" />
           </div>
           <h2 className="text-base font-semibold text-brand-light mb-2">{t('errorBoundary.pageError')}</h2>
           <p className="text-sm text-brand-muted/60 mb-5">
@@ -103,7 +103,7 @@ class PageErrorBoundaryBase extends Component<PageErrorBoundaryProps, PageErrorB
           <div className="flex gap-3 justify-center">
             <button
               onClick={this.handleReset}
-              className="px-4 py-2 rounded-xl bg-brand-gold text-brand-black text-sm font-semibold transition-all duration-300 hover:-translate-y-0.5 active:scale-95"
+              className="px-4 py-2 rounded-xl bg-brand-accent text-brand-on-accent text-sm font-semibold transition-all duration-300 hover:-translate-y-0.5 active:scale-95"
             >
               {t('errorBoundary.tryAgain')}
             </button>

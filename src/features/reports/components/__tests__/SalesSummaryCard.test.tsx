@@ -30,7 +30,7 @@ describe('SalesSummaryCard', () => {
     renderCard({
       data: { totalSalesUsd: 1250.50, transactionCount: 42 },
     });
-    expect(screen.getByText((_text, element) => element?.textContent?.replace(/\s+/g, ' ').trim() === '42 tx')).toBeInTheDocument();
+    expect(screen.getByText('42 transactions')).toBeInTheDocument();
     expect(screen.queryByText(i18n.t('common.noData'))).not.toBeInTheDocument();
   });
 
@@ -38,7 +38,12 @@ describe('SalesSummaryCard', () => {
     renderCard({
       data: { totalSalesUsd: 100, transactionCount: 5 },
     });
-    expect(screen.getByText((_text, element) => element?.textContent?.replace(/\s+/g, ' ').trim() === '5 tx')).toBeInTheDocument();
+    expect(screen.getByText('5 transactions')).toBeInTheDocument();
+  });
+
+  it('displays the recorded lira total', () => {
+    renderCard({ data: { totalSalesUsd: 10, totalSalesSyp: 987.65, transactionCount: 1 } });
+    expect(screen.getByText('987.65')).toBeInTheDocument();
   });
 
   it('displays card title', () => {

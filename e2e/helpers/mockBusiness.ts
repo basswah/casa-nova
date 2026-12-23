@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { mockApp } from './mockApp';
+import { priceDiscountedLines, type PriceLineInput } from '../../src/lib/pricing';
 
 export const PRODUCT_ID = '10000000-0000-4000-8000-000000000001';
 const CATEGORY_ID = '10000000-0000-4000-8000-000000000002';
@@ -33,17 +34,24 @@ export const mockBusiness = async (page: Page, role: 'admin' | 'manager' | 'cash
     sales_order_items: [
       { id: crypto.randomUUID(), so_id: ORDER_ID, product_id: PRODUCT_ID, quantity: 2,
         unit_price_usd: 25, unit_price_syp: 312500, line_total_usd: 50, line_total_syp: 625000,
+        product_name_snapshot: 'Test lamp', product_sku_snapshot: 'LAMP-001', unit_cost_usd_snapshot: 10,
+        unit_cost_syp_snapshot: 125000, supplier_id_snapshot: null, supplier_name_snapshot: null,
+        is_consignment_snapshot: false, snapshot_source: 'sale_transaction',
         is_settled: false, settled_at: null, created_at: now },
       { id: crypto.randomUUID(), so_id: ORDER_ID, product_id: CONSIGNMENT_ID, quantity: 1,
         unit_price_usd: 40, unit_price_syp: 500000, line_total_usd: 40, line_total_syp: 500000,
+        product_name_snapshot: 'Consignment vase', product_sku_snapshot: 'VASE-001', unit_cost_usd_snapshot: 20,
+        unit_cost_syp_snapshot: 250000, supplier_id_snapshot: SUPPLIER_ID, supplier_name_snapshot: 'Test supplier',
+        is_consignment_snapshot: true, snapshot_source: 'sale_transaction',
         is_settled: false, settled_at: null, created_at: now },
     ],
     purchase_orders: [], purchase_order_items: [], purchase_needs: [], purchase_returns: [], returns: [],
+    consignment_settlement_adjustments: [],
   };
   const requests: { table: string; method: string; body: unknown }[] = [];
-  const operationResults = new Map<string, { success: boolean; order_id: string }>();
+  const operationResults = new Map<string, Record<string, unknown>>();
   await page.route('**/functions/v1/manage-users/**', route => route.fulfill({
-    contentType: 'application/json', body: JSON.stringify([{ id: 'test-admin', email: 'test@example.com',
+    contentType: 'application/json', body: JSON.stringify(route.request().url().endsWith('/reconciliations') ? [] : [{ id: 'test-admin', email: 'test@example.com',
       createdAt: now, lastSignIn: null, profile: { display_name: 'Test User', role, is_active: true } }]),
   }));
   await page.route('**/rest/v1/**', route => {
@@ -61,16 +69,37 @@ export const mockBusiness = async (page: Page, role: 'admin' | 'manager' | 'cash
       }, body: method === 'HEAD' ? '' : JSON.stringify(data),
     });
     if (url.pathname.includes('/rpc/')) {
+      if (table === 'get_consignment_sale_items_page') {
+        const date = body.p_cursor_created_at as string | null;
+        const id = body.p_cursor_id as string | null;
+        const rows = [...tables.sales_order_items].sort((a,b) =>
+          String(b.created_at).localeCompare(String(a.created_at)) || String(b.id).localeCompare(String(a.id)));
+        return respond(rows.filter(row => !date || String(row.created_at) < date
+          || (row.created_at === date && String(row.id) < String(id))).slice(0,Number(body.p_limit)));
+      }
+      if (table === 'cancel_pending_purchase_order') {
+        const operationId = String(body.p_operation_id);
+        const existing = operationResults.get(operationId);
+        if (existing) return respond(existing);
+        const order = tables.purchase_orders.find(row => row.id === body.p_order_id && row.status === 'pending');
+        if (!order) return respond({ success: false, error: 'Only pending purchase orders can be cancelled' });
+        order.status = 'cancelled';
+        const result = { success: true, order_id: String(order.id) };
+        operationResults.set(operationId, result);
+        return respond(result);
+      }
       if (table === 'manager_product_data') {
         const ids = body.p_product_ids as string[] | null;
         return respond(tables.products.filter(row => !ids || ids.includes(String(row.id))));
       }
-      if (table === 'complete_sale_v2') {
+      if (table === 'complete_sale_v2' || table === 'complete_sale_v3') {
         const operationId = String(body.p_operation_id);
         const existing = operationResults.get(operationId);
         if (existing) return respond(existing);
         const id = crypto.randomUUID();
-        const items = body.p_items as Record<string, unknown>[];
+        const base = body.p_items as PriceLineInput[];
+        const items = table === 'complete_sale_v3'
+          ? priceDiscountedLines(base, Number(body.p_discount)).items : base;
         let totalUsd = 0;
         let totalSyp = 0;
         for (const item of items) {
@@ -112,15 +141,31 @@ export const mockBusiness = async (page: Page, role: 'admin' | 'manager' | 'cash
         return respond({ items, has_more: hasMore,
           next_cursor: hasMore && last ? { date: last.business_date, id: last.id } : null });
       }
-      if (table === 'set_exchange_rate') {
-        const rate=Number(body.p_rate);
+      if (table === 'save_settings_v2') {
+        const operationId = String(body.p_operation_id);
+        const existing = operationResults.get(operationId);
+        if (existing) return respond(existing);
+        const values = body.p_values as Record<string, string>;
+        const expected = body.p_expected as Record<string, string>;
+        if (Object.entries(expected).some(([key, value]) => (tables.settings.find(row => row.key === key)?.value ?? '') !== value)) {
+          return respond({ success: false, error: 'Settings changed elsewhere' });
+        }
+        for (const [key, value] of Object.entries(values)) {
+          const setting = tables.settings.find(row => row.key === key);
+          if (setting) setting.value = value;
+        }
+        if ('exchange_rate' in values) {
+        const rate=Number(values.exchange_rate);
         const setting=tables.settings.find(row=>row.key==='exchange_rate')!;
         setting.value=String(rate);
         for(const product of tables.products){
           product.price_syp=Math.round(Number(product.price_usd)*rate);
           product.cost_syp=Math.round(Number(product.cost_usd)*rate);
         }
-        return respond(tables.products.length);
+        }
+        const result = { success: true, count: 'exchange_rate' in values ? tables.products.length : 0 };
+        operationResults.set(operationId, result);
+        return respond(result);
       }
       return respond({ message: `Unimplemented test RPC: ${table}` }, 400);
     }

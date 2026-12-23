@@ -69,7 +69,7 @@ export const router = createBrowserRouter([
       { path: 'purchases/suppliers', element: wrapPage('suppliers', SuppliersPage, ['admin', 'manager']) },
       { path: 'purchases', element: wrapPage('purchases', PurchaseOrdersPage, ['admin', 'manager']) },
       { path: 'purchases/:id', element: wrapPage('purchase-detail', PurchaseOrdersPage, ['admin', 'manager']) },
-      { path: 'settings', element: wrapPage('settings', SettingsPage, ['admin']) },
+      { path: 'settings', element: wrapPage('settings', SettingsPage, ['admin', 'manager']) },
       { path: 'reports', element: wrapPage('reports', ReportsPage, ['admin', 'manager']) },
       { path: 'sales', element: wrapPage('sales', SalesHistoryPage, ['admin', 'manager', 'cashier']) },
       { path: 'consignment', element: wrapPage('consignment', ConsignmentSalesPage, ['admin', 'manager']) },

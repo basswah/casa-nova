@@ -11,7 +11,14 @@ const auth = vi.hoisted(() => ({
   onAuthStateChange: vi.fn(),
   unsubscribe: vi.fn(),
 }));
-vi.mock('@/lib/supabase', () => ({ supabase: { auth } }));
+vi.mock('@/lib/supabase', () => ({
+  supabase: { auth },
+  subscribeAuthClient: () => () => {},
+  rememberAuthSession: vi.fn(),
+  isCurrentAuthSession: () => true,
+  resetLocalAuthSession: vi.fn(),
+  authLogoutEventKey: 'casa-nova:auth-logout',
+}));
 
 const user: User = {
   id: 'admin-id', email: 'admin@example.com', app_metadata: {},

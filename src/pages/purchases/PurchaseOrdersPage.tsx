@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
@@ -24,6 +25,7 @@ import { PurchaseNeedForm } from '@/features/purchases/components/PurchaseNeedFo
 import { PurchaseReturnsList } from '@/features/purchases/components/PurchaseReturnsList';
 import { PurchaseReturnForm } from '@/features/purchases/components/PurchaseReturnForm';
 import { PurchaseOrderForm } from '@/features/purchases/components/PurchaseOrderForm';
+import { formatStoreDate } from '@/lib/store-day';
 
 const ease = [0.16, 1, 0.3, 1] as const;
 
@@ -61,29 +63,28 @@ const tabs = [
 
 export const PurchaseOrdersPage = () => {
   const { t } = useTranslation();
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const validId = id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id : null;
   const prefersReduced = useReducedMotion();
-  const { data: orders = [] } = usePurchaseOrders();
-  const { data: suppliers = [] } = useSuppliers();
+  const { data: orders = [], error: ordersError, isLoading: ordersLoading } = usePurchaseOrders();
+  const { data: suppliers = [], error: suppliersError, isLoading: suppliersLoading } = useSuppliers();
   const createInvoice = useCreatePurchaseInvoice();
   const { user } = useAuth();
   const addToast = useToastStore((s) => s.addToast);
 
   const [openForm, setOpenForm] = useState(false);
-  const [viewOrderId, setViewOrderId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'invoices' | 'shortages' | 'returns'>('invoices');
   const [openNeedForm, setOpenNeedForm] = useState(false);
   const [openReturnForm, setOpenReturnForm] = useState(false);
 
   useEffect(() => { document.title = `${t('nav.title')} — ${t('purchases.title')}`; }, [t]);
 
-  const handleCloseDetail = () => setViewOrderId(null);
+  const handleCloseDetail = () => navigate('/purchases', { replace: true });
 
   const thisMonth = useMemo(() => {
-    const now = new Date();
-    return orders.filter((o) => {
-      const d = new Date(o.order_date);
-      return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-    });
+    const month = formatStoreDate().slice(0, 7);
+    return orders.filter(o => o.order_date.slice(0, 7) === month);
   }, [orders]);
 
   const totalValue = useMemo(
@@ -93,35 +94,39 @@ export const PurchaseOrdersPage = () => {
 
   const metrics = [
     {
+      id: 'invoices',
       label: t('purchases.totalInvoices'),
       value: orders.length,
       icon: ShoppingCart,
       gradient: 'from-amber-500/20 to-yellow-600/5',
-      iconColor: 'text-amber-400',
+      iconColor: 'text-status-warning',
       span: 'col-span-1',
     },
     {
+      id: 'month',
       label: t('purchases.thisMonth'),
       value: thisMonth.length,
       icon: TrendUp,
       gradient: 'from-blue-500/20 to-cyan-600/5',
-      iconColor: 'text-blue-400',
+      iconColor: 'text-status-info',
       span: 'col-span-1',
     },
     {
+      id: 'suppliers',
       label: t('purchases.totalSuppliers'),
       value: suppliers.length,
       icon: UsersThree,
       gradient: 'from-purple-500/20 to-violet-600/5',
-      iconColor: 'text-purple-400',
+      iconColor: 'text-status-info',
       span: 'col-span-1',
     },
     {
+      id: 'value',
       label: t('purchases.totalValue'),
       value: `$${totalValue.toLocaleString()}`,
       icon: CurrencyDollar,
       gradient: 'from-emerald-500/20 to-green-600/5',
-      iconColor: 'text-emerald-400',
+      iconColor: 'text-status-success',
       span: 'col-span-1',
     },
   ];
@@ -131,8 +136,7 @@ export const PurchaseOrdersPage = () => {
     items: { product_id: string | null; product_name: string; quantity: number; unit_price_usd: number; unit_price_syp: number }[],
   ) => {
     if (!user?.id) {
-      addToast(t('common.error'), 'error');
-      return;
+        throw new Error(t('common.error'));
     }
     try {
       await createInvoice.mutateAsync({
@@ -170,7 +174,7 @@ export const PurchaseOrdersPage = () => {
       >
         {/* Ambient Background */}
         <div className="pointer-events-none fixed inset-0 -z-10">
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-brand-gold/[0.03] rounded-full blur-[120px]" />
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-brand-accent/[0.03] rounded-full blur-[120px]" />
           <div className="absolute bottom-0 right-0 w-[500px] h-[400px] bg-blue-500/[0.02] rounded-full blur-[100px]" />
         </div>
 
@@ -184,10 +188,10 @@ export const PurchaseOrdersPage = () => {
             <div className="max-w-2xl">
               <motion.div
                 variants={scaleIn}
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-gold/10 border border-brand-gold/20 mb-5"
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-accent/10 border border-brand-accent/20 mb-5"
               >
-                <Sparkle size={14} weight="fill" className="text-brand-gold" />
-                <span className="text-[11px] font-semibold text-brand-gold uppercase tracking-widest">
+                <Sparkle size={14} weight="fill" className="text-brand-accent" />
+                <span className="text-[11px] font-semibold text-brand-accent uppercase tracking-widest">
                   {t('purchases.title')}
                 </span>
               </motion.div>
@@ -206,7 +210,7 @@ export const PurchaseOrdersPage = () => {
               onClick={handleAdd}
               whileHover={{ scale: 1.02, boxShadow: '0 0 30px -4px rgba(201, 160, 60, 0.35)' }}
               whileTap={{ scale: 0.97 }}
-              className="shrink-0 h-12 px-6 bg-brand-gold text-brand-black font-semibold rounded-2xl flex items-center gap-2.5 transition-colors duration-300 hover:bg-[var(--clr-gold-hover)]"
+              className="shrink-0 h-12 px-6 bg-brand-accent text-brand-on-accent font-semibold rounded-2xl flex items-center gap-2.5 transition-colors duration-300 hover:bg-[var(--clr-accent-hover)]"
             >
               <Plus size={20} weight="bold" />
               {addLabel}
@@ -224,7 +228,7 @@ export const PurchaseOrdersPage = () => {
               const Icon = m.icon;
               return (
                 <motion.div
-                  key={m.label}
+                  key={m.id}
                   variants={scaleIn}
                   whileHover={prefersReduced ? {} : { y: -4, transition: { duration: 0.3, ease } }}
                   className={`relative group overflow-hidden rounded-3xl border border-white/[0.06] bg-gradient-to-br ${m.gradient} backdrop-blur-sm p-5 md:p-6 cursor-default`}
@@ -236,11 +240,11 @@ export const PurchaseOrdersPage = () => {
                     <div className={`w-10 h-10 rounded-2xl flex items-center justify-center bg-white/[0.06] mb-4 ${m.iconColor}`}>
                       <Icon size={20} weight="duotone" />
                     </div>
-                    <p className="text-[11px] font-medium text-brand-muted/50 uppercase tracking-widest mb-1">
+                    <p className="text-[11px] font-medium text-brand-muted uppercase tracking-widest mb-1">
                       {m.label}
                     </p>
                     <p className="text-2xl md:text-3xl font-bold font-mono text-brand-light tracking-tight">
-                      {m.value}
+                        {(m.id === 'suppliers' ? suppliersError || suppliersLoading : ordersError || ordersLoading) ? '—' : m.value}
                     </p>
                   </div>
                 </motion.div>
@@ -254,19 +258,20 @@ export const PurchaseOrdersPage = () => {
           variants={fadeUp}
           className="px-4 md:px-8 pb-6 md:pb-8 max-w-7xl mx-auto"
         >
-          <div className="inline-flex p-1 rounded-2xl bg-brand-dark/80 backdrop-blur-xl border border-white/[0.06]">
+          <div className="inline-flex flex-wrap max-w-full p-1 rounded-2xl bg-brand-dark/80 backdrop-blur-xl border border-white/[0.06]">
             {tabs.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.key;
               return (
                 <button
                   key={tab.key}
+                  aria-pressed={isActive}
                   onClick={() => setActiveTab(tab.key)}
                   className={`
                     relative flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-sm font-medium
                     transition-all duration-300 ease-out-expo
                     ${isActive
-                      ? 'text-brand-black'
+                      ? 'text-brand-on-accent'
                       : 'text-brand-muted hover:text-brand-light'
                     }
                   `}
@@ -274,7 +279,7 @@ export const PurchaseOrdersPage = () => {
                   {isActive && (
                     <motion.div
                       layoutId="activeTab"
-                      className="absolute inset-0 bg-brand-gold rounded-xl"
+                      className="absolute inset-0 bg-brand-accent rounded-xl"
                       transition={{ type: 'spring', stiffness: 400, damping: 30 }}
                     />
                   )}
@@ -303,7 +308,7 @@ export const PurchaseOrdersPage = () => {
                 transition={{ duration: 0.35, ease }}
               >
                 <PurchaseInvoiceList
-                  onView={setViewOrderId}
+                  onView={orderId => navigate(`/purchases/${orderId}`)}
                   onAddInvoice={() => setOpenForm(true)}
                 />
               </motion.div>
@@ -339,7 +344,11 @@ export const PurchaseOrdersPage = () => {
       <PurchaseOrderForm open={openForm} onClose={() => setOpenForm(false)} onSubmit={handleCreateInvoice} />
       <PurchaseNeedForm open={openNeedForm} onClose={() => setOpenNeedForm(false)} />
       <PurchaseReturnForm open={openReturnForm} onClose={() => setOpenReturnForm(false)} />
-      <PurchaseInvoiceDetail orderId={viewOrderId} onClose={handleCloseDetail} />
+      {id && !validId && <div role="alert" className="p-5 text-status-danger">
+        <p>{t('common.noData')}</p>
+        <Link to="/purchases" className="underline">{t('common.close')}</Link>
+      </div>}
+      <PurchaseInvoiceDetail orderId={validId} onClose={handleCloseDetail} />
     </main>
   );
 };

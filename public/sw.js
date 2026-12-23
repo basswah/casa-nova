@@ -1,8 +1,9 @@
-const CACHE_NAME = 'casa-nova-pos-v2';
+const CACHE_NAME = 'casa-nova-pos-v3';
 const urlsToCache = [
   '/',
   '/manifest.json',
   '/favicon.svg',
+  '/icon-maskable.svg',
 ];
 
 self.addEventListener('install', (event) => {

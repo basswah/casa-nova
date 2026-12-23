@@ -19,6 +19,7 @@ export interface AdminUser {
 }
 
 export interface CreateUserInput {
+  operationId?: string;
   email: string;
   password: string;
   displayName: string;
@@ -32,4 +33,15 @@ export interface UpdateUserInput {
   displayName?: string;
   role?: UserRole;
   isActive?: boolean;
+}
+
+export interface AccountReconciliation {
+  id: string;
+  actor_id: string;
+  target_id: string;
+  auth_fields: string[];
+  profile_fields: string[];
+  failed_stage: string;
+  failure_code: string;
+  created_at: string;
 }

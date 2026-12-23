@@ -1,16 +1,36 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { useQueryClient } from '@tanstack/react-query';
-import { supabase } from '@/lib/supabase';
+import {
+  supabase, subscribeAuthClient, rememberAuthSession, resetLocalAuthSession, authLogoutEventKey, isCurrentAuthSession,
+} from '@/lib/supabase';
 import { withTimeout, DEFAULT_TIMEOUT_MS } from '@/lib/supabase-utils';
 import { useAppStore } from '@/store/rootStore';
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const queryClient = useQueryClient();
   const setUser = useAppStore((s) => s.setUser);
+  const [generation, setGeneration] = useState(0);
+
+  useEffect(() => subscribeAuthClient(() => setGeneration(value => value + 1)), []);
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== authLogoutEventKey || !event.newValue) return;
+      try {
+        const detail: unknown = JSON.parse(event.newValue);
+        const user = useAppStore.getState().user;
+        if (!user || typeof detail !== 'object' || detail === null || !('actorId' in detail) || detail.actorId !== user.id) return;
+        setUser(null);
+        resetLocalAuthSession(user.id, false);
+      } catch { /* Ignore unrelated or malformed storage events. */ }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [setUser]);
 
   useEffect(() => {
+    const client = supabase;
     let active = true;
     let authChanged = false;
     let previousUserId = useAppStore.getState().user?.id;
@@ -22,19 +42,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setUser(user);
     };
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
+      if (client !== supabase || !isCurrentAuthSession(session)) return;
       authChanged = true;
+      rememberAuthSession(session);
       syncUser(session?.user ?? null);
     });
 
     const restoreUser = async () => {
       try {
         const { data: { user }, error } = await withTimeout(
-          supabase.auth.getUser(), DEFAULT_TIMEOUT_MS, 'Supabase getUser',
+          client.auth.getUser(), DEFAULT_TIMEOUT_MS, 'Supabase getUser',
         );
-        if (!authChanged) syncUser(error ? null : user);
+        if (!authChanged && client === supabase) syncUser(error ? null : user);
       } catch {
-        if (!authChanged) syncUser(null);
+        if (!authChanged && client === supabase) syncUser(null);
       }
     };
     void restoreUser();
@@ -43,7 +65,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       active = false;
       subscription.unsubscribe();
     };
-  }, [queryClient, setUser]);
+  }, [queryClient, setUser, generation]);
 
   return children;
 };

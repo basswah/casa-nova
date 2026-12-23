@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { formatStoreDisplayDate } from '@/lib/display-date';
 import { AnimatePresence, motion, type Easing } from 'framer-motion';
 import {
   Receipt,
@@ -18,10 +19,12 @@ import { OperationUncertainError } from '@/features/sales/services/api';
 import { useProductNames } from '@/features/inventory/hooks/useProductNames';
 import { useToastStore } from '@/features/shared/store/toastSlice';
 import { EmptyState } from '@/features/shared/components/EmptyState';
+import { Dialog } from '@/features/shared/components/Dialog';
 import { Skeleton } from '@/features/shared/components/Skeleton';
 import type { BatchReturnInput, SalesOrder, SalesOrderItem } from '@/types/sales';
 import { pendingOperationEvent, PendingStorageError } from '@/lib/pending-operations';
 import { getOperationActor } from '@/lib/operation-actor';
+import { QueryErrorState } from '@/features/shared/components/QueryErrorState';
 
 interface SelectedItem {
   itemId: string;
@@ -29,7 +32,11 @@ interface SelectedItem {
   maxQty: number;
   priceUsd: number;
   priceSyp: number;
+  totalUsd: number;
+  totalSyp: number;
 }
+
+const formatSyp = (amount: number) => `${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} SYP`;
 
 const easeOutExpo: Easing = [0.16, 1, 0.3, 1];
 
@@ -44,17 +51,20 @@ const stagger = {
 
 export const SalesHistoryPage = () => {
   const { t } = useTranslation();
-  const { data: orders = [], isLoading, error: ordersError } = useSalesOrders();
+  const { data: orders = [], isLoading, error: ordersError, refetch: refetchOrders } = useSalesOrders();
   // Bulk-fetch all order items in a single query (no N+1 per card).
-  const { data: itemsByOrder, error: itemsError } = useSalesOrdersItems(orders.map((o) => o.id));
+  const { data: itemsByOrder, error: itemsError, refetch: refetchItems } = useSalesOrdersItems(orders.map((o) => o.id));
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [selectedItems, setSelectedItems] = useState<Record<string, SelectedItem[]>>({});
-  const [batchTarget, setBatchTarget] = useState<{ soId: string } | null>(null);
+  const [batchTarget, setBatchTarget] = useState<{ soId: string; singleItem?: SelectedItem } | null>(null);
   const [batchReason, setBatchReason] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [returnError, setReturnError] = useState<string | null>(null);
   const [pendingReturn, setPendingReturn] = useState<Omit<BatchReturnInput, 'operation_id'> | null>(null);
   const [showCancelled, setShowCancelled] = useState(false);
+  const reviewItems = batchTarget
+    ? batchTarget.singleItem ? [batchTarget.singleItem] : selectedItems[batchTarget.soId] ?? []
+    : [];
 
   const activeOrders = useMemo(
     () => orders.filter((o) => showCancelled || o.status === 'completed'),
@@ -107,6 +117,7 @@ export const SalesHistoryPage = () => {
   useEffect(() => { document.title = `${t('nav.title')} — ${t('sales.title')}`; }, [t]);
 
   const handleToggleItem = (orderId: string, item: SalesOrderItem) => {
+    if (!item.product_id) return;
     setSelectedItems((prev) => {
       const current = prev[orderId] ?? [];
       const exists = current.find((s) => s.itemId === item.id);
@@ -129,6 +140,8 @@ export const SalesHistoryPage = () => {
             maxQty: item.quantity,
             priceUsd: item.unit_price_usd,
             priceSyp: item.unit_price_syp,
+            totalUsd: item.line_total_usd,
+            totalSyp: item.line_total_syp,
           },
         ],
       };
@@ -139,7 +152,7 @@ export const SalesHistoryPage = () => {
     onSuccess?: () => void,
   ) => {
     if (!batchTarget) return;
-    const items = selectedItems[batchTarget.soId];
+    const items = reviewItems;
     if (!items || items.length === 0) return;
 
     setReturnError(null);
@@ -159,6 +172,8 @@ export const SalesHistoryPage = () => {
     createReturn.mutate(request, {
       onSuccess: () => {
         setPendingReturn(null);
+        setBatchTarget(null);
+        setBatchReason('');
         addToast(t('sales.returnSuccess', { defaultValue: 'Return completed successfully' }), 'success');
         onSuccess?.();
       },
@@ -170,12 +185,7 @@ export const SalesHistoryPage = () => {
   };
 
   const handleSingleReturn = (soId: string, item: SelectedItem) => {
-    setSelectedItems((prev) => {
-      const existing = prev[soId] ?? [];
-      if (existing.some((s) => s.itemId === item.itemId)) return prev;
-      return { ...prev, [soId]: [...existing, item] };
-    });
-    setBatchTarget({ soId });
+    setBatchTarget({ soId, singleItem: item });
   };
 
   const clearBatch = () => {
@@ -228,22 +238,21 @@ export const SalesHistoryPage = () => {
   return (
     <>
       <div className="max-w-5xl mx-auto space-y-6 md:space-y-8">
-        {(ordersError || itemsError) && (
-          <div role="alert" className="rounded-xl border border-red-500/30 bg-red-950/30 px-4 py-3 text-sm text-red-300">
-            {t('common.error')}: {(ordersError ?? itemsError)?.message}
-          </div>
-        )}
+        {(ordersError || itemsError) && <QueryErrorState onRetry={() => {
+          if (ordersError) void refetchOrders();
+          if (itemsError) void refetchItems();
+        }} />}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-xl md:text-2xl font-bold text-brand-light tracking-tight">
               {t('sales.title')}
             </h1>
-            <p className="text-xs md:text-sm text-brand-muted/50 mt-1 tracking-tight">
+            <p className="text-xs md:text-sm text-brand-muted mt-1 tracking-tight">
               {orders.length} {t('common.orders', { defaultValue: 'Orders' })} &middot; ${totalUsd.toFixed(2)} {t('common.total', { defaultValue: 'Total' })}
             </p>
           </div>
           <div className="relative w-full sm:w-56">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-brand-muted/30">
+            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-brand-muted">
               <MagnifyingGlass size={14} weight="bold" />
             </div>
             <label htmlFor="sales-search" className="sr-only">{t('common.search')}</label>
@@ -253,7 +262,7 @@ export const SalesHistoryPage = () => {
               placeholder={t('sales.searchPlaceholder', { defaultValue: 'Search by product name…' })}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-brand-dark/60 backdrop-blur-sm border border-brand-border/40 rounded-xl text-sm text-brand-light placeholder-brand-muted/30 focus:outline-none focus:ring-2 focus:ring-brand-gold/20 focus:border-brand-gold/50 hover:border-brand-gold/20 transition-all duration-300 ease-out-expo shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+              className="w-full pl-10 pr-4 py-2.5 bg-brand-dark/60 backdrop-blur-sm border border-brand-border/40 rounded-xl text-sm text-brand-light placeholder-brand-muted focus:outline-none focus:ring-2 focus:ring-brand-accent/20 focus:border-brand-accent/50 hover:border-brand-accent/20 transition-all duration-300 ease-out-expo shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
             />
           </div>
         </div>
@@ -266,7 +275,7 @@ export const SalesHistoryPage = () => {
               aria-checked={showCancelled}
               onClick={() => setShowCancelled((v) => !v)}
               className={`relative w-9 h-5 rounded-full transition-all duration-300 ease-out-expo ${
-                showCancelled ? 'bg-brand-gold' : 'bg-brand-border/30'
+                showCancelled ? 'bg-brand-accent' : 'bg-brand-border/30'
               }`}
             >
               <span
@@ -292,13 +301,13 @@ export const SalesHistoryPage = () => {
             className="rounded-xl border border-brand-border/40 bg-brand-dark p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
           >
             <div className="flex items-center gap-2.5 mb-3">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-brand-gold/10">
-                <ShoppingCart size={16} weight="duotone" className="text-brand-gold" />
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-brand-accent/10">
+                <ShoppingCart size={16} weight="duotone" className="text-brand-accent" />
               </div>
               <span className="text-[10px] font-medium text-brand-muted/60 uppercase tracking-widest">{t('common.orders', { defaultValue: 'Orders' })}</span>
             </div>
             <p className="text-xl md:text-2xl font-bold font-mono text-brand-light tracking-tight">{orders.length}</p>
-            <p className="text-[10px] text-brand-muted/40 mt-1 tracking-tight">{t('common.total', { defaultValue: 'Total' })}</p>
+            <p className="text-[10px] text-brand-muted mt-1 tracking-tight">{t('common.total', { defaultValue: 'Total' })}</p>
           </motion.div>
 
           <motion.div
@@ -306,13 +315,13 @@ export const SalesHistoryPage = () => {
             className="rounded-xl border border-brand-border/40 bg-brand-dark p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
           >
             <div className="flex items-center gap-2.5 mb-3">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-green-900/20">
-                <CurrencyDollar size={16} weight="duotone" className="text-green-400" />
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-status-success/6">
+                <CurrencyDollar size={16} weight="duotone" className="text-status-success" />
               </div>
               <span className="text-[10px] font-medium text-brand-muted/60 uppercase tracking-widest">USD</span>
             </div>
             <p className="text-xl md:text-2xl font-bold font-mono text-brand-light tracking-tight">${totalUsd.toFixed(2)}</p>
-            <p className="text-[10px] text-brand-muted/40 mt-1 tracking-tight">{t('reports.totalUsd')}</p>
+            <p className="text-[10px] text-brand-muted mt-1 tracking-tight">{t('reports.totalUsd')}</p>
           </motion.div>
 
           <motion.div
@@ -320,13 +329,13 @@ export const SalesHistoryPage = () => {
             className="rounded-xl border border-brand-border/40 bg-brand-dark p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
           >
             <div className="flex items-center gap-2.5 mb-3">
-              <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-brand-gold/10">
-                <Wallet size={16} weight="duotone" className="text-brand-gold" />
+              <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-brand-accent/10">
+                <Wallet size={16} weight="duotone" className="text-brand-accent" />
               </div>
               <span className="text-[10px] font-medium text-brand-muted/60 uppercase tracking-widest">SYP</span>
             </div>
             <p className="text-xl md:text-2xl font-bold font-mono text-brand-light tracking-tight">{totalSyp.toLocaleString()}</p>
-            <p className="text-[10px] text-brand-muted/40 mt-1 tracking-tight">{t('reports.totalSyp')}</p>
+            <p className="text-[10px] text-brand-muted mt-1 tracking-tight">{t('reports.totalSyp')}</p>
           </motion.div>
         </motion.div>
 
@@ -360,15 +369,8 @@ export const SalesHistoryPage = () => {
       </div>
 
       <AnimatePresence>
-        {batchTarget && selectedItems[batchTarget.soId]?.length > 0 && (
-          <motion.div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-          >
-            <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={clearBatch} />
+        {batchTarget && reviewItems.length > 0 && (
+          <Dialog open label={t('sales.returnTitle')} onClose={clearBatch} dismissible={!createReturn.isPending && !pendingReturn}>
             <motion.div
               className="relative w-full max-w-md bg-brand-dark/95 backdrop-blur-sm rounded-xl md:rounded-2xl border border-brand-border/30 shadow-[var(--shadow-floating)] max-h-[85vh] overflow-y-auto shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -378,32 +380,44 @@ export const SalesHistoryPage = () => {
             >
               <div className="flex items-center justify-between p-5 pb-4 border-b border-brand-border/20">
                 <div className="flex items-center gap-2.5">
-                  <ArrowCounterClockwise size={18} weight="duotone" className="text-brand-gold" />
+                  <ArrowCounterClockwise size={18} weight="duotone" className="text-brand-accent" />
                   <h2 className="text-sm font-bold text-brand-light tracking-tight">{t('sales.returnTitle')}</h2>
                 </div>
                 <button
                   onClick={clearBatch}
-                  className="w-8 h-8 flex items-center justify-center rounded-lg text-brand-muted/40 hover:text-brand-light hover:bg-brand-black/40 transition-all duration-150 active:scale-[0.9]"
+                  aria-label={t('common.close')}
+                  disabled={createReturn.isPending || !!pendingReturn}
+                  className="w-8 h-8 flex items-center justify-center rounded-lg text-brand-muted hover:text-brand-light hover:bg-brand-black/40 transition-all duration-150 active:scale-[0.9]"
                 >
                   <XIcon size={16} weight="bold" />
                 </button>
               </div>
 
               <div className="p-5 space-y-3">
-                {selectedItems[batchTarget.soId].map((s) => (
+                <p className="text-xs text-brand-muted">{t('sales.fullAvailableReturn')}</p>
+                {reviewItems.map((s) => (
                   <div
                     key={s.itemId}
                     className="flex justify-between items-center bg-brand-black/30 rounded-lg md:rounded-xl p-3.5 border border-brand-border/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]"
                   >
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-mono text-brand-light/80 truncate">{productNameMap.get(s.productId) ?? s.productId.slice(0, 8)}</p>
-                      <p className="text-[10px] text-brand-muted/50 mt-0.5">
+                      <p className="text-[10px] text-brand-muted mt-0.5">
                         {t('common.quantity')}: <span className="font-mono text-brand-light/60">{s.maxQty}</span>
                       </p>
                     </div>
-                    <span className="text-xs font-mono text-brand-light font-semibold tabular-nums">${s.priceUsd.toFixed(2)}</span>
+                    <div className="text-xs font-mono text-brand-light font-semibold tabular-nums text-end">
+                      <p>{t('sales.refundAmount')}</p>
+                      <p>{`$${s.totalUsd.toFixed(2)}`}</p>
+                      <p>{formatSyp(s.totalSyp)}</p>
+                    </div>
                   </div>
                 ))}
+                <div className="text-sm font-semibold text-brand-light" aria-live="polite">
+                  <p>{t('sales.returnTotal')}</p>
+                  <p>{`$${reviewItems.reduce((sum, item) => sum + item.totalUsd, 0).toFixed(2)}`}</p>
+                  <p>{formatSyp(reviewItems.reduce((sum, item) => sum + item.totalSyp, 0))}</p>
+                </div>
               </div>
 
               <div className="px-5 pb-5 space-y-4">
@@ -415,34 +429,37 @@ export const SalesHistoryPage = () => {
                     id="batch-reason"
                     type="text"
                     value={batchReason}
+                    disabled={!!pendingReturn}
                     onChange={(e) => setBatchReason(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-brand-black/60 border border-brand-border/40 rounded-lg md:rounded-xl text-sm text-brand-light placeholder-brand-muted/30 focus:outline-none focus:ring-2 focus:ring-brand-gold/20 focus:border-brand-gold/50 transition-all duration-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+                    className="w-full px-3.5 py-2.5 bg-brand-black/60 border border-brand-border/40 rounded-lg md:rounded-xl text-sm text-brand-light placeholder-brand-muted focus:outline-none focus:ring-2 focus:ring-brand-accent/20 focus:border-brand-accent/50 transition-all duration-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
                     placeholder={t('common.optional', { defaultValue: 'Optional' })}
                   />
                 </div>
                 <div className="space-y-3">
                   {returnError && (
-                    <div className="bg-red-900/15 border border-red-800/30 rounded-lg px-3.5 py-2.5">
-                      <p className="text-[11px] text-red-400/80 leading-relaxed">{returnError}</p>
+                    <div role="alert" className="bg-status-danger/5 border border-red-800/30 rounded-lg px-3.5 py-2.5">
+                      <p className="text-[11px] text-status-danger leading-relaxed">{returnError}</p>
                     </div>
                   )}
-                  <p className="text-[11px] text-brand-muted/50 leading-relaxed tracking-tight">
+                  <p className="text-[11px] text-brand-muted leading-relaxed tracking-tight">
                     {t('sales.returnWarning', { defaultValue: 'Products will be returned to stock and the invoice total will be adjusted.' })}
                   </p>
                   <button
                     onClick={() => {
                       handleBatchReturn(() => {
-                        clearBatch();
                         setSelectedItems((prev) => {
                           const rest = { ...prev };
-                          delete rest[batchTarget.soId];
+                          const returned = new Set(reviewItems.map(item => item.itemId));
+                          const remaining = (prev[batchTarget.soId] ?? []).filter(item => !returned.has(item.itemId));
+                          if (remaining.length) rest[batchTarget.soId] = remaining;
+                          else delete rest[batchTarget.soId];
                           return rest;
                         });
                         setReturnError(null);
                       });
                     }}
                     disabled={createReturn.isPending}
-                    className="w-full py-3 bg-brand-gold text-brand-black font-semibold rounded-xl text-sm tracking-wide hover:bg-[var(--clr-gold-hover)] hover:shadow-[0_0_28px_-6px_rgba(212,175,55,0.3)] hover:-translate-y-0.5 transition-all duration-300 ease-out-expo disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:shadow-none disabled:hover:-translate-y-0 active:scale-[0.97]"
+                    className="w-full py-3 bg-brand-accent text-brand-on-accent font-semibold rounded-xl text-sm tracking-wide hover:bg-[var(--clr-accent-hover)] hover:shadow-[0_0_28px_-6px_rgba(6,61,57,0.3)] hover:-translate-y-0.5 transition-all duration-300 ease-out-expo disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:shadow-none disabled:hover:-translate-y-0 active:scale-[0.97]"
                   >
                     {createReturn.isPending ? (
                       <span className="inline-flex items-center gap-2">
@@ -457,7 +474,7 @@ export const SalesHistoryPage = () => {
                 </div>
               </div>
             </motion.div>
-          </motion.div>
+          </Dialog>
         )}
       </AnimatePresence>
     </>
@@ -477,30 +494,30 @@ interface OrderCardProps {
 }
 
 const OrderCard = ({ order, expanded, onToggle, selectedItems, onToggleItem, onReturn, onBatchReturn, productNameMap, items }: OrderCardProps) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const activeItems = useMemo(() => items.filter((item) => item.quantity > 0), [items]);
   const allReturned = items.length > 0 && activeItems.length === 0;
 
   return (
     <motion.div
       variants={fadeSlideUp}
-      className="rounded-xl border border-brand-border/40 bg-brand-dark overflow-hidden transition-all duration-300 ease-out-expo hover:border-brand-gold/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+      className="rounded-xl border border-brand-border/40 bg-brand-dark overflow-hidden transition-all duration-300 ease-out-expo hover:border-brand-accent/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
     >
       <button
         onClick={onToggle}
         className="w-full flex items-center justify-between p-4 md:p-5 hover:bg-brand-black/20 transition-colors duration-200"
       >
         <div className="flex items-center gap-4 min-w-0">
-          <div className="shrink-0 w-9 h-9 md:w-10 md:h-10 rounded-lg md:rounded-xl bg-brand-gold/5 border border-brand-border/30 flex items-center justify-center">
-            <Receipt size={16} weight="duotone" className="text-brand-gold/70" />
+          <div className="shrink-0 w-9 h-9 md:w-10 md:h-10 rounded-lg md:rounded-xl bg-brand-accent/5 border border-brand-border/30 flex items-center justify-center">
+            <Receipt size={16} weight="duotone" className="text-brand-accent/70" />
           </div>
           <div className="text-left min-w-0">
-            <p className="text-xs md:text-sm text-brand-muted/60 tracking-tight">
-              {new Date(order.order_date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
+            <p className="text-xs md:text-sm text-brand-muted tracking-tight">
+              {formatStoreDisplayDate(order.order_date, i18n?.resolvedLanguage ?? i18n?.language ?? 'en')}
             </p>
-            <p className="text-xs md:text-sm text-brand-muted/40 mt-0.5">
+            <p className="text-xs md:text-sm text-brand-muted mt-0.5">
               <span className="text-brand-light font-medium font-mono">${order.total_usd.toFixed(2)}</span>
-              <span className="mx-1.5 text-brand-muted/20">/</span>
+              <span className="mx-1.5 text-brand-muted">/</span>
               <span className="font-mono text-brand-muted/60">{order.total_syp.toLocaleString()} SYP</span>
             </p>
           </div>
@@ -509,8 +526,8 @@ const OrderCard = ({ order, expanded, onToggle, selectedItems, onToggleItem, onR
         <div className="flex items-center gap-3 shrink-0">
           <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-medium leading-none tracking-tight ${
             order.status === 'completed'
-              ? 'bg-green-900/15 text-green-400/80 border border-green-800/30'
-              : 'bg-red-900/15 text-red-400/80 border border-red-800/30'
+              ? 'bg-status-success/5 text-status-success border border-green-800/30'
+              : 'bg-status-danger/5 text-status-danger border border-red-800/30'
           }`}>
             <span className={`w-1.5 h-1.5 rounded-full ${
               order.status === 'completed' ? 'bg-green-400' : 'bg-red-400'
@@ -518,14 +535,14 @@ const OrderCard = ({ order, expanded, onToggle, selectedItems, onToggleItem, onR
             {order.status === 'completed' ? t('sales.completed') : t('sales.cancelled')}
           </span>
           {allReturned && (
-            <span className="text-[10px] font-medium text-brand-muted/40 uppercase tracking-wider">
+            <span className="text-[10px] font-medium text-brand-muted uppercase tracking-wider">
               {t('sales.returned', { defaultValue: 'Returned' })}
             </span>
           )}
           <motion.div
             animate={{ rotate: expanded ? 180 : 0 }}
             transition={{ duration: 0.25, ease: easeOutExpo }}
-            className="text-brand-muted/30"
+            className="text-brand-muted"
           >
             <CaretDown size={16} weight="bold" />
           </motion.div>
@@ -543,18 +560,18 @@ const OrderCard = ({ order, expanded, onToggle, selectedItems, onToggleItem, onR
           >
             {allReturned ? (
               <div className="px-4 md:px-5 py-6 text-center">
-                <p className="text-xs text-brand-muted/40">{t('sales.allReturned', { defaultValue: 'All items have been returned.' })}</p>
+                <p className="text-xs text-brand-muted">{t('sales.allReturned', { defaultValue: 'All items have been returned.' })}</p>
               </div>
             ) : (
               <>
                 <div className="flex items-center justify-between px-4 md:px-5 py-3 bg-brand-black/20">
-                  <span className="text-[10px] text-brand-muted/50 uppercase tracking-widest font-medium">
+                  <span className="text-[10px] text-brand-muted uppercase tracking-widest font-medium">
                     {t('common.selectItems')}
                   </span>
                   <button
                     onClick={onBatchReturn}
                     disabled={selectedItems.length === 0}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-medium text-brand-black bg-brand-gold rounded-lg hover:bg-[var(--clr-gold-hover)] hover:shadow-[0_0_16px_-4px_rgba(212,175,55,0.3)] transition-all duration-200 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:shadow-none active:scale-[0.97]"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[10px] font-medium text-brand-on-accent bg-brand-accent rounded-lg hover:bg-[var(--clr-accent-hover)] hover:shadow-[0_0_16px_-4px_rgba(6,61,57,0.3)] transition-all duration-200 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:shadow-none active:scale-[0.97]"
                   >
                     <ArrowCounterClockwise size={12} weight="bold" />
                     {t('sales.returnSelected', { count: selectedItems.length })}
@@ -568,10 +585,10 @@ const OrderCard = ({ order, expanded, onToggle, selectedItems, onToggleItem, onR
                         <th className="px-2 md:px-3 py-3 text-center w-10">
                           <span className="sr-only">{t('common.select')}</span>
                         </th>
-                        <th className="px-3 md:px-4 py-3 text-left text-[10px] font-medium text-brand-muted/50 uppercase tracking-widest">{t('common.name')}</th>
-                        <th className="px-3 md:px-4 py-3 text-center text-[10px] font-medium text-brand-muted/50 uppercase tracking-widest">{t('common.quantity')}</th>
-                        <th className="hidden sm:table-cell px-3 md:px-4 py-3 text-right text-[10px] font-medium text-brand-muted/50 uppercase tracking-widest">{t('common.price')}</th>
-                        <th className="px-3 md:px-4 py-3 text-right text-[10px] font-medium text-brand-muted/50 uppercase tracking-widest">{t('common.actions')}</th>
+                        <th className="px-3 md:px-4 py-3 text-left text-[10px] font-medium text-brand-muted uppercase tracking-widest">{t('common.name')}</th>
+                        <th className="px-3 md:px-4 py-3 text-center text-[10px] font-medium text-brand-muted uppercase tracking-widest">{t('common.quantity')}</th>
+                        <th className="hidden sm:table-cell px-3 md:px-4 py-3 text-right text-[10px] font-medium text-brand-muted uppercase tracking-widest">{t('common.price')}</th>
+                        <th className="px-3 md:px-4 py-3 text-right text-[10px] font-medium text-brand-muted uppercase tracking-widest">{t('common.actions')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-brand-border/20">
@@ -580,19 +597,22 @@ const OrderCard = ({ order, expanded, onToggle, selectedItems, onToggleItem, onR
                         return (
                           <tr
                             key={item.id}
-                            className={`transition-colors duration-150 ${isSelected ? 'bg-brand-gold/5' : 'hover:bg-brand-black/20'}`}
+                            className={`transition-colors duration-150 ${isSelected ? 'bg-brand-accent/5' : 'hover:bg-brand-black/20'}`}
                             style={{ animation: `fade-slide-up 0.3s ease-out ${idx * 0.04}s both` }}
                           >
                             <td className="px-2 md:px-3 py-3 text-center">
                               <button
                                 onClick={() => onToggleItem(item)}
-                                className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-all duration-150 active:scale-[0.9] ${
+                                disabled={!item.product_id}
+                                aria-label={`${t('common.select')}: ${productNameMap.get(item.product_id ?? '') ?? item.product_id}`}
+                                aria-pressed={isSelected}
+                                className={`w-10 h-10 rounded border-2 flex items-center justify-center transition-all duration-150 active:scale-[0.9] ${
                                   isSelected
-                                    ? 'bg-brand-gold border-brand-gold'
-                                    : 'border-brand-border/50 hover:border-brand-gold/50'
+                                    ? 'bg-brand-accent border-brand-accent'
+                                    : 'border-brand-border/50 hover:border-brand-accent/50'
                                 }`}
                               >
-                                {isSelected && <Check size={12} weight="bold" className="text-brand-black" />}
+                                {isSelected && <Check size={12} weight="bold" className="text-brand-on-accent" />}
                               </button>
                             </td>
                             <td className="px-3 md:px-4 py-3 text-xs md:text-sm text-brand-light/80 font-medium truncate max-w-[140px] md:max-w-[200px]">
@@ -616,8 +636,11 @@ const OrderCard = ({ order, expanded, onToggle, selectedItems, onToggleItem, onR
                                   maxQty: item.quantity,
                                   priceUsd: item.unit_price_usd,
                                   priceSyp: item.unit_price_syp,
+                                  totalUsd: item.line_total_usd,
+                                  totalSyp: item.line_total_syp,
                                 })}
-                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[10px] font-medium text-brand-gold bg-brand-gold/8 rounded-lg hover:bg-brand-gold/15 transition-all duration-150 active:scale-[0.95]"
+                                disabled={!item.product_id}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[10px] font-medium text-brand-accent bg-brand-accent/8 rounded-lg hover:bg-brand-accent/15 transition-all duration-150 active:scale-[0.95]"
                               >
                                 <ArrowCounterClockwise size={11} weight="bold" />
                                 {t('sales.return')}

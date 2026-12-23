@@ -4,7 +4,7 @@ import { z } from 'zod';
 // Supabase/Postgrest returns NUMERIC columns as strings to preserve
 // precision.  Use this helper so schemas accept both strings and numbers.
 const numeric = z.union([z.string().regex(/^\d+(?:\.\d+)?$/), z.number()])
-  .pipe(z.coerce.number().finite().nonnegative());
+  .pipe(z.coerce.number<string | number>().finite().nonnegative());
 const stockQuantity = z.number().int().nonnegative();
 
 // ─── Inventory ──────────────────────────────────────────────

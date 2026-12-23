@@ -17,7 +17,7 @@ describe('fetchSalesReport', () => {
     rpc.mockResolvedValue({ data: payload, error: null });
 
     await expect(fetchSalesReport('2026-12-01', '2026-12-14', 12)).resolves.toEqual({
-      salesSummary: { totalSalesUsd: 100, transactionCount: 4 },
+      salesSummary: { totalSalesUsd: 100, totalSalesSyp: 100000, transactionCount: 4 },
       profitSummary: { profitUsd: 25, costCoverageRatio: 0.8 },
       topProducts: [],
     });

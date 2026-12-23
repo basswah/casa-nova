@@ -1,34 +1,16 @@
 import { supabase } from '@/lib/supabase';
 import { withTimeout, HEAVY_TIMEOUT_MS } from '@/lib/supabase-utils';
-import type { Json, Database } from '@/types/database';
+import type { Json } from '@/types/database';
 import type { NewPurchaseReturn, PurchaseReturn } from '@/types/purchases';
 import { purchaseReturnSchema } from '@/types/schemas';
 import { z } from 'zod';
 import { OperationRejected } from '@/lib/use-retryable-operation';
-
-type ReceiveStockInput = Database['public']['Functions']['receive_stock']['Args'];
 
 const operationResultSchema = z.object({
   success: z.boolean(),
   error: z.string().optional(),
 });
 
-
-const assertOperationSucceeded = (data: unknown, label: string): void => {
-  const result = operationResultSchema.safeParse(data);
-  if (!result.success) throw new Error(`Invalid response from ${label}`);
-  if (!result.data.success) throw new Error(result.data.error || `${label} failed`);
-};
-
-export const receiveStock = async (input: ReceiveStockInput): Promise<void> => {
-  const { data, error } = await withTimeout(
-    supabase.rpc('receive_stock', input),
-    HEAVY_TIMEOUT_MS,
-    'Update stock',
-  );
-  if (error) throw new Error(error.message);
-  assertOperationSucceeded(data, 'Stock service');
-};
 
 export const receivePurchaseInvoice = async (operationId: string, input: {
   order: { supplier_id: string | null; order_date: string; created_by: string | null };
@@ -70,6 +52,7 @@ export const receivePurchaseInvoice = async (operationId: string, input: {
 
 export const createPurchaseReturn = async (operationId: string, payload: NewPurchaseReturn): Promise<PurchaseReturn> => {
   const json: Json = {
+    purchase_order_item_id: payload.purchase_order_item_id ?? null,
     product_id: payload.product_id,
     po_id: payload.po_id,
     quantity: payload.quantity,
@@ -78,14 +61,14 @@ export const createPurchaseReturn = async (operationId: string, payload: NewPurc
     reason: payload.reason,
   };
   const { data, error } = await withTimeout(
-    supabase.rpc('create_purchase_return_v2', { p_operation_id: operationId, p_return: json }),
+    supabase.rpc('create_linked_purchase_return', { p_operation_id: operationId, p_return: json }),
     HEAVY_TIMEOUT_MS,
     'Create purchase return',
   );
   if (error) throw new Error(error.message);
   const result = z.object({
     success: z.boolean(),
-    purchase_return: z.unknown(),
+    purchase_return: z.unknown().optional(),
     error: z.string().optional(),
   }).safeParse(data);
   if (!result.success) throw new Error('Invalid response from purchase return service');

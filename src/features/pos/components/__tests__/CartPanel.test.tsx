@@ -40,6 +40,7 @@ describe('CartPanel', () => {
     totalUsd: 0,
     totalSyp: 0,
     exchangeRate: 15000,
+    canEditPrices: true,
     onUpdateQuantity: vi.fn(),
     onUpdateCustomPrice: vi.fn(),
     onRemove: vi.fn(),
@@ -57,6 +58,11 @@ describe('CartPanel', () => {
   it('shows empty cart message when no items', () => {
     renderPanel();
     expect(screen.getByText(i18n.t('pos.cartEmpty'))).toBeInTheDocument();
+  });
+
+  it('shows checkout errors inside the cart', () => {
+    renderPanel({ items: [mockItem], error: 'Sale rejected' });
+    expect(screen.getByRole('alert')).toHaveTextContent('Sale rejected');
   });
 
   it('displays cart title with item count', () => {
@@ -84,9 +90,10 @@ describe('CartPanel', () => {
     expect(screen.getByText(i18n.t('pos.rateValue', { rate: '15,000' }))).toBeInTheDocument();
   });
 
-  it('hides exchange rate when 0', () => {
+  it('shows an error and blocks checkout when the exchange rate is unavailable', () => {
     renderPanel({ items: [mockItem], exchangeRate: 0 });
-    expect(screen.queryByText(/rate/i)).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(i18n.t('settings.rateUnavailable'));
+    expect(screen.getByRole('button', { name: /complete sale/i })).toBeDisabled();
   });
 
   it('disables checkout when cart is empty', () => {

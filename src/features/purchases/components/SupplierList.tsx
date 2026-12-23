@@ -5,15 +5,15 @@ import {
   Plus,
   MagnifyingGlass,
   Users,
-  WarningCircle,
   PencilSimple,
   Trash,
   Package,
   Phone,
 } from '@phosphor-icons/react';
-import { useSuppliers, useDeleteSupplier } from '@/features/purchases/hooks/useSuppliers';
+import { useSuppliers, useDeleteSupplier, SupplierInUseError } from '@/features/purchases/hooks/useSuppliers';
 import { SupplierForm } from '@/features/purchases/components/SupplierForm';
 import { DeleteConfirmDialog } from '@/features/shared/components/DeleteConfirmDialog';
+import { QueryErrorState } from '@/features/shared/components/QueryErrorState';
 import type { Supplier } from '@/types/purchases';
 
 const easeOutExpo = [0.16, 1, 0.3, 1] as const;
@@ -48,17 +48,18 @@ const AVATAR_COLORS = [
 
 export const SupplierList = () => {
   const { t } = useTranslation();
-  const { data: suppliers = [], isLoading, error } = useSuppliers();
+  const { data: suppliers = [], isLoading, error, refetch } = useSuppliers();
   const deleteSupplier = useDeleteSupplier();
   const [openForm, setOpenForm] = useState(false);
   const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Supplier | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
 
   const filteredSuppliers = useMemo(() => {
     if (!search) return suppliers;
-    const q = search.toLowerCase();
+    const q = search.trim().toLowerCase();
     return suppliers.filter(
       (s) =>
         s.name.toLowerCase().includes(q) ||
@@ -84,15 +85,19 @@ export const SupplierList = () => {
   };
 
   const handleDeleteRequest = (supplier: Supplier) => {
+    setDeleteError(null);
     setDeleteTarget(supplier);
   };
 
   const handleDeleteConfirm = async () => {
     if (!deleteTarget) return;
     setDeleting(true);
+    setDeleteError(null);
     try {
       await deleteSupplier.mutateAsync(deleteTarget.id);
       setDeleteTarget(null);
+    } catch (error) {
+      setDeleteError(error instanceof SupplierInUseError ? t('suppliers.inUse') : t('common.error'));
     } finally {
       setDeleting(false);
     }
@@ -115,21 +120,21 @@ export const SupplierList = () => {
               value: suppliers.length,
               icon: Users,
               gradient: 'from-amber-500/10 to-orange-500/5',
-              iconColor: 'text-amber-400/80',
+              iconColor: 'text-status-warning',
             },
             {
               label: t('suppliers.contactInfo'),
               value: suppliers.filter((s) => s.contact_info).length,
               icon: Phone,
               gradient: 'from-blue-500/10 to-cyan-500/5',
-              iconColor: 'text-blue-400/80',
+              iconColor: 'text-status-info',
             },
             {
-              label: t('common.active', { defaultValue: 'Active' }),
-              value: suppliers.length,
+              label: t('suppliers.withoutContact'),
+              value: suppliers.filter((s) => !s.contact_info?.trim()).length,
               icon: Package,
               gradient: 'from-emerald-500/10 to-teal-500/5',
-              iconColor: 'text-emerald-400/80',
+              iconColor: 'text-status-success',
             },
           ].map((m, i) => (
             <motion.div
@@ -147,7 +152,7 @@ export const SupplierList = () => {
                 </div>
               </div>
               <p className="text-xl md:text-2xl font-bold text-brand-light font-mono tracking-tight">
-                {m.value}
+                {isLoading || error ? '—' : m.value}
               </p>
             </motion.div>
           ))}
@@ -156,7 +161,7 @@ export const SupplierList = () => {
         {/* Search + Add Button */}
         <motion.div variants={fadeSlideUp} className="flex gap-3 items-stretch lg:items-center">
           <div className="relative flex-1 lg:flex-none lg:w-72">
-            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-brand-muted/30">
+            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-brand-muted">
               <MagnifyingGlass size={16} weight="bold" />
             </div>
             <label htmlFor="sup-search" className="sr-only">{t('common.search')}</label>
@@ -166,17 +171,16 @@ export const SupplierList = () => {
               placeholder={t('common.search')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-11 pr-4 py-3 bg-brand-dark/60 backdrop-blur-xl border border-brand-border/30 rounded-2xl text-sm text-brand-light placeholder-brand-muted/30 hover:border-brand-gold/20 focus:outline-none focus:ring-2 focus:ring-brand-gold/15 focus:border-brand-gold/40 transition-all duration-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_2px_8px_-2px_rgba(0,0,0,0.15)]"
-              style={{ fontFamily: "'Satoshi', 'Outfit', sans-serif" }}
+              className="w-full pl-11 pr-4 py-3 bg-brand-dark/60 backdrop-blur-xl border border-brand-border/30 rounded-2xl text-sm text-brand-light placeholder-brand-muted hover:border-brand-accent/20 focus:outline-none focus:ring-2 focus:ring-brand-accent/15 focus:border-brand-accent/40 transition-all duration-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_2px_8px_-2px_rgba(0,0,0,0.15)]"
             />
           </div>
 
           <motion.button
             onClick={handleAdd}
+            aria-label={t('suppliers.addSupplier')}
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
-            className="inline-flex items-center gap-2.5 px-5 py-3 bg-[var(--clr-gold)] text-brand-black font-semibold rounded-2xl hover:shadow-[0_0_24px_-4px_rgba(212,175,55,0.3)] transition-all duration-300 shrink-0"
-            style={{ fontFamily: "'Satoshi', 'Outfit', sans-serif" }}
+            className="inline-flex items-center gap-2.5 px-5 py-3 bg-[var(--clr-accent)] text-brand-on-accent font-semibold rounded-2xl hover:shadow-[0_0_24px_-4px_rgba(6,61,57,0.3)] transition-all duration-300 shrink-0"
           >
             <Plus size={18} weight="bold" />
             <span className="hidden sm:inline">{t('suppliers.addSupplier')}</span>
@@ -215,16 +219,7 @@ export const SupplierList = () => {
       )}
 
       {/* Error */}
-      {error && (
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="p-4 bg-red-900/15 border border-red-800/20 rounded-2xl text-red-400/80 text-sm flex items-center gap-2.5"
-        >
-          <WarningCircle size={18} weight="fill" className="shrink-0" />
-          {error.message}
-        </motion.div>
-      )}
+      {error && <QueryErrorState onRetry={() => void refetch()} />}
 
       {/* Empty State */}
       {!isLoading && !error && filteredSuppliers.length === 0 && (
@@ -235,12 +230,12 @@ export const SupplierList = () => {
           className="flex flex-col items-center justify-center py-20 px-4 text-center"
         >
           <div className="w-20 h-20 mx-auto mb-5 rounded-2xl bg-brand-dark/60 border border-brand-border/30 flex items-center justify-center">
-            <Users size={36} weight="duotone" className="text-brand-muted/25" />
+            <Users size={36} weight="duotone" className="text-brand-muted" />
           </div>
-          <h3 className="text-base font-semibold text-brand-muted/70 mb-2" style={{ fontFamily: "'Satoshi', 'Outfit', sans-serif" }}>
+          <h3 className="text-base font-semibold text-brand-muted/70 mb-2">
             {search ? t('common.noResults') : t('suppliers.noSuppliers')}
           </h3>
-          <p className="text-sm text-brand-muted/45 max-w-sm leading-relaxed mb-6">
+          <p className="text-sm text-brand-muted max-w-sm leading-relaxed mb-6">
             {search
               ? t('common.tryDifferentSearch')
               : t('suppliers.emptyDescription', 'Start by adding your first supplier to begin tracking purchase orders')}
@@ -250,8 +245,7 @@ export const SupplierList = () => {
               onClick={handleAdd}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
-              className="inline-flex items-center gap-2.5 px-6 py-3 bg-[var(--clr-gold)] text-brand-black font-semibold rounded-2xl hover:shadow-[0_0_24px_-4px_rgba(212,175,55,0.3)] transition-all duration-300"
-              style={{ fontFamily: "'Satoshi', 'Outfit', sans-serif" }}
+              className="inline-flex items-center gap-2.5 px-6 py-3 bg-[var(--clr-accent)] text-brand-on-accent font-semibold rounded-2xl hover:shadow-[0_0_24px_-4px_rgba(6,61,57,0.3)] transition-all duration-300"
             >
               <Plus size={18} weight="bold" />
               {t('suppliers.addSupplier')}
@@ -275,19 +269,19 @@ export const SupplierList = () => {
                 key={supplier.id}
                 variants={cardVariant}
                 whileHover={{ y: -4, transition: { duration: 0.2 } }}
-                className="group relative bg-brand-dark/50 backdrop-blur-sm border border-brand-border/25 rounded-2xl p-5 transition-all duration-300 hover:border-brand-gold/25 hover:shadow-[0_8px_32px_-8px_rgba(212,175,55,0.1),inset_0_1px_0_rgba(255,255,255,0.06)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+                className="group relative bg-brand-dark/50 backdrop-blur-sm border border-brand-border/25 rounded-2xl p-5 transition-all duration-300 hover:border-brand-accent/25 hover:shadow-[0_8px_32px_-8px_rgba(6,61,57,0.1),inset_0_1px_0_rgba(255,255,255,0.06)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
               >
                 {/* Header */}
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${getAvatarColor(index)} border border-brand-border/15 flex items-center justify-center text-lg font-bold text-brand-light/80 shrink-0`} style={{ fontFamily: "'Satoshi', 'Outfit', sans-serif" }}>
+                    <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${getAvatarColor(index)} border border-brand-border/15 flex items-center justify-center text-lg font-bold text-brand-light/80 shrink-0`}>
                       {supplier.name.charAt(0).toUpperCase()}
                     </div>
                     <div className="min-w-0">
-                      <h3 className="text-sm font-semibold text-brand-light/90 truncate leading-snug" style={{ fontFamily: "'Satoshi', 'Outfit', sans-serif" }}>
+                      <h3 className="text-sm font-semibold text-brand-light/90 truncate leading-snug">
                         {supplier.name}
                       </h3>
-                      <p className="text-[10px] font-mono text-brand-muted/35 mt-0.5 tracking-tight">
+                      <p className="text-[10px] font-mono text-brand-muted mt-0.5 tracking-tight">
                         {supplier.id.slice(0, 8)}
                       </p>
                     </div>
@@ -297,7 +291,7 @@ export const SupplierList = () => {
                 {/* Contact Info */}
                 <div className="mb-4 p-3 rounded-xl bg-brand-black/20 border border-brand-border/10">
                   <div className="flex items-center gap-2">
-                    <Phone size={12} weight="duotone" className="text-brand-muted/40 shrink-0" />
+                    <Phone size={12} weight="duotone" className="text-brand-muted shrink-0" />
                     <p className="text-xs text-brand-muted/60 truncate">
                       {supplier.contact_info || t('suppliers.contactInfo', { defaultValue: 'No contact info' })}
                     </p>
@@ -310,7 +304,7 @@ export const SupplierList = () => {
                     onClick={() => handleEdit(supplier)}
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.97 }}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-medium text-brand-gold bg-brand-gold/8 hover:bg-brand-gold/15 rounded-xl transition-all duration-200 border border-brand-gold/10 hover:border-brand-gold/20"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-medium text-brand-accent bg-brand-accent/8 hover:bg-brand-accent/15 rounded-xl transition-all duration-200 border border-brand-accent/10 hover:border-brand-accent/20"
                   >
                     <PencilSimple size={14} />
                     {t('common.edit')}
@@ -319,7 +313,7 @@ export const SupplierList = () => {
                     onClick={() => handleDeleteRequest(supplier)}
                     whileHover={{ scale: 1.02 }}
                     whileTap={{ scale: 0.97 }}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-medium text-red-400/80 bg-red-400/5 hover:bg-red-400/12 rounded-xl transition-all duration-200 border border-red-400/10 hover:border-red-400/20"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-medium text-status-danger bg-red-400/5 hover:bg-red-400/12 rounded-xl transition-all duration-200 border border-red-400/10 hover:border-red-400/20"
                   >
                     <Trash size={14} />
                     {t('common.delete')}
@@ -332,11 +326,11 @@ export const SupplierList = () => {
       </AnimatePresence>
 
       {/* Form Modal */}
-      <SupplierForm
+      {openForm && <SupplierForm
         open={openForm}
         onClose={handleCloseForm}
         supplier={editingSupplier}
-      />
+      />}
 
       {/* Delete Confirm */}
       <DeleteConfirmDialog
@@ -344,8 +338,9 @@ export const SupplierList = () => {
         title={t('suppliers.deleteSupplier')}
         message={t('suppliers.deleteConfirm', { name: deleteTarget?.name })}
         onConfirm={handleDeleteConfirm}
-        onClose={() => setDeleteTarget(null)}
+        onClose={() => { setDeleteTarget(null); setDeleteError(null); }}
         loading={deleting}
+        error={deleteError}
       />
     </div>
   );

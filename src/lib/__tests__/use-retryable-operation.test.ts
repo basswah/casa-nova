@@ -7,9 +7,12 @@ describe('retryable purchase operations', () => {
   it('shares an in-flight request when submitted twice', async () => {
     const { result } = renderHook(() => useRetryableOperation('purchase_invoice'));
     let finish!: (value: string) => void;
-    const execute = vi.fn(() => new Promise<string>(resolve => { finish = resolve; }));
+    let started!: () => void;
+    const ready = new Promise<void>(resolve => { started = resolve; });
+    const execute = vi.fn(() => new Promise<string>(resolve => { finish = resolve; started(); }));
     const first = result.current({ quantity: 1 }, execute);
     const second = result.current({ quantity: 1 }, execute);
+    await ready;
     expect(execute).toHaveBeenCalledTimes(1);
     finish('saved');
     await expect(Promise.all([first, second])).resolves.toEqual(['saved', 'saved']);

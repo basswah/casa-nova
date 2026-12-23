@@ -1,6 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { fetchAllSettings, upsertSetting, setExchangeRate } from '@/features/settings/services/api';
+import { fetchAllSettings, saveSettings, type SettingsWrite } from '@/features/settings/services/api';
+import { useRetryableOperation } from '@/lib/use-retryable-operation';
 import { withTimeout, DEFAULT_TIMEOUT_MS } from '@/lib/supabase-utils';
+import { parseExchangeRate } from '@/lib/currency';
 
 interface SettingsMap {
   exchangeRate: number;
@@ -13,7 +15,7 @@ const toSettingsMap = (): Promise<SettingsMap> =>
     fetchAllSettings().then((settings) => {
       const map = Object.fromEntries(settings.map((s) => [s.key, s.value]));
       return {
-        exchangeRate: parseFloat(map.exchange_rate ?? '0'),
+        exchangeRate: parseExchangeRate(map.exchange_rate),
         storeName: map.store_name ?? '',
         storeAddress: map.store_address ?? '',
       };
@@ -32,8 +34,12 @@ export const useSettings = () =>
 
 export const useUpdateExchangeRate = () => {
   const qc = useQueryClient();
+  const retryable = useRetryableOperation('settings_write');
   return useMutation({
-    mutationFn: setExchangeRate,
+    mutationFn: ({ rate, expected }: { rate: number; expected: number }) => {
+      const input: SettingsWrite = { values: { exchange_rate: String(rate) }, expected: { exchange_rate: String(expected) } };
+      return retryable(input, id => saveSettings(id, input));
+    },
     // Refresh on errors too: a network timeout may occur after the server commits.
     onSettled: () => Promise.all([
       qc.invalidateQueries({ queryKey: ['settings'] }),
@@ -44,30 +50,14 @@ export const useUpdateExchangeRate = () => {
   });
 };
 
-export const useUpdateStoreName = () => {
+export const useUpdateStoreInfo = () => {
   const qc = useQueryClient();
+  const retryable = useRetryableOperation('settings_write');
   return useMutation({
-    mutationFn: async (name: string) => {
-      await withTimeout(
-        upsertSetting('store_name', name),
-        DEFAULT_TIMEOUT_MS,
-        'Update store name'
-      );
+    mutationFn: ({ name, address, expectedName, expectedAddress }: { name: string; address: string; expectedName: string; expectedAddress: string }) => {
+      const input: SettingsWrite = { values: { store_name: name, store_address: address }, expected: { store_name: expectedName, store_address: expectedAddress } };
+      return retryable(input, id => saveSettings(id, input));
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['settings'] }),
-  });
-};
-
-export const useUpdateStoreAddress = () => {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (address: string) => {
-      await withTimeout(
-        upsertSetting('store_address', address),
-        DEFAULT_TIMEOUT_MS,
-        'Update store address'
-      );
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['settings'] }),
+    onSettled: () => qc.invalidateQueries({ queryKey: ['settings'] }),
   });
 };

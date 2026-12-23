@@ -50,8 +50,8 @@ export const ProfitSummaryCard = ({ data, loading }: ProfitSummaryCardProps) => 
       whileHover={{ y: -3, transition: { duration: 0.25, ease: [0.16, 1, 0.3, 1] } }}
       className={`group relative rounded-2xl border p-5 md:p-6 h-full overflow-hidden transition-all duration-300 ${
         isPositive
-          ? 'bg-gradient-to-br from-emerald-950/50 via-emerald-950/30 to-emerald-950/10 border-emerald-500/15 hover:border-emerald-500/30 hover:shadow-[0_12px_48px_-16px_rgba(16,185,129,0.2)]'
-          : 'bg-gradient-to-br from-red-950/50 via-red-950/30 to-red-950/10 border-red-500/15 hover:border-red-500/30 hover:shadow-[0_12px_48px_-16px_rgba(239,68,68,0.2)]'
+          ? 'bg-gradient-to-br from-status-success/15 via-status-success/10 to-status-success/5 border-emerald-500/15 hover:border-emerald-500/30 hover:shadow-[0_12px_48px_-16px_rgba(16,185,129,0.2)]'
+          : 'bg-gradient-to-br from-status-danger/15 via-status-danger/10 to-status-danger/5 border-red-500/15 hover:border-red-500/30 hover:shadow-[0_12px_48px_-16px_rgba(239,68,68,0.2)]'
       }`}
     >
       {/* Ambient glow */}
@@ -74,11 +74,10 @@ export const ProfitSummaryCard = ({ data, loading }: ProfitSummaryCardProps) => 
                 ? 'bg-emerald-500/10 border-emerald-500/20 group-hover:bg-emerald-500/15 group-hover:scale-105'
                 : 'bg-red-500/10 border-red-500/20 group-hover:bg-red-500/15 group-hover:scale-105'
             }`}>
-              <Bank size={18} weight="duotone" className={isPositive ? 'text-emerald-400' : 'text-red-400'} />
+              <Bank size={18} weight="duotone" className={isPositive ? 'text-status-success' : 'text-status-danger'} />
             </div>
             <span
-              className="text-[11px] font-semibold text-brand-muted/50 uppercase tracking-wider"
-              style={{ fontFamily: "'Satoshi', 'Outfit', sans-serif" }}
+              className="text-[11px] font-semibold text-brand-muted uppercase tracking-wider"
             >
               {t('reports.profit', 'Profit')}
             </span>
@@ -87,8 +86,8 @@ export const ProfitSummaryCard = ({ data, loading }: ProfitSummaryCardProps) => 
           {/* Status pill */}
           <div className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
             isPositive
-              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/15'
-              : 'bg-red-500/10 text-red-400 border border-red-500/15'
+              ? 'bg-emerald-500/10 text-status-success border border-emerald-500/15'
+              : 'bg-red-500/10 text-status-danger border border-red-500/15'
           }`}>
             {!noCostCoverage && (isPositive ? <ArrowUpRight size={10} weight="bold" /> : <ArrowDownRight size={10} weight="bold" />)}
             {noCostCoverage ? '—' : `${isPositive ? '+' : '-'}${fmt(Math.abs(profitUsd))}`}
@@ -98,18 +97,18 @@ export const ProfitSummaryCard = ({ data, loading }: ProfitSummaryCardProps) => 
         {/* Main Value — USD */}
         <div className="mb-2">
           <div className="flex items-baseline gap-2">
-            {!noCostCoverage && <span className={`text-[11px] font-mono font-medium ${isPositive ? 'text-emerald-400/50' : 'text-red-400/50'}`}>$</span>}
+            {!noCostCoverage && <span className={`text-[11px] font-mono font-medium ${isPositive ? 'text-status-success' : 'text-status-danger'}`}>$</span>}
             <p className={`text-3xl md:text-[2.5rem] font-bold font-mono tracking-tight leading-none ${
-              isPositive ? 'text-emerald-400' : 'text-red-400'
+              isPositive ? 'text-status-success' : 'text-status-danger'
             }`}>
               {noCostCoverage ? '—' : fmt(Math.abs(profitUsd))}
             </p>
           </div>
-          <p className={`mt-1 text-xs font-medium ${isPositive ? 'text-emerald-400/60' : 'text-red-400/60'}`}>
+          <p data-contrast="profit-caption" className={`mt-1 text-xs font-medium ${isPositive ? 'text-status-success' : 'text-status-danger'}`}>
             {isPositive ? t('reports.netProfit', 'Net Profit') : t('reports.netLoss', 'Net Loss')}
           </p>
           {(data?.costCoverageRatio ?? 1) < 1 && (
-            <p className="mt-1 text-[10px] text-amber-300/70">
+            <p className="mt-1 text-[10px] text-status-warning">
               {t('reports.legacyCostCoverage', { percent: Math.round((data?.costCoverageRatio ?? 0) * 100) })}
             </p>
           )}
@@ -125,20 +124,20 @@ export const ProfitSummaryCard = ({ data, loading }: ProfitSummaryCardProps) => 
               isPositive ? 'bg-emerald-500/8' : 'bg-red-500/8'
             }`}>
               {isPositive ? (
-                <TrendUp size={12} weight="bold" className="text-emerald-400/60" />
+                <TrendUp size={12} weight="bold" className="text-status-success" />
               ) : (
-                <TrendDown size={12} weight="bold" className="text-red-400/60" />
+                <TrendDown size={12} weight="bold" className="text-status-danger" />
               )}
             </div>
-            <span className="text-xs text-brand-muted/40 font-medium">
-              {t('reports.netProfit', 'Net Profit')}
+            <span className="text-xs text-brand-muted font-medium">
+              {t('reports.estimatedSyp')}
             </span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className={`text-sm font-mono font-bold ${isPositive ? 'text-emerald-300/80' : 'text-red-300/80'}`}>
-              {noCostCoverage ? '—' : fmtCompact(profitSyp)}
+            <span className={`text-sm font-mono font-bold ${isPositive ? 'text-status-success' : 'text-status-danger'}`}>
+              {noCostCoverage || exchangeRate <= 0 ? '—' : fmtCompact(profitSyp)}
             </span>
-            <span className="text-[10px] text-brand-muted/30 font-medium">ل.س</span>
+            <span className="text-[10px] text-brand-muted font-medium">ل.س</span>
           </div>
         </div>
       </div>

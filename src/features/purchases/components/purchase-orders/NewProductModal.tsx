@@ -6,6 +6,8 @@ import { useCategories } from '@/features/inventory/hooks/useCategories';
 import { useCreateCategory } from '@/features/inventory/hooks/useCategories';
 import { useCreateProduct } from '@/features/inventory/hooks/useProducts';
 import { useToastStore } from '@/features/shared/store/toastSlice';
+import { usdToSyp } from '@/lib/currency';
+import { Dialog } from '@/features/shared/components/Dialog';
 
 interface NewProductModalProps {
   open: boolean;
@@ -14,7 +16,7 @@ interface NewProductModalProps {
   exchangeRate: number;
 }
 
-const inputClass = 'w-full px-3 py-2.5 bg-brand-dark border border-brand-border rounded-xl text-sm text-brand-light placeholder-brand-muted/40 focus:outline-none focus:ring-2 focus:ring-brand-gold/25 focus:border-brand-gold/60 hover:border-brand-gold/20 transition-all duration-300 ease-out-expo';
+const inputClass = 'w-full px-3 py-2.5 bg-brand-dark border border-brand-border rounded-xl text-sm text-brand-light placeholder-brand-muted focus:outline-none focus:ring-2 focus:ring-brand-accent/25 focus:border-brand-accent/60 hover:border-brand-accent/20 transition-all duration-300 ease-out-expo';
 
 export const NewProductModal = ({ open, onClose, onCreated, exchangeRate }: NewProductModalProps) => {
   const { t } = useTranslation();
@@ -32,8 +34,8 @@ export const NewProductModal = ({ open, onClose, onCreated, exchangeRate }: NewP
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const costSyp = (parseFloat(costUsd) || 0) * exchangeRate;
-  const priceSyp = (parseFloat(priceUsd) || 0) * exchangeRate;
+  const costSyp = usdToSyp(Number(costUsd) || 0, exchangeRate);
+  const priceSyp = usdToSyp(Number(priceUsd) || 0, exchangeRate);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,6 +44,11 @@ export const NewProductModal = ({ open, onClose, onCreated, exchangeRate }: NewP
 
     try {
       if (!name.trim()) throw new Error(t('purchases.nameRequired', 'Product name is required'));
+      if (!costUsd.trim() || !priceUsd.trim() || !Number.isFinite(Number(costUsd)) || !Number.isFinite(Number(priceUsd))
+        || Number(costUsd) < 0 || Number(priceUsd) <= 0 || priceSyp <= 0) {
+        throw new Error(t('purchases.productPricesRequired'));
+      }
+      if (!Number.isFinite(exchangeRate) || exchangeRate <= 0) throw new Error(t('settings.invalidRate', 'Please enter a valid rate'));
 
       let finalCategoryId = categoryId;
 
@@ -87,33 +94,27 @@ export const NewProductModal = ({ open, onClose, onCreated, exchangeRate }: NewP
   return (
     <AnimatePresence>
       {open && (
-        <motion.div
-          key="np-overlay"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-[var(--clr-overlay)] backdrop-blur-sm p-4"
-          onClick={handleClose}
-        >
+        <Dialog open label={t('purchases.addNewProduct', 'Add New Product')} onClose={handleClose} dismissible={!loading}>
           <motion.div
             key="np-content"
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: 'spring', damping: 28, stiffness: 300, mass: 0.8 }}
-            className="bg-brand-dark/95 backdrop-blur-xl rounded-3xl p-6 md:p-8 w-full max-w-lg mx-auto relative border border-white/[0.05] shadow-[inset_0_1px_0_rgba(255,255,255,0.05),inset_0_-1px_0_rgba(0,0,0,0.1),0_8px_32px_rgba(0,0,0,0.3)]"
+            className="bg-brand-dark/95 backdrop-blur-xl rounded-3xl p-6 md:p-8 w-full max-w-lg max-h-[90dvh] overflow-y-auto mx-auto relative border border-white/[0.05] shadow-[inset_0_1px_0_rgba(255,255,255,0.05),inset_0_-1px_0_rgba(0,0,0,0.1),0_8px_32px_rgba(0,0,0,0.3)]"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={handleClose}
               type="button"
+              aria-label={t('common.close')}
+              disabled={loading}
               className="absolute top-4 right-4 w-9 h-9 flex items-center justify-center rounded-full text-brand-muted hover:text-brand-light hover:bg-brand-surface-hover transition-all duration-150 active:scale-[0.92]"
             >
               <X size={18} weight="bold" />
             </button>
 
-            <h2 className="mb-6 text-xl md:text-2xl font-bold text-brand-gold tracking-tight">
+            <h2 className="mb-6 text-xl md:text-2xl font-bold text-brand-accent tracking-tight">
               {t('purchases.addNewProduct', 'Add New Product')}
             </h2>
 
@@ -121,7 +122,7 @@ export const NewProductModal = ({ open, onClose, onCreated, exchangeRate }: NewP
               <motion.div
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
-                className="mb-5 p-4 bg-red-900/20 border border-red-800/30 rounded-xl text-red-400 text-sm flex items-start gap-2.5"
+                className="mb-5 p-4 bg-status-danger/6 border border-red-800/30 rounded-xl text-status-danger text-sm flex items-start gap-2.5"
               >
                 <WarningCircle size={20} weight="fill" className="shrink-0 mt-0.5" />
                 <span>{error}</span>
@@ -129,23 +130,26 @@ export const NewProductModal = ({ open, onClose, onCreated, exchangeRate }: NewP
             )}
 
             <form onSubmit={handleSubmit} className="space-y-5">
+              <p className="text-xs text-brand-muted">{t('purchases.productSavedImmediately')}</p>
               <div>
-                <label className="block text-[11px] font-medium text-brand-muted mb-1.5 tracking-wide uppercase">{t('purchases.productName')} *</label>
+                <label htmlFor="new-product-name" className="block text-[11px] font-medium text-brand-muted mb-1.5 tracking-wide uppercase">{t('purchases.productName')} *</label>
                 <input
+                  id="new-product-name"
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder={t('purchases.enterProductName', 'Enter product name')}
                   className={inputClass}
-                  autoFocus
+                  data-dialog-autofocus
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] font-medium text-brand-muted mb-1.5 tracking-wide uppercase">{t('inventory.category')}</label>
+                <label htmlFor={showNewCategory ? 'new-category-name' : 'new-product-category'} className="block text-[11px] font-medium text-brand-muted mb-1.5 tracking-wide uppercase">{t('inventory.category')}</label>
                 {showNewCategory ? (
                   <div className="flex gap-2">
                     <input
+                      id="new-category-name"
                       type="text"
                       value={newCategoryName}
                       onChange={(e) => setNewCategoryName(e.target.value)}
@@ -163,6 +167,7 @@ export const NewProductModal = ({ open, onClose, onCreated, exchangeRate }: NewP
                 ) : (
                   <div className="flex gap-2">
                     <select
+                      id="new-product-category"
                       value={categoryId}
                       onChange={(e) => setCategoryId(e.target.value)}
                       className={`${inputClass} flex-1`}
@@ -175,7 +180,7 @@ export const NewProductModal = ({ open, onClose, onCreated, exchangeRate }: NewP
                     <button
                       type="button"
                       onClick={() => setShowNewCategory(true)}
-                      className="px-3 py-2 text-xs font-medium text-brand-gold bg-brand-gold/10 hover:bg-brand-gold/20 rounded-xl transition-all duration-200"
+                      className="px-3 py-2 text-xs font-medium text-brand-accent bg-brand-accent/10 hover:bg-brand-accent/20 rounded-xl transition-all duration-200"
                     >
                       + {t('purchases.newCategory', 'New')}
                     </button>
@@ -185,28 +190,30 @@ export const NewProductModal = ({ open, onClose, onCreated, exchangeRate }: NewP
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-medium text-brand-muted mb-1.5 tracking-wide uppercase">{t('purchases.costUsd', 'Cost (USD)')} *</label>
+                  <label htmlFor="new-product-cost" className="block text-[11px] font-medium text-brand-muted mb-1.5 tracking-wide uppercase">{t('purchases.costUsd', 'Cost (USD)')} *</label>
                   <input
-                    type="number" step="0.01" min="0"
+                    id="new-product-cost"
+                    type="number" step="0.01" min="0" required
                     value={costUsd}
                     onChange={(e) => setCostUsd(e.target.value)}
                     placeholder="0.00"
                     className={`${inputClass} font-mono`}
                   />
-                  <p className="text-[10px] text-brand-muted/50 mt-1 font-mono">
+                  <p className="text-[10px] text-brand-muted mt-1 font-mono">
                     {costSyp > 0 ? `${costSyp.toLocaleString()} SYP` : '—'}
                   </p>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-brand-muted mb-1.5 tracking-wide uppercase">{t('purchases.priceUsd', 'Price (USD)')} *</label>
+                  <label htmlFor="new-product-price" className="block text-[11px] font-medium text-brand-muted mb-1.5 tracking-wide uppercase">{t('purchases.priceUsd', 'Price (USD)')} *</label>
                   <input
-                    type="number" step="0.01" min="0"
+                    id="new-product-price"
+                    type="number" step="0.01" min="0" required
                     value={priceUsd}
                     onChange={(e) => setPriceUsd(e.target.value)}
                     placeholder="0.00"
                     className={`${inputClass} font-mono`}
                   />
-                  <p className="text-[10px] text-brand-muted/50 mt-1 font-mono">
+                  <p className="text-[10px] text-brand-muted mt-1 font-mono">
                     {priceSyp > 0 ? `${priceSyp.toLocaleString()} SYP` : '—'}
                   </p>
                 </div>
@@ -215,13 +222,13 @@ export const NewProductModal = ({ open, onClose, onCreated, exchangeRate }: NewP
               <button
                 type="submit"
                 disabled={loading || !name.trim()}
-                className="w-full py-3.5 bg-brand-gold text-brand-black font-semibold rounded-xl hover:bg-[var(--clr-gold-hover)] hover:shadow-[0_0_20px_-4px_rgba(212,175,55,0.25)] transition-all duration-300 ease-out-expo disabled:opacity-40 active:scale-[0.98]"
+                className="w-full py-3.5 bg-brand-accent text-brand-on-accent font-semibold rounded-xl hover:bg-[var(--clr-accent-hover)] hover:shadow-[0_0_20px_-4px_rgba(6,61,57,0.25)] transition-all duration-300 ease-out-expo disabled:opacity-40 active:scale-[0.98]"
               >
                 {loading ? t('common.saving') : t('purchases.createAndAdd', 'Create & Add to Invoice')}
               </button>
             </form>
           </motion.div>
-        </motion.div>
+        </Dialog>
       )}
     </AnimatePresence>
   );

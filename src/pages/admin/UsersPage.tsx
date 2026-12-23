@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UsersTable } from '@/features/admin/components/UsersTable';
 import { UserFormModal } from '@/features/admin/components/UserFormModal';
+import { AccountReconciliations } from '@/features/admin/components/AccountReconciliations';
 import { useUsers } from '@/features/admin/hooks/useUsers';
 import type { AdminUser } from '@/types/user-management';
 
@@ -16,10 +17,10 @@ export const UsersPage = () => {
   return (
     <div className="max-w-7xl mx-auto space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-brand-gold tracking-tight">{t('users.title')}</h1>
+        <h1 className="text-2xl font-bold text-brand-accent tracking-tight">{t('users.title')}</h1>
         <button
           onClick={() => setShowAdd(true)}
-          className="px-4 py-2 text-sm font-semibold text-brand-black bg-brand-gold rounded-lg hover:bg-[var(--clr-gold-hover)] transition-all active:scale-[0.98]"
+          className="px-4 py-2 text-sm font-semibold text-brand-on-accent bg-brand-accent rounded-lg hover:bg-[var(--clr-accent-hover)] transition-all active:scale-[0.98]"
         >
           {t('users.addUser')}
         </button>
@@ -28,6 +29,7 @@ export const UsersPage = () => {
       <p className="text-sm text-brand-muted">{t('users.managementNotice')}</p>
 
       <UsersTable users={users} loading={loading} error={error} onEdit={setEditUser} onRefresh={refresh} />
+      <AccountReconciliations />
 
       {(showAdd || editUser) && (
         <UserFormModal

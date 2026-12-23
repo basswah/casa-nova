@@ -16,6 +16,15 @@ const product: Product = {
 };
 
 describe('catalog editing', () => {
+  it('removes a saved image when the edit is submitted', async () => {
+    const submit = vi.fn();
+    render(<ProductForm open product={{ ...product, image_url: 'https://example.com/image.png' }}
+      onClose={vi.fn()} onSubmit={submit} />);
+    fireEvent.click(screen.getByRole('button', { name: 'common.remove' }));
+    fireEvent.click(screen.getByRole('button', { name: 'productForm.updateProduct' }));
+    await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
+    expect(submit.mock.calls[0][0]).toMatchObject({ image_url: null });
+  });
   it('submits catalog fields without the quantity from the open form', async () => {
     const submit = vi.fn();
     render(<ProductForm open product={product} onClose={vi.fn()} onSubmit={submit} />);

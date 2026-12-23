@@ -17,6 +17,8 @@ import { useReturns } from '@/features/sales/hooks/useReturns';
 import { useProductNames } from '@/features/inventory/hooks/useProductNames';
 import { Skeleton } from '@/features/shared/components/Skeleton';
 import { EmptyState } from '@/features/shared/components/EmptyState';
+import { QueryErrorState } from '@/features/shared/components/QueryErrorState';
+import { formatStoreDisplayDate } from '@/lib/display-date';
 
 const easeOutExpo: Easing = [0.16, 1, 0.3, 1];
 
@@ -30,8 +32,9 @@ const stagger = {
 };
 
 export const ReturnsHistoryPage = () => {
-  const { t } = useTranslation();
-  const { data: returns = [], isLoading } = useReturns();
+  const { t, i18n } = useTranslation();
+  const language = i18n?.resolvedLanguage ?? i18n?.language ?? 'en';
+  const { data: returns = [], isLoading, error, refetch } = useReturns();
   const { data: allProducts } = useProductNames();
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -47,36 +50,32 @@ export const ReturnsHistoryPage = () => {
 
   const filteredReturns = useMemo(() => {
     if (!searchQuery) return returns;
-    const q = searchQuery.toLowerCase();
+    const q = searchQuery.trim().toLowerCase();
     return returns.filter((r) => {
       const name = productNameMap.get(r.product_id) ?? '';
       return (
         r.so_id.toLowerCase().includes(q) ||
         r.id.toLowerCase().includes(q) ||
         name.toLowerCase().includes(q) ||
-        new Date(r.created_at).toLocaleDateString().includes(q) ||
+        formatStoreDisplayDate(r.created_at, language).toLowerCase().includes(q) ||
+        r.created_at.slice(0, 10).includes(q) ||
         r.reason?.toLowerCase().includes(q)
       );
     });
-  }, [returns, searchQuery, productNameMap]);
+  }, [returns, searchQuery, productNameMap, language]);
 
   const totalCount = filteredReturns.length;
   const totalUsd = useMemo(
-    () => filteredReturns.reduce((s, r) => s + r.unit_price_usd * r.quantity, 0),
+    () => filteredReturns.reduce((s, r) => s + (r.refund_usd ?? 0), 0),
     [filteredReturns],
   );
   const totalSyp = useMemo(
-    () => filteredReturns.reduce((s, r) => s + r.unit_price_syp * r.quantity, 0),
+    () => filteredReturns.reduce((s, r) => s + (r.refund_syp ?? 0), 0),
     [filteredReturns],
   );
+  const hasUnverifiedRefunds = filteredReturns.some(r => r.refund_usd == null || r.refund_syp == null);
 
-  const formatDate = (dateStr: string) =>
-    new Date(dateStr).toLocaleDateString(undefined, {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
+  const formatDate = (dateStr: string) => formatStoreDisplayDate(dateStr, language);
 
   return (
     <>
@@ -85,7 +84,7 @@ export const ReturnsHistoryPage = () => {
           <div>
             <Link
               to="/sales"
-              className="inline-flex items-center gap-1.5 text-[10px] font-medium text-brand-muted/50 hover:text-brand-gold transition-colors duration-200 mb-2 tracking-wide uppercase"
+              className="inline-flex items-center gap-1.5 text-[10px] font-medium text-brand-muted hover:text-brand-accent transition-colors duration-200 mb-2 tracking-wide uppercase"
             >
               <ArrowLeft size={12} weight="bold" />
               {t('returns.backToSales', { defaultValue: 'Back to Sales' })}
@@ -93,12 +92,12 @@ export const ReturnsHistoryPage = () => {
             <h1 className="text-xl md:text-2xl font-bold text-brand-light tracking-tight">
               {t('returns.title')}
             </h1>
-            <p className="text-xs md:text-sm text-brand-muted/50 mt-1 tracking-tight">
+            <p className="text-xs md:text-sm text-brand-muted mt-1 tracking-tight">
               {totalCount} {t('returns.records', { defaultValue: 'Records' })} &middot; ${totalUsd.toFixed(2)} {t('common.total', { defaultValue: 'Total' })}
             </p>
           </div>
           <div className="relative w-full sm:w-56">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-brand-muted/30">
+            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-brand-muted">
               <MagnifyingGlass size={14} weight="bold" />
             </div>
             <label htmlFor="returns-search" className="sr-only">{t('common.search')}</label>
@@ -108,12 +107,12 @@ export const ReturnsHistoryPage = () => {
               placeholder={t('common.search')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-brand-dark/60 backdrop-blur-sm border border-brand-border/40 rounded-xl text-sm text-brand-light placeholder-brand-muted/30 focus:outline-none focus:ring-2 focus:ring-brand-gold/20 focus:border-brand-gold/50 hover:border-brand-gold/20 transition-all duration-300 ease-out-expo shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+              className="w-full pl-10 pr-4 py-2.5 bg-brand-dark/60 backdrop-blur-sm border border-brand-border/40 rounded-xl text-sm text-brand-light placeholder-brand-muted focus:outline-none focus:ring-2 focus:ring-brand-accent/20 focus:border-brand-accent/50 hover:border-brand-accent/20 transition-all duration-300 ease-out-expo shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
             />
           </div>
         </div>
 
-        {isLoading ? (
+        {error ? <QueryErrorState onRetry={() => void refetch()} /> : isLoading ? (
           <>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {Array.from({ length: 3 }).map((_, i) => (
@@ -154,13 +153,13 @@ export const ReturnsHistoryPage = () => {
                 className="rounded-xl border border-brand-border/40 bg-brand-dark p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
               >
                 <div className="flex items-center gap-2.5 mb-3">
-                  <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-brand-gold/10">
-                    <ArrowCounterClockwise size={16} weight="duotone" className="text-brand-gold" />
+                  <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-brand-accent/10">
+                    <ArrowCounterClockwise size={16} weight="duotone" className="text-brand-accent" />
                   </div>
                   <span className="text-[10px] font-medium text-brand-muted/60 uppercase tracking-widest">{t('returns.returns')}</span>
                 </div>
                 <p className="text-xl md:text-2xl font-bold font-mono text-brand-light tracking-tight">{totalCount}</p>
-                <p className="text-[10px] text-brand-muted/40 mt-1 tracking-tight">{t('returns.totalReturns', { defaultValue: 'Total Returns' })}</p>
+                <p className="text-[10px] text-brand-muted mt-1 tracking-tight">{t('returns.totalReturns', { defaultValue: 'Total Returns' })}</p>
               </motion.div>
 
               <motion.div
@@ -168,13 +167,13 @@ export const ReturnsHistoryPage = () => {
                 className="rounded-xl border border-brand-border/40 bg-brand-dark p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
               >
                 <div className="flex items-center gap-2.5 mb-3">
-                  <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-green-900/20">
-                    <CurrencyDollar size={16} weight="duotone" className="text-green-400" />
+                  <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-status-success/6">
+                    <CurrencyDollar size={16} weight="duotone" className="text-status-success" />
                   </div>
                   <span className="text-[10px] font-medium text-brand-muted/60 uppercase tracking-widest">USD</span>
                 </div>
                 <p className="text-xl md:text-2xl font-bold font-mono text-brand-light tracking-tight">${totalUsd.toFixed(2)}</p>
-                <p className="text-[10px] text-brand-muted/40 mt-1 tracking-tight">{t('reports.totalUsd')}</p>
+                <p className="text-[10px] text-brand-muted mt-1 tracking-tight">{t('reports.totalUsd')}</p>
               </motion.div>
 
               <motion.div
@@ -182,37 +181,40 @@ export const ReturnsHistoryPage = () => {
                 className="rounded-xl border border-brand-border/40 bg-brand-dark p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
               >
                 <div className="flex items-center gap-2.5 mb-3">
-                  <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-brand-gold/10">
-                    <Wallet size={16} weight="duotone" className="text-brand-gold" />
+                  <div className="w-8 h-8 rounded-lg flex items-center justify-center bg-brand-accent/10">
+                    <Wallet size={16} weight="duotone" className="text-brand-accent" />
                   </div>
                   <span className="text-[10px] font-medium text-brand-muted/60 uppercase tracking-widest">SYP</span>
                 </div>
                 <p className="text-xl md:text-2xl font-bold font-mono text-brand-light tracking-tight">{totalSyp.toLocaleString()}</p>
-                <p className="text-[10px] text-brand-muted/40 mt-1 tracking-tight">{t('reports.totalSyp')}</p>
+                <p className="text-[10px] text-brand-muted mt-1 tracking-tight">{t('reports.totalSyp')}</p>
               </motion.div>
             </motion.div>
 
+            {hasUnverifiedRefunds && (
+              <p className="text-sm text-brand-muted" role="status">{t('returns.unverifiedRefunds')}</p>
+            )}
             <div className="hidden md:block rounded-xl border border-brand-border/40 bg-brand-dark overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="bg-brand-black/30">
-                      <th className="px-4 py-3 text-left text-[10px] font-medium text-brand-muted/50 uppercase tracking-widest">
+                      <th className="px-4 py-3 text-left text-[10px] font-medium text-brand-muted uppercase tracking-widest">
                         <span className="inline-flex items-center gap-1.5"><CalendarBlank size={12} weight="bold" />{t('returns.returnDate')}</span>
                       </th>
-                      <th className="px-4 py-3 text-left text-[10px] font-medium text-brand-muted/50 uppercase tracking-widest">
+                      <th className="px-4 py-3 text-left text-[10px] font-medium text-brand-muted uppercase tracking-widest">
                         <span className="inline-flex items-center gap-1.5"><CalendarBlank size={12} weight="bold" />{t('returns.saleDate')}</span>
                       </th>
-                      <th className="px-4 py-3 text-left text-[10px] font-medium text-brand-muted/50 uppercase tracking-widest">
+                      <th className="px-4 py-3 text-left text-[10px] font-medium text-brand-muted uppercase tracking-widest">
                         <span className="inline-flex items-center gap-1.5"><Hash size={12} weight="bold" />{t('returns.invoice')}</span>
                       </th>
-                      <th className="px-4 py-3 text-left text-[10px] font-medium text-brand-muted/50 uppercase tracking-widest">
+                      <th className="px-4 py-3 text-left text-[10px] font-medium text-brand-muted uppercase tracking-widest">
                         <span className="inline-flex items-center gap-1.5"><Tag size={12} weight="bold" />{t('common.name')}</span>
                       </th>
-                      <th className="px-4 py-3 text-center text-[10px] font-medium text-brand-muted/50 uppercase tracking-widest">{t('common.quantity')}</th>
-                      <th className="px-4 py-3 text-right text-[10px] font-medium text-brand-muted/50 uppercase tracking-widest">USD</th>
-                      <th className="px-4 py-3 text-right text-[10px] font-medium text-brand-muted/50 uppercase tracking-widest">SYP</th>
-                      <th className="px-4 py-3 text-right text-[10px] font-medium text-brand-muted/50 uppercase tracking-widest">{t('returns.reason')}</th>
+                      <th className="px-4 py-3 text-center text-[10px] font-medium text-brand-muted uppercase tracking-widest">{t('common.quantity')}</th>
+                      <th className="px-4 py-3 text-right text-[10px] font-medium text-brand-muted uppercase tracking-widest">USD</th>
+                      <th className="px-4 py-3 text-right text-[10px] font-medium text-brand-muted uppercase tracking-widest">SYP</th>
+                      <th className="px-4 py-3 text-right text-[10px] font-medium text-brand-muted uppercase tracking-widest">{t('returns.reason')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-brand-border/20">
@@ -229,7 +231,7 @@ export const ReturnsHistoryPage = () => {
                         <td className="px-4 py-3">
                           <Link
                             to={`/sales`}
-                            className="text-xs font-mono text-brand-gold/80 hover:text-brand-gold transition-colors truncate max-w-[100px] inline-block"
+                            className="text-xs font-mono text-brand-accent/80 hover:text-brand-accent transition-colors truncate max-w-[100px] inline-block"
                           >
                             {r.so_id.slice(0, 8)}
                           </Link>
@@ -243,12 +245,12 @@ export const ReturnsHistoryPage = () => {
                           </span>
                         </td>
                         <td className="px-4 py-3 text-right text-xs font-mono text-brand-light/70 tabular-nums">
-                          ${(r.unit_price_usd * r.quantity).toFixed(2)}
+                          {r.refund_usd == null ? '—' : `$${r.refund_usd.toFixed(2)}`}
                         </td>
                         <td className="px-4 py-3 text-right text-xs font-mono text-brand-muted/60 tabular-nums">
-                          {(r.unit_price_syp * r.quantity).toLocaleString()}
+                          {r.refund_syp == null ? '—' : r.refund_syp.toLocaleString()}
                         </td>
-                        <td className="px-4 py-3 text-right text-[10px] text-brand-muted/40 italic max-w-[120px] truncate">
+                        <td className="px-4 py-3 text-right text-[10px] text-brand-muted italic max-w-[120px] truncate">
                           {r.reason || '—'}
                         </td>
                       </tr>
@@ -270,10 +272,10 @@ export const ReturnsHistoryPage = () => {
                 >
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-lg bg-brand-gold/8 flex items-center justify-center">
-                        <Receipt size={12} weight="duotone" className="text-brand-gold" />
+                      <div className="w-7 h-7 rounded-lg bg-brand-accent/8 flex items-center justify-center">
+                        <Receipt size={12} weight="duotone" className="text-brand-accent" />
                       </div>
-                      <Link to="/sales" className="text-xs font-mono text-brand-gold/80 hover:text-brand-gold transition-colors">
+                      <Link to="/sales" className="text-xs font-mono text-brand-accent/80 hover:text-brand-accent transition-colors">
                         #{r.so_id.slice(0, 8)}
                       </Link>
                     </div>
@@ -284,17 +286,17 @@ export const ReturnsHistoryPage = () => {
                   <p className="text-sm font-medium text-brand-light/80 truncate mb-2">
                     {productNameMap.get(r.product_id) ?? r.product_id.slice(0, 8)}
                   </p>
-                  <div className="flex items-center justify-between text-[10px] text-brand-muted/50">
+                  <div className="flex items-center justify-between text-[10px] text-brand-muted">
                     <span>{t('returns.returnDate')}: {formatDate(r.created_at)}</span>
                     <span>{t('returns.saleDate')}: {r.sales_orders?.order_date ? formatDate(r.sales_orders.order_date) : '—'}</span>
                   </div>
                   <div className="flex items-center justify-between mt-2 pt-2 border-t border-brand-border/20">
                     <div className="flex gap-3">
-                      <span className="text-xs font-mono text-brand-light font-semibold">${(r.unit_price_usd * r.quantity).toFixed(2)}</span>
-                      <span className="text-xs font-mono text-brand-muted/60">{(r.unit_price_syp * r.quantity).toLocaleString()} SYP</span>
+                      <span className="text-xs font-mono text-brand-light font-semibold">{r.refund_usd == null ? '—' : `$${r.refund_usd.toFixed(2)}`}</span>
+                      <span className="text-xs font-mono text-brand-muted/60">{r.refund_syp == null ? '—' : r.refund_syp.toLocaleString()} SYP</span>
                     </div>
                     {r.reason && (
-                      <span className="text-[10px] text-brand-muted/40 italic truncate max-w-[100px]">{r.reason}</span>
+                      <span className="text-[10px] text-brand-muted italic truncate max-w-[100px]">{r.reason}</span>
                     )}
                   </div>
                 </motion.div>

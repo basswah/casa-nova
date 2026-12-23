@@ -6,6 +6,7 @@ import type { Product, NewProduct, UpdateProduct } from '@/types/inventory';
 import { useSettings } from '@/features/settings/hooks/useSettingsQuery';
 import { usdToSyp } from '@/lib/currency';
 import { catalogUpdateSchema } from '../services/catalog';
+import { invalidateCatalogQueries } from '@/lib/invalidate-business-queries';
 
 export const useProducts = () => {
   const settings = useSettings();
@@ -20,11 +21,12 @@ export const useProducts = () => {
     },
     select: (products) => products.map(product => ({
       ...product,
-      price_syp: usdToSyp(product.price_usd, exchangeRate),
-      cost_syp: usdToSyp(product.cost_usd, exchangeRate),
+      price_syp: exchangeRate > 0 ? usdToSyp(product.price_usd, exchangeRate) : product.price_syp,
+      cost_syp: exchangeRate > 0 ? usdToSyp(product.cost_usd, exchangeRate) : product.cost_syp,
     })),
   });
-  return { ...query, isLoading: settings.isLoading || query.isLoading, error: settings.error ?? query.error };
+  return { ...query, isLoading: settings.isLoading || query.isLoading, error: settings.error ?? query.error,
+    retry: () => settings.error ? settings.refetch() : query.refetch() };
 };
 
 export const useCreateProduct = () => {
@@ -40,10 +42,7 @@ export const useCreateProduct = () => {
       if (error) throw new Error(error.message);
       return data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['products'] });
-      queryClient.invalidateQueries({ queryKey: ['pos-products'] });
-    },
+    onSuccess: () => { void invalidateCatalogQueries(queryClient); },
   });
 };
 
@@ -59,10 +58,7 @@ export const useUpdateProduct = () => {
       );
       if (error) throw new Error(error.message);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['products'] });
-      queryClient.invalidateQueries({ queryKey: ['pos-products'] });
-    },
+    onSuccess: () => { void invalidateCatalogQueries(queryClient); },
   });
 };
 
@@ -78,10 +74,7 @@ export const useDeleteProduct = () => {
       );
       if (error) throw new Error(error.message);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['products'] });
-      queryClient.invalidateQueries({ queryKey: ['pos-products'] });
-    },
+    onSuccess: () => { void invalidateCatalogQueries(queryClient); },
   });
 };
 
@@ -96,9 +89,6 @@ export const useRestoreProduct = () => {
       );
       if (error) throw new Error(error.message);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['products'] });
-      queryClient.invalidateQueries({ queryKey: ['pos-products'] });
-    },
+    onSuccess: () => { void invalidateCatalogQueries(queryClient); },
   });
 };

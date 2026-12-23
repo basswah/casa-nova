@@ -1,6 +1,7 @@
 import { AnimatePresence, motion, type Easing } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { WarningCircle, Trash, X } from '@phosphor-icons/react';
+import { Dialog } from './Dialog';
 
 interface DeleteConfirmDialogProps {
   open: boolean;
@@ -21,14 +22,7 @@ export const DeleteConfirmDialog = ({ open, onClose, onConfirm, title, message, 
   return (
     <AnimatePresence>
       {open && (
-        <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-        >
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
+        <Dialog open label={title ?? t('common.deleteConfirmTitle')} onClose={onClose} dismissible={!loading}>
           <motion.div
             initial={{ opacity: 0, scale: 0.94, y: 24 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -38,15 +32,17 @@ export const DeleteConfirmDialog = ({ open, onClose, onConfirm, title, message, 
           >
             <div className="p-5">
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-9 h-9 flex items-center justify-center rounded-xl bg-red-900/20 border border-red-800/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
-                  <WarningCircle size={18} weight="duotone" className="text-red-400" />
+                <div className="w-9 h-9 flex items-center justify-center rounded-xl bg-status-danger/6 border border-red-800/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]">
+                  <WarningCircle size={18} weight="duotone" className="text-status-danger" />
                 </div>
                 <h2 className="text-sm font-bold text-brand-light tracking-tight">
                   {title ?? t('common.deleteConfirmTitle')}
                 </h2>
                 <button
                   onClick={onClose}
-                  className="ml-auto w-8 h-8 flex items-center justify-center rounded-lg text-brand-muted/40 hover:text-brand-light hover:bg-brand-black/40 transition-all duration-150 active:scale-[0.9]"
+                  disabled={loading}
+                  aria-label={t('common.close')}
+                  className="ml-auto w-8 h-8 flex items-center justify-center rounded-lg text-brand-muted hover:text-brand-light hover:bg-brand-black/40 transition-all duration-150 active:scale-[0.9]"
                 >
                   <X size={16} weight="bold" />
                 </button>
@@ -55,7 +51,7 @@ export const DeleteConfirmDialog = ({ open, onClose, onConfirm, title, message, 
               <p className="text-sm text-brand-muted/70 leading-relaxed mb-6">
                 {message ?? t('common.deleteConfirmMessage')}
               </p>
-              {error && <p role="alert" className="text-sm text-red-400 mb-4">{error}</p>}
+              {error && <p role="alert" className="text-sm text-status-danger mb-4">{error}</p>}
 
               <div className="flex items-center gap-3">
                 <button
@@ -81,7 +77,7 @@ export const DeleteConfirmDialog = ({ open, onClose, onConfirm, title, message, 
               </div>
             </div>
           </motion.div>
-        </motion.div>
+        </Dialog>
       )}
     </AnimatePresence>
   );

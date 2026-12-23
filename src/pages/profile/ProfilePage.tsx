@@ -4,23 +4,21 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { useProfile } from '@/features/admin/hooks/useUsers';
 import { SkeletonCard } from '@/features/shared/components/Skeleton';
+import { QueryErrorState } from '@/features/shared/components/QueryErrorState';
+import { formatStoreDisplayDate } from '@/lib/display-date';
 
 const roleBadgeClass = (role: string) => {
   const base = 'px-2 py-0.5 text-[11px] font-medium rounded-md';
-  if (role === 'admin') return `${base} bg-brand-gold/20 text-brand-gold`;
-  if (role === 'manager') return `${base} bg-blue-500/20 text-blue-400`;
+  if (role === 'admin') return `${base} bg-brand-accent/20 text-brand-accent`;
+  if (role === 'manager') return `${base} bg-blue-500/20 text-status-info`;
   return `${base} bg-brand-surface-hover text-brand-muted`;
 };
 
-const formatDate = (dateStr: string) => {
-  const d = new Date(dateStr);
-  return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
-};
-
 export const ProfilePage = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user, loading: authLoading, signOut } = useAuth();
-  const { profile, loading: profileLoading } = useProfile();
+  const { profile, loading: profileLoading, error, refresh } = useProfile();
+  const formatDate = (value: string) => formatStoreDisplayDate(value, i18n.resolvedLanguage || i18n.language);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -45,19 +43,24 @@ export const ProfilePage = () => {
     return null;
   }
 
+  if (!profile) {
+    return <QueryErrorState onRetry={() => void refresh()} />;
+  }
+
   const initials = (profile?.display_name || user.email || '?').charAt(0).toUpperCase();
   const displayName = profile?.display_name || user.email || '';
-  const role = profile?.role || 'cashier';
+  const role = profile.role;
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <h2 className="text-2xl font-bold text-brand-gold tracking-tight">{t('profile.title')}</h2>
+      {error && <QueryErrorState onRetry={() => void refresh()} />}
+      <h2 className="text-2xl font-bold text-brand-accent tracking-tight">{t('profile.title')}</h2>
 
       <div className="bg-brand-dark rounded-xl border border-brand-border p-6 sm:p-8 flex flex-col sm:flex-row items-center sm:items-start gap-5 sm:gap-6">
         <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-brand-surface-hover flex items-center justify-center text-xl sm:text-2xl font-bold text-brand-muted shrink-0">
           {initials}
         </div>
-        <div className="text-center sm:text-left space-y-1.5">
+        <div className="min-w-0 break-words text-center sm:text-start space-y-1.5">
           <h3 className="text-lg font-semibold text-brand-light">{displayName}</h3>
           <p className="text-sm text-brand-muted">{user.email}</p>
           <span className={roleBadgeClass(role)}>
@@ -98,7 +101,7 @@ export const ProfilePage = () => {
       <div className="pt-2">
         <button
           onClick={handleLogout}
-          className="w-full sm:w-auto px-6 py-3 bg-red-600/10 text-red-400 hover:bg-red-600/20 border border-red-600/20 rounded-lg text-sm font-medium transition-all duration-200"
+          className="w-full sm:w-auto px-6 py-3 bg-red-600/10 text-status-danger hover:bg-red-600/20 border border-red-600/20 rounded-lg text-sm font-medium transition-all duration-200"
         >
           {t('auth.logout')}
         </button>

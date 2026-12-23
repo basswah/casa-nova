@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MagnifyingGlass, WarningCircle } from '@phosphor-icons/react';
+import { MagnifyingGlass } from '@phosphor-icons/react';
 import { usePurchaseOrders } from '@/features/purchases/hooks/usePurchaseOrders';
 import { useUpdatePurchaseOrderStatus } from '@/features/purchases/hooks/useUpdatePurchaseOrderStatus';
 import { useToastStore } from '@/features/shared/store/toastSlice';
 import { EmptyState } from '@/features/shared/components/EmptyState';
+import { QueryErrorState } from '@/features/shared/components/QueryErrorState';
+import { formatStoreDisplayDate } from '@/lib/display-date';
+import { purchaseStatusKey } from '@/features/purchases/utils/purchase-status';
 import type { PurchaseOrder } from '@/types/purchases';
 
 interface PurchaseInvoiceListProps {
@@ -16,8 +19,8 @@ interface PurchaseInvoiceListProps {
 type FilterStatus = 'all' | 'pending' | 'received' | 'cancelled';
 
 export const PurchaseInvoiceList = ({ onView, onAddInvoice }: PurchaseInvoiceListProps) => {
-  const { t } = useTranslation();
-  const { data: orders = [], isLoading, error } = usePurchaseOrders();
+  const { t, i18n } = useTranslation();
+  const { data: orders = [], isLoading, error, refetch } = usePurchaseOrders();
   const updateOrderStatus = useUpdatePurchaseOrderStatus();
   const addToast = useToastStore((s) => s.addToast);
   const [filterStatus, setFilterStatus] = useState<FilterStatus>('all');
@@ -26,7 +29,7 @@ export const PurchaseInvoiceList = ({ onView, onAddInvoice }: PurchaseInvoiceLis
   const filteredOrders = orders.filter((order) => {
     if (filterStatus !== 'all' && order.status !== filterStatus) return false;
     if (!search) return true;
-    const q = search.toLowerCase();
+    const q = search.trim().toLowerCase();
     return (
       order.supplier?.name?.toLowerCase().includes(q) ||
       order.id.toLowerCase().includes(q) ||
@@ -53,7 +56,7 @@ export const PurchaseInvoiceList = ({ onView, onAddInvoice }: PurchaseInvoiceLis
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
         <div className="relative w-full sm:max-w-xs">
-          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-brand-muted/40">
+          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-brand-muted">
             <MagnifyingGlass size={16} />
           </div>
           <label htmlFor="inv-search" className="sr-only">{t('common.search')}</label>
@@ -63,7 +66,7 @@ export const PurchaseInvoiceList = ({ onView, onAddInvoice }: PurchaseInvoiceLis
             placeholder={t('common.search')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 bg-brand-dark border border-brand-border rounded-xl text-sm text-brand-light placeholder-brand-muted/40 hover:border-brand-gold/20 focus:outline-none focus:ring-2 focus:ring-brand-gold/25 focus:border-brand-gold/60 transition-all duration-300 ease-out-expo"
+            className="w-full pl-10 pr-4 py-2.5 bg-brand-dark border border-brand-border rounded-xl text-sm text-brand-light placeholder-brand-muted hover:border-brand-accent/20 focus:outline-none focus:ring-2 focus:ring-brand-accent/25 focus:border-brand-accent/60 transition-all duration-300 ease-out-expo"
           />
         </div>
 
@@ -79,12 +82,12 @@ export const PurchaseInvoiceList = ({ onView, onAddInvoice }: PurchaseInvoiceLis
                 onClick={() => setFilterStatus(tab.key)}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all duration-300 ease-out-expo active:scale-[0.97] flex items-center gap-1.5 ${
                   isActive
-                    ? 'bg-brand-gold text-brand-black shadow-sm'
+                    ? 'bg-brand-accent text-brand-on-accent shadow-sm'
                     : 'text-brand-muted hover:text-brand-light'
                 }`}
               >
                 {tab.label}
-                <span className={`text-[10px] font-mono ${isActive ? 'text-brand-black/60' : 'text-brand-muted/50'}`}>
+                <span className={`text-[10px] font-mono ${isActive ? 'text-brand-on-accent/60' : 'text-brand-muted'}`}>
                   {count}
                 </span>
               </button>
@@ -105,16 +108,7 @@ export const PurchaseInvoiceList = ({ onView, onAddInvoice }: PurchaseInvoiceLis
         </div>
       )}
 
-      {error && (
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="p-4 bg-red-900/20 border border-red-800/30 rounded-xl text-red-400 text-sm flex items-center gap-2.5"
-        >
-          <WarningCircle size={18} weight="fill" className="shrink-0" />
-          {error.message}
-        </motion.div>
-      )}
+      {error && <QueryErrorState onRetry={() => void refetch()} />}
 
       {!isLoading && !error && filteredOrders.length === 0 && (
         <EmptyState
@@ -142,25 +136,25 @@ export const PurchaseInvoiceList = ({ onView, onAddInvoice }: PurchaseInvoiceLis
                   exit={{ opacity: 0, y: -12 }}
                   transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1], delay: index * 0.04 }}
                   onClick={() => onView(order.id)}
-                  className="bg-brand-dark rounded-2xl border border-brand-border/40 p-5 hover:border-brand-gold/30 hover:shadow-[var(--shadow-hover)] transition-all duration-300 ease-out-expo cursor-pointer"
+                  className="bg-brand-dark rounded-2xl border border-brand-border/40 p-5 hover:border-brand-accent/30 hover:shadow-[var(--shadow-hover)] transition-all duration-300 ease-out-expo cursor-pointer"
                 >
                   <div className="flex items-start justify-between mb-4">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 mb-1">
                         <span className="text-xs font-mono text-brand-muted/60">{order.id.slice(0, 8)}</span>
                         <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold font-mono border ${
-                          order.status === 'received' ? 'bg-green-900/20 text-green-400 border-green-800/30' :
-                          order.status === 'cancelled' ? 'bg-red-900/20 text-red-400 border-red-800/30' :
-                          'bg-yellow-900/20 text-yellow-400 border-yellow-800/30'
+                          order.status === 'received' ? 'bg-status-success/6 text-status-success border-green-800/30' :
+                          order.status === 'cancelled' ? 'bg-status-danger/6 text-status-danger border-red-800/30' :
+                          'bg-status-warning/6 text-status-warning border-yellow-800/30'
                         }`}>
-                          {t(`purchases.status.${order.status}`, order.status)}
+                          {t(purchaseStatusKey(order.status))}
                         </span>
                       </div>
                       <p className="text-sm font-semibold text-brand-light truncate">
                         {order.supplier?.name || t('purchases.noSupplier')}
                       </p>
                       <p className="text-xs text-brand-muted/60 font-mono mt-0.5">
-                        {new Date(order.order_date).toLocaleDateString()}
+                        {formatStoreDisplayDate(order.order_date, i18n?.resolvedLanguage ?? i18n?.language ?? 'en')}
                       </p>
                     </div>
                   </div>
@@ -169,7 +163,7 @@ export const PurchaseInvoiceList = ({ onView, onAddInvoice }: PurchaseInvoiceLis
                     <div className="flex items-baseline justify-between mb-2">
                       <span className="text-xs font-medium text-brand-muted/60 uppercase tracking-wider">{t('common.total')} (USD)</span>
                     </div>
-                    <div className="text-2xl font-bold font-mono text-brand-gold tracking-tight">
+                    <div className="text-2xl font-bold font-mono text-brand-accent tracking-tight">
                       ${order.total_usd.toFixed(2)}
                     </div>
                   </div>
@@ -186,14 +180,14 @@ export const PurchaseInvoiceList = ({ onView, onAddInvoice }: PurchaseInvoiceLis
                   <div className="flex gap-2 pt-4 border-t border-brand-border/50">
                     <button
                       onClick={() => onView(order.id)}
-                      className="flex-1 px-3 py-2 text-xs font-medium text-brand-gold bg-brand-gold/5 hover:bg-brand-gold/10 rounded-xl transition-all duration-200 active:scale-[0.97]"
+                      className="flex-1 px-3 py-2 text-xs font-medium text-brand-accent bg-brand-accent/5 hover:bg-brand-accent/10 rounded-xl transition-all duration-200 active:scale-[0.97]"
                     >
                       {t('common.view')}
                     </button>
                     {order.status === 'pending' && (
                       <button
                         onClick={(event) => { event.stopPropagation(); handleDeleteRequest(order); }}
-                        className="flex-1 px-3 py-2 text-xs font-medium text-red-400 bg-red-400/5 hover:bg-red-400/10 rounded-xl transition-all duration-200 active:scale-[0.97]"
+                        className="flex-1 px-3 py-2 text-xs font-medium text-status-danger bg-red-400/5 hover:bg-red-400/10 rounded-xl transition-all duration-200 active:scale-[0.97]"
                       >
                         {t('common.cancel')}
                       </button>

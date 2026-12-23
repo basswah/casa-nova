@@ -1,5 +1,6 @@
 export interface SalesSummary {
   totalSalesUsd: number;
+  totalSalesSyp: number;
   transactionCount: number;
 }
 

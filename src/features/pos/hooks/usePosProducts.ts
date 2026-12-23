@@ -18,8 +18,9 @@ export const usePosProducts = () => {
     },
     select: (products) => products.map(product => ({
       ...product,
-      price_syp: usdToSyp(product.price_usd, exchangeRate),
+      price_syp: exchangeRate > 0 ? usdToSyp(product.price_usd, exchangeRate) : product.price_syp,
     })),
   });
-  return { ...query, isLoading: settings.isLoading || query.isLoading, error: settings.error ?? query.error };
+  return { ...query, isLoading: settings.isLoading || query.isLoading, error: settings.error ?? query.error,
+    retry: () => settings.error ? settings.refetch() : query.refetch() };
 };

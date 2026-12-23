@@ -13,7 +13,7 @@ const validPayload = {
 describe('parseSalesReportPayload', () => {
   it('validates and maps the aggregate RPC contract to UI domain types', () => {
     expect(parseSalesReportPayload(validPayload)).toEqual({
-      salesSummary: { totalSalesUsd: 42, transactionCount: 2 },
+      salesSummary: { totalSalesUsd: 42, totalSalesSyp: 42000, transactionCount: 2 },
       profitSummary: { profitUsd: 10, costCoverageRatio: 0.75 },
       topProducts: [{
         productId: 'p-1', productName: 'Tea', sku: null, quantitySold: 2,

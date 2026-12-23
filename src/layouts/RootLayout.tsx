@@ -1,4 +1,4 @@
-import logo from "./casa-nova-logo.png";
+import BrandMark from "@/features/shared/components/BrandMark";
 import { useState, useEffect } from "react";
 import { Outlet, NavLink, useNavigate, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -12,19 +12,20 @@ import { ShortcutsHelp } from "@/features/shared/components/ShortcutsHelp";
 import { SkeletonCard } from "@/features/shared/components/Skeleton";
 import { canAccessRoute } from "@/lib/permissions";
 import { PendingOperationsNotice } from '@/features/shared/components/PendingOperationsNotice';
+import { Dialog } from '@/features/shared/components/Dialog';
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `px-4 py-2 text-sm font-medium rounded-lg transition-all duration-300 ease-out-expo ${
+  `px-2.5 py-2 text-xs font-medium whitespace-nowrap rounded-lg transition-all duration-300 ease-out-expo ${
     isActive
-      ? "bg-brand-gold text-brand-black"
-      : "text-brand-muted hover:text-brand-light hover:bg-white/5"
+      ? "bg-brand-accent text-brand-on-accent"
+      : "text-brand-muted hover:text-brand-light hover:bg-brand-surface-hover"
   }`;
 
 const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
   `flex items-center w-full px-4 py-2.5 text-sm font-medium rounded-lg transition-all duration-200 ${
     isActive
-      ? "bg-brand-gold/10 text-brand-gold"
-      : "text-brand-muted hover:text-brand-light hover:bg-white/5"
+      ? "bg-brand-accent/10 text-brand-accent"
+      : "text-brand-muted hover:text-brand-light hover:bg-brand-surface-hover"
   }`;
 
 const CloseIcon = () => <X weight="bold" className="w-5 h-5" />;
@@ -32,7 +33,7 @@ const CloseIcon = () => <X weight="bold" className="w-5 h-5" />;
 const LogoutIcon = () => <SignOut weight="bold" className="w-4 h-4" />;
 
 export const RootLayout = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user, loading, signOut } = useAuth();
   const { profile } = useProfile();
   const navigate = useNavigate();
@@ -120,11 +121,11 @@ export const RootLayout = () => {
   return (
     <div
       className="min-h-screen bg-brand-black text-brand-light flex flex-col"
-      dir="auto"
+      dir={i18n.dir()}
     >
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[9999] focus:px-4 focus:py-2 focus:bg-brand-gold focus:text-brand-black focus:rounded-lg focus:shadow-[var(--shadow-floating)]"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[9999] focus:px-4 focus:py-2 focus:bg-brand-accent focus:text-brand-on-accent focus:rounded-lg focus:shadow-[var(--shadow-floating)]"
       >
         {t("common.skipToContent") || "Skip to content"}
       </a>
@@ -132,22 +133,22 @@ export const RootLayout = () => {
       {profile?.is_active && <PendingOperationsNotice key={user.id} actorId={user.id} />}
 
       {/* Desktop navbar - full links only on xl+ */}
-      <nav className="bg-brand-dark border-b border-brand-border hidden xl:block">
+      <nav className="app-navigation bg-brand-dark border-b-2 border-brand-champagne hidden xl:block">
         <div className="px-5 md:px-8 lg:px-12 max-w-[1600px] mx-auto">
           <div className="flex items-center justify-between h-16">
             <NavLink
               to="/"
-              className="flex items-center shrink-0 hover:opacity-80 transition-opacity"
+              className="flex items-center gap-2 shrink-0 hover:opacity-80 transition-opacity"
             >
-              <img src={logo} alt={t('nav.title')} className="h-10 md:h-11 w-auto object-contain" />
+              <BrandMark compact label={t("nav.title")} />
             </NavLink>
 
-            <div className="flex items-center gap-0.5 flex-1">{navLinks}</div>
+            <div className="flex items-center gap-0.5 flex-1 min-w-0 overflow-x-auto mx-3">{navLinks}</div>
 
-            <div className="flex items-center gap-3 shrink-0 ml-6 pl-6 border-l border-brand-border">
+            <div className="flex items-center gap-3 shrink-0 ms-3 ps-3 border-s border-brand-border">
               <NavLink
                 to="/profile"
-                className="w-8 h-8 rounded-full bg-brand-surface-hover flex items-center justify-center text-xs font-medium text-brand-muted hover:bg-brand-gold hover:text-brand-black transition-all duration-300 ease-out-expo shrink-0"
+                className="w-8 h-8 rounded-full bg-brand-surface-hover flex items-center justify-center text-xs font-medium text-brand-muted hover:bg-brand-accent hover:text-brand-on-accent transition-all duration-300 ease-out-expo shrink-0"
                 aria-label={t("profile.profile")}
                 title={t("profile.profile")}
               >
@@ -161,14 +162,14 @@ export const RootLayout = () => {
       </nav>
 
       {/* Mobile & Tablet navbar - visible below xl */}
-      <nav className="bg-brand-dark border-b border-brand-border xl:hidden">
+      <nav className="app-navigation bg-brand-dark border-b-2 border-brand-champagne xl:hidden">
         <div className="px-5 md:px-8 lg:px-12">
           <div className="flex items-center justify-between h-14">
             <NavLink
               to="/"
-              className="flex items-center shrink-0 hover:opacity-80 transition-opacity"
+              className="flex items-center gap-2 shrink-0 hover:opacity-80 transition-opacity"
             >
-              <img src={logo} alt={t('nav.title')} className="h-9 md:h-10 w-auto object-contain" />
+              <BrandMark compact label={t("nav.title")} />
             </NavLink>
 
             <div className="flex items-center gap-1">
@@ -176,8 +177,10 @@ export const RootLayout = () => {
               <LanguageSwitcher />
               <button
                 onClick={() => setMobileOpen(true)}
-                className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-white/5 transition-colors duration-200 ml-1"
+                className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-brand-surface-hover transition-colors duration-200 ml-1"
                 aria-label={t('common.openNavigation', 'Open navigation menu')}
+                aria-expanded={mobileOpen}
+                aria-controls="mobile-navigation"
               >
                 <List size={20} weight="bold" className="text-brand-muted" />
               </button>
@@ -187,21 +190,10 @@ export const RootLayout = () => {
       </nav>
 
       {/* Drawer - visible below xl */}
-      <div
-        className={`fixed inset-0 z-50 transition-all duration-300 ease-out-expo xl:hidden ${
-          mobileOpen ? "visible" : "invisible"
-        }`}
-      >
+      <Dialog open={mobileOpen} label={t('nav.title')} onClose={() => setMobileOpen(false)} placement="drawer">
         <div
-          className={`absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity duration-300 ease-out-expo ${
-            mobileOpen ? "opacity-100" : "opacity-0"
-          }`}
-          onClick={() => setMobileOpen(false)}
-        />
-        <div
-          className={`absolute top-0 right-0 h-full w-[320px] max-w-[85vw] bg-brand-dark border-l border-brand-border shadow-[var(--shadow-floating)] transition-transform duration-300 ease-out-expo ${
-            mobileOpen ? "translate-x-0" : "translate-x-full"
-          }`}
+          id="mobile-navigation"
+          className="h-full w-[320px] max-w-[85vw] bg-brand-dark border-s border-brand-border shadow-[var(--shadow-floating)]"
         >
           <div className="flex flex-col h-full p-5">
             <div className="flex items-center justify-between mb-6">
@@ -210,7 +202,7 @@ export const RootLayout = () => {
               </span>
               <button
                 onClick={() => setMobileOpen(false)}
-                className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-white/5 transition-colors duration-200 text-brand-muted"
+                className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-brand-surface-hover transition-colors duration-200 text-brand-muted"
                 aria-label={t('common.closeNavigation', 'Close navigation menu')}
               >
                 <CloseIcon />
@@ -242,7 +234,7 @@ export const RootLayout = () => {
             <div className="pt-4 mt-4 border-t border-brand-border">
               <button
                 onClick={handleLogout}
-                className="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm font-medium text-brand-muted hover:text-red-400 rounded-lg hover:bg-red-500/5 transition-all duration-200"
+                className="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm font-medium text-brand-muted hover:text-status-danger rounded-lg hover:bg-red-500/5 transition-all duration-200"
               >
                 <LogoutIcon />
                 {t("auth.logout")}
@@ -250,9 +242,9 @@ export const RootLayout = () => {
             </div>
           </div>
         </div>
-      </div>
+      </Dialog>
 
-      <main id="main-content" className="flex-1 p-6">
+      <main id="main-content" tabIndex={-1} className="flex-1 p-4 md:p-6">
         <Outlet key={user.id} />
       </main>
       <ShortcutsHelp />

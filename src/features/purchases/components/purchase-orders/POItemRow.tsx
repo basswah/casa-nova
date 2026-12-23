@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Trash, Plus } from '@phosphor-icons/react';
 import type { Product } from '@/types/inventory';
+import { pricePurchaseLine } from '@/lib/pricing';
 
 export interface POItemRowData {
   product_id: string;
@@ -16,18 +17,19 @@ interface POItemRowProps {
   exchangeRate: number;
   canRemove: boolean;
   onItemChange: (index: number, field: keyof POItemRowData, value: string) => void;
-  onRemove: (index: number) => void;
+  onRemove: () => void;
   onNewProduct: () => void;
 }
 
-const inputClass = 'w-full px-2.5 py-2 bg-brand-dark border border-brand-border rounded-lg text-sm text-brand-light placeholder-brand-muted/40 focus:outline-none focus:ring-2 focus:ring-brand-gold/25 focus:border-brand-gold/60 hover:border-brand-gold/20 transition-all duration-300 ease-out-expo';
+const inputClass = 'w-full px-2.5 py-2 bg-brand-dark border border-brand-border rounded-lg text-sm text-brand-light placeholder-brand-muted focus:outline-none focus:ring-2 focus:ring-brand-accent/25 focus:border-brand-accent/60 hover:border-brand-accent/20 transition-all duration-300 ease-out-expo';
 
 export const POItemRow = ({ item, index, products, exchangeRate, canRemove, onItemChange, onRemove, onNewProduct }: POItemRowProps) => {
   const { t } = useTranslation();
-  const qty = parseInt(item.quantity) || 0;
-  const priceUsd = parseFloat(item.unit_price_usd) || 0;
-  const lineUsd = qty * priceUsd;
-  const lineSyp = Math.round(lineUsd * exchangeRate);
+  const price = pricePurchaseLine(
+    item.quantity.trim() ? Number(item.quantity) : 0,
+    item.unit_price_usd.trim() ? Number(item.unit_price_usd) : NaN,
+    exchangeRate,
+  );
 
   return (
     <div className="bg-brand-black/30 rounded-xl border border-brand-border/50 p-4 space-y-3">
@@ -60,7 +62,7 @@ export const POItemRow = ({ item, index, products, exchangeRate, canRemove, onIt
           <button
             type="button"
             onClick={onNewProduct}
-            className="w-full px-3 py-2 bg-brand-gold/10 text-brand-gold border border-brand-gold/20 rounded-lg text-xs font-medium hover:bg-brand-gold/20 transition-all duration-200 active:scale-[0.97] flex items-center justify-center gap-1.5"
+            className="w-full px-3 py-2 bg-brand-accent/10 text-brand-accent border border-brand-accent/20 rounded-lg text-xs font-medium hover:bg-brand-accent/20 transition-all duration-200 active:scale-[0.97] flex items-center justify-center gap-1.5"
           >
             <Plus size={14} weight="bold" />
             {t('purchases.newProduct', 'New')}
@@ -102,13 +104,13 @@ export const POItemRow = ({ item, index, products, exchangeRate, canRemove, onIt
         <div>
           <label className="block text-[11px] font-medium text-brand-muted mb-1 tracking-wide uppercase">SYP</label>
           <div className={`${inputClass} font-mono bg-brand-black/20 text-brand-muted/60`}>
-            {lineSyp > 0 ? lineSyp.toLocaleString() : '—'}
+            {price ? price.line_total_syp.toFixed(2) : '—'}
           </div>
         </div>
         <div>
           <label className="block text-[11px] font-medium text-brand-muted mb-1 tracking-wide uppercase">{t('common.total')} USD</label>
-          <div className={`${inputClass} font-mono text-brand-gold`}>
-            {lineUsd > 0 ? `$${lineUsd.toFixed(2)}` : '—'}
+          <div className={`${inputClass} font-mono text-brand-accent`}>
+            {price ? `$${price.line_total_usd.toFixed(2)}` : '—'}
           </div>
         </div>
       </div>
@@ -117,8 +119,8 @@ export const POItemRow = ({ item, index, products, exchangeRate, canRemove, onIt
         <div className="flex justify-end">
           <button
             type="button"
-            onClick={() => onRemove(index)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-400 bg-red-400/5 hover:bg-red-400/10 rounded-lg transition-all duration-200 active:scale-[0.95]"
+            onClick={onRemove}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-status-danger bg-red-400/5 hover:bg-red-400/10 rounded-lg transition-all duration-200 active:scale-[0.95]"
           >
             <Trash size={14} />
             {t('common.remove')}

@@ -1,3 +1,4 @@
+import { Dialog } from '@/features/shared/components/Dialog';
 import { useRef, useState, useCallback } from 'react';
 import { useForm, Controller, useWatch } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +11,7 @@ import { useCategories } from '@/features/inventory/hooks/useCategories';
 import { useSuppliers } from '@/features/purchases/hooks/useSuppliers';
 import { useSettings } from '@/features/settings/hooks/useSettingsQuery';
 import { uploadProductImage } from '@/features/inventory/services/storage';
+import { usdToSyp } from '@/lib/currency';
 
 function generateSku(): string {
   const random = Math.random().toString(36).substring(2, 7).toUpperCase();
@@ -46,6 +48,7 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
   const exchangeRate = settings?.exchangeRate ?? 0;
   const [newSku] = useState(generateSku);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const readerRef = useRef<FileReader | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(product?.image_url ?? null);
   const [isUploading, setIsUploading] = useState(false);
@@ -71,29 +74,33 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
     control,
     name: ['price_usd', 'cost_usd', 'is_consignment'],
   });
-  const computedPriceSyp = exchangeRate > 0 ? watchPriceUsd * exchangeRate : 0;
-  const computedCostSyp = exchangeRate > 0 ? watchCostUsd * exchangeRate : 0;
+  const computedPriceSyp = exchangeRate > 0 ? usdToSyp(watchPriceUsd, exchangeRate) : 0;
+  const computedCostSyp = exchangeRate > 0 ? usdToSyp(watchCostUsd, exchangeRate) : 0;
 
   const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (readerRef.current?.readyState === FileReader.LOADING) readerRef.current.abort();
     setSelectedFile(file);
     const reader = new FileReader();
+    readerRef.current = reader;
     reader.onload = (ev) => setImagePreview(ev.target?.result as string);
     reader.readAsDataURL(file);
   }, []);
 
   const handleRemoveFile = useCallback(() => {
+    if (readerRef.current?.readyState === FileReader.LOADING) readerRef.current.abort();
     setSelectedFile(null);
-    setImagePreview(isEdit ? (product?.image_url ?? null) : null);
+    setImagePreview(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
-  }, [isEdit, product?.image_url]);
+  }, []);
 
   const handleFormSubmit = async (data: ProductFormData) => {
     setIsUploading(true);
     setLocalError(null);
     try {
-      let imageUrl = product?.image_url ?? null;
+      if (!Number.isFinite(exchangeRate) || exchangeRate <= 0) throw new Error(t('settings.rateUnavailable'));
+      let imageUrl = imagePreview ? (product?.image_url ?? null) : null;
 
       if (selectedFile) {
         imageUrl = await uploadProductImage(selectedFile);
@@ -106,8 +113,8 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
         image_url: imageUrl,
         category_id: data.category_id || null,
         supplier_id: data.is_consignment ? (data.supplier_id || null) : null,
-        price_syp: computedPriceSyp,
-        cost_syp: computedCostSyp,
+        price_syp: usdToSyp(data.price_usd, exchangeRate),
+        cost_syp: usdToSyp(data.cost_usd, exchangeRate),
       };
 
       const payload: NewProduct | UpdateProduct = isEdit
@@ -123,15 +130,7 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
   };
 
   return (
-        <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-        >
-          {/* Backdrop */}
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-md" onClick={onClose} />
+        <Dialog open label={t(isEdit ? 'productForm.editProduct' : 'productForm.newProduct')} onClose={onClose} dismissible={!isUploading && !loading && !isSubmitting}>
 
           {/* Modal */}
           <motion.div
@@ -144,25 +143,27 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
             {/* Header */}
             <div className="relative px-6 pt-6 pb-5">
               {/* Gradient accent */}
-              <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand-gold/60 via-brand-gold to-brand-gold/60" />
+              <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand-accent/60 via-brand-accent to-brand-accent/60" />
 
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-brand-gold/15 to-brand-gold/5 border border-brand-gold/20 flex items-center justify-center">
-                    <Package size={20} weight="duotone" className="text-brand-gold" />
+                  <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-brand-accent/15 to-brand-accent/5 border border-brand-accent/20 flex items-center justify-center">
+                    <Package size={20} weight="duotone" className="text-brand-accent" />
                   </div>
                   <div>
                     <h2 className="text-lg font-bold text-brand-light tracking-tight">
                       {t(isEdit ? 'productForm.editProduct' : 'productForm.newProduct')}
                     </h2>
-                    <p className="text-[11px] text-brand-muted/50">
-                      {isEdit ? 'Update product information' : 'Fill in the product details'}
+                    <p className="text-[11px] text-brand-muted">
+                      {t(isEdit ? 'productForm.updateDetails' : 'productForm.fillDetails')}
                     </p>
                   </div>
                 </div>
                 <button
                   onClick={onClose}
-                  className="w-9 h-9 flex items-center justify-center rounded-xl text-brand-muted/40 hover:text-brand-light hover:bg-brand-border/20 transition-all duration-200"
+                  aria-label={t('common.close')}
+                  disabled={loading || isSubmitting || isUploading}
+                  className="w-9 h-9 flex items-center justify-center rounded-xl text-brand-muted hover:text-brand-light hover:bg-brand-border/20 transition-all duration-200"
                 >
                   <X size={18} weight="bold" />
                 </button>
@@ -175,10 +176,10 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
                 <motion.div
                   initial={{ opacity: 0, y: -8 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className="mb-4 p-3.5 bg-red-950/30 border border-red-800/40 rounded-xl flex items-center gap-3"
+                  className="mb-4 p-3.5 bg-status-danger/10 border border-red-800/40 rounded-xl flex items-center gap-3"
                 >
-                  <WarningCircle size={18} weight="duotone" className="text-red-400 shrink-0" />
-                  <span className="text-sm text-red-300">{localError || error}</span>
+                  <WarningCircle size={18} weight="duotone" className="text-status-danger shrink-0" />
+                  <span className="text-sm text-status-danger">{localError || error}</span>
                 </motion.div>
               )}
 
@@ -192,10 +193,10 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
                     <input
                       id="pf-name"
                       {...register('name')}
-                      className="w-full px-4 py-3 bg-brand-black/50 border border-brand-border/50 rounded-xl text-sm text-brand-light placeholder-brand-muted/30 focus:outline-none focus:ring-2 focus:ring-brand-gold/30 focus:border-brand-gold/50 transition-all duration-300"
-                      placeholder="Enter product name"
+                      className="w-full px-4 py-3 bg-brand-black/50 border border-brand-border/50 rounded-xl text-sm text-brand-light placeholder-brand-muted focus:outline-none focus:ring-2 focus:ring-brand-accent/30 focus:border-brand-accent/50 transition-all duration-300"
+                      placeholder={t('productForm.namePlaceholder')}
                     />
-                    {errors.name && <p className="mt-1.5 text-[11px] text-red-400">{errors.name.message}</p>}
+                    {errors.name && <p className="mt-1.5 text-[11px] text-status-danger">{errors.name.message}</p>}
                   </motion.div>
 
                   {/* SKU (Read-only) */}
@@ -213,39 +214,40 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
                     <label className="block text-[11px] font-semibold text-brand-muted/70 uppercase tracking-wider mb-2">
                       {t('productForm.image', 'Product Image')}
                     </label>
-                    <div className="relative">
+                    <div className="relative rounded-xl has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-accent">
                       {imagePreview ? (
                         <div className="relative group w-full h-40 rounded-xl overflow-hidden border border-brand-border/40">
                           <img
                             src={imagePreview}
-                            alt="Product preview"
+                            alt={t('productForm.imagePreview')}
                             className="w-full h-full object-cover"
                           />
                           <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-all duration-200 flex items-center justify-center">
                             <button
                               type="button"
                               onClick={handleRemoveFile}
-                              className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 w-9 h-9 rounded-lg bg-red-500/90 text-white flex items-center justify-center"
+                              aria-label={t('common.remove')}
+                              className="w-10 h-10 rounded-lg bg-red-500/90 text-white flex items-center justify-center"
                             >
                               <X size={16} weight="bold" />
                             </button>
                           </div>
                           {isUploading && (
                             <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                              <Spinner size={24} weight="bold" className="text-brand-gold animate-spin" />
+                              <Spinner size={24} weight="bold" className="text-brand-accent animate-spin" />
                             </div>
                           )}
                         </div>
                       ) : (
                         <label
                           htmlFor="pf-image"
-                          className="flex flex-col items-center justify-center w-full h-32 rounded-xl border-2 border-dashed border-brand-border/40 bg-brand-black/30 cursor-pointer hover:border-brand-gold/30 hover:bg-brand-black/50 transition-all duration-300 group"
+                          className="flex flex-col items-center justify-center w-full h-32 rounded-xl border-2 border-dashed border-brand-border/40 bg-brand-black/30 cursor-pointer hover:border-brand-accent/30 hover:bg-brand-black/50 transition-all duration-300 group"
                         >
-                          <Image size={24} weight="duotone" className="text-brand-muted/30 group-hover:text-brand-gold/50 transition-colors duration-300 mb-2" />
-                          <span className="text-xs text-brand-muted/40 group-hover:text-brand-muted/60 transition-colors duration-300">
+                          <Image size={24} weight="duotone" className="text-brand-muted group-hover:text-brand-accent/50 transition-colors duration-300 mb-2" />
+                          <span className="text-xs text-brand-muted group-hover:text-brand-muted/60 transition-colors duration-300">
                             {t('productForm.uploadHint', 'Click to upload image')}
                           </span>
-                          <span className="text-[10px] text-brand-muted/25 mt-1">PNG, JPG, WEBP</span>
+                          <span className="text-[10px] text-brand-muted mt-1">PNG, JPG, WEBP</span>
                         </label>
                       )}
                       <input
@@ -253,6 +255,7 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
                         ref={fileInputRef}
                         type="file"
                         accept="image/*"
+                        aria-label={t('productForm.image')}
                         onChange={handleFileChange}
                         className="sr-only"
                       />
@@ -267,7 +270,7 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
                     <select
                       id="pf-category"
                       {...register('category_id')}
-                      className="w-full px-4 py-3 bg-brand-black/50 border border-brand-border/50 rounded-xl text-sm text-brand-light focus:outline-none focus:ring-2 focus:ring-brand-gold/30 focus:border-brand-gold/50 transition-all duration-300 capitalize"
+                      className="w-full px-4 py-3 bg-brand-black/50 border border-brand-border/50 rounded-xl text-sm text-brand-light focus:outline-none focus:ring-2 focus:ring-brand-accent/30 focus:border-brand-accent/50 transition-all duration-300 capitalize"
                       disabled={categoriesLoading}
                     >
                       <option value="">{t('productForm.selectCategory')}</option>
@@ -280,44 +283,44 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
                   {/* Pricing Section */}
                   <motion.div variants={fadeSlideUp}>
                     <div className="flex items-center gap-2 mb-3">
-                      <CurrencyCircleDollar size={14} weight="duotone" className="text-brand-gold/60" />
+                      <CurrencyCircleDollar size={14} weight="duotone" className="text-brand-accent/60" />
                       <span className="text-[11px] font-semibold text-brand-muted/70 uppercase tracking-wider">
-                        {t('inventory.priceUsd', 'Pricing')}
+                        {t('productForm.pricing')}
                       </span>
                     </div>
                     <div className="grid grid-cols-2 gap-3 p-4 bg-brand-black/30 rounded-xl border border-brand-border/20">
                       <div>
-                        <label htmlFor="pf-price-usd" className="block text-[10px] text-brand-muted/50 mb-1.5">{t('inventory.priceUsd')}</label>
+                        <label htmlFor="pf-price-usd" className="block text-[10px] text-brand-muted mb-1.5">{t('inventory.priceUsd')}</label>
                         <input
                           id="pf-price-usd"
                           type="number"
                           step="0.01"
                           {...register('price_usd', { valueAsNumber: true })}
-                          className="w-full px-3 py-2.5 bg-brand-black/60 border border-brand-border/40 rounded-lg text-sm text-brand-light font-mono focus:outline-none focus:ring-2 focus:ring-brand-gold/20 focus:border-brand-gold/50 transition-all"
+                          className="w-full px-3 py-2.5 bg-brand-black/60 border border-brand-border/40 rounded-lg text-sm text-brand-light font-mono focus:outline-none focus:ring-2 focus:ring-brand-accent/20 focus:border-brand-accent/50 transition-all"
                           placeholder="0.00"
                         />
-                        {errors.price_usd && <p className="mt-1 text-[10px] text-red-400">{errors.price_usd.message}</p>}
+                        {errors.price_usd && <p className="mt-1 text-[10px] text-status-danger">{errors.price_usd.message}</p>}
                       </div>
                       <div>
-                        <label className="block text-[10px] text-brand-muted/50 mb-1.5">{t('inventory.priceSyp')}</label>
+                        <label className="block text-[10px] text-brand-muted mb-1.5">{t('inventory.priceSyp')}</label>
                         <div className="w-full px-3 py-2.5 bg-brand-border/10 border border-brand-border/30 rounded-lg text-sm text-brand-muted/60 font-mono">
                           {exchangeRate > 0 ? computedPriceSyp.toLocaleString() : '—'}
                         </div>
                       </div>
                       <div>
-                        <label htmlFor="pf-cost-usd" className="block text-[10px] text-brand-muted/50 mb-1.5">{t('inventory.costUsd')}</label>
+                        <label htmlFor="pf-cost-usd" className="block text-[10px] text-brand-muted mb-1.5">{t('inventory.costUsd')}</label>
                         <input
                           id="pf-cost-usd"
                           type="number"
                           step="0.01"
                           {...register('cost_usd', { valueAsNumber: true })}
-                          className="w-full px-3 py-2.5 bg-brand-black/60 border border-brand-border/40 rounded-lg text-sm text-brand-light font-mono focus:outline-none focus:ring-2 focus:ring-brand-gold/20 focus:border-brand-gold/50 transition-all"
+                          className="w-full px-3 py-2.5 bg-brand-black/60 border border-brand-border/40 rounded-lg text-sm text-brand-light font-mono focus:outline-none focus:ring-2 focus:ring-brand-accent/20 focus:border-brand-accent/50 transition-all"
                           placeholder="0.00"
                         />
-                        {errors.cost_usd && <p className="mt-1 text-[10px] text-red-400">{errors.cost_usd.message}</p>}
+                        {errors.cost_usd && <p className="mt-1 text-[10px] text-status-danger">{errors.cost_usd.message}</p>}
                       </div>
                       <div>
-                        <label className="block text-[10px] text-brand-muted/50 mb-1.5">{t('inventory.costSyp')}</label>
+                        <label className="block text-[10px] text-brand-muted mb-1.5">{t('inventory.costSyp')}</label>
                         <div className="w-full px-3 py-2.5 bg-brand-border/10 border border-brand-border/30 rounded-lg text-sm text-brand-muted/60 font-mono">
                           {exchangeRate > 0 ? computedCostSyp.toLocaleString() : '—'}
                         </div>
@@ -335,10 +338,10 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
                       type="number"
                       {...register('quantity', { valueAsNumber: true })}
                       disabled={isEdit}
-                      className="w-full px-4 py-3 bg-brand-black/50 border border-brand-border/50 rounded-xl text-sm text-brand-light font-mono focus:outline-none focus:ring-2 focus:ring-brand-gold/30 focus:border-brand-gold/50 transition-all duration-300"
+                      className="w-full px-4 py-3 bg-brand-black/50 border border-brand-border/50 rounded-xl text-sm text-brand-light font-mono focus:outline-none focus:ring-2 focus:ring-brand-accent/30 focus:border-brand-accent/50 transition-all duration-300"
                       placeholder="0"
                     />
-                    {errors.quantity && <p className="mt-1.5 text-[11px] text-red-400">{errors.quantity.message}</p>}
+                    {errors.quantity && <p className="mt-1.5 text-[11px] text-status-danger">{errors.quantity.message}</p>}
                   </motion.div>
 
                   {/* Consignment Toggle */}
@@ -348,11 +351,11 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
                         <div className={`w-10 h-10 rounded-lg flex items-center justify-center transition-colors duration-300 ${
                           watchIsConsignment ? 'bg-amber-500/15' : 'bg-brand-border/20'
                         }`}>
-                          <Tag size={18} weight="duotone" className={watchIsConsignment ? 'text-amber-400' : 'text-brand-muted/50'} />
+                          <Tag size={18} weight="duotone" className={watchIsConsignment ? 'text-status-warning' : 'text-brand-muted'} />
                         </div>
                         <div>
                           <span className="text-sm font-medium text-brand-light">{t('productForm.isConsignment', 'Consignment')}</span>
-                          <p className="text-[10px] text-brand-muted/50">{t('productForm.consignmentHint', 'بضاعة برسم البيع')}</p>
+                          <p className="text-[10px] text-brand-muted">{t('productForm.consignmentHint', 'بضاعة برسم البيع')}</p>
                         </div>
                       </div>
                       <Controller
@@ -362,11 +365,12 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
                           <button
                             type="button"
                             role="switch"
+                            aria-label={t('productForm.isConsignment')}
                             aria-checked={field.value}
                             onClick={() => field.onChange(!field.value)}
-                            className={`relative h-8 w-14 shrink-0 cursor-pointer rounded-full transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-brand-gold/30 focus:ring-offset-2 focus:ring-offset-brand-dark ${
+                            className={`relative h-8 w-14 shrink-0 cursor-pointer rounded-full transition-all duration-300 focus:outline-none focus:ring-2 focus:ring-brand-accent/30 focus:ring-offset-2 focus:ring-offset-brand-dark ${
                               field.value
-                                ? 'bg-gradient-to-r from-amber-500 to-amber-400 shadow-[0_0_16px_-4px_rgba(245,158,11,0.5)]'
+                                ? 'bg-brand-accent shadow-[0_0_16px_-4px_rgba(245,158,11,0.5)]'
                                 : 'bg-brand-border/40 hover:bg-brand-border/60'
                             }`}
                           >
@@ -399,7 +403,7 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
                         <select
                           id="pf-supplier"
                           {...register('supplier_id')}
-                          className="w-full px-4 py-3 bg-brand-black/50 border border-brand-border/50 rounded-xl text-sm text-brand-light focus:outline-none focus:ring-2 focus:ring-brand-gold/30 focus:border-brand-gold/50 transition-all duration-300 capitalize"
+                          className="w-full px-4 py-3 bg-brand-black/50 border border-brand-border/50 rounded-xl text-sm text-brand-light focus:outline-none focus:ring-2 focus:ring-brand-accent/30 focus:border-brand-accent/50 transition-all duration-300 capitalize"
                           disabled={suppliersLoading}
                         >
                           <option value="">{t('productForm.selectSupplier', 'Select supplier')}</option>
@@ -407,7 +411,7 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
                             <option key={sup.id} value={sup.id}>{sup.name}</option>
                           ))}
                         </select>
-                        {errors.supplier_id && <p className="mt-1.5 text-[11px] text-red-400">{errors.supplier_id.message}</p>}
+                          {errors.supplier_id && <p role="alert" className="mt-1.5 text-[11px] text-status-danger">{t('productForm.supplierRequired')}</p>}
                       </motion.div>
                     )}
                   </AnimatePresence>
@@ -421,19 +425,19 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
                       whileTap={{ scale: 0.99 }}
                       className="relative w-full py-3.5 rounded-xl overflow-hidden group disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                      <div className="absolute inset-0 bg-gradient-to-r from-brand-gold to-amber-400" />
+                      <div className="absolute inset-0 bg-brand-accent" />
                       <div className="absolute inset-[1px] rounded-xl bg-gradient-to-b from-white/15 to-transparent" />
                       <div className="relative flex items-center justify-center gap-2">
                         {loading || isSubmitting || isUploading ? (
                           <>
-                            <svg className="animate-spin h-4 w-4 text-brand-black" viewBox="0 0 24 24" fill="none">
+                            <svg className="animate-spin h-4 w-4 text-brand-on-accent" viewBox="0 0 24 24" fill="none">
                               <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                             </svg>
-                            <span className="text-sm font-bold text-brand-black">{t('common.saving')}</span>
+                            <span className="text-sm font-bold text-brand-on-accent">{t('common.saving')}</span>
                           </>
                         ) : (
-                          <span className="text-sm font-bold text-brand-black tracking-wide">
+                          <span className="text-sm font-bold text-brand-on-accent tracking-wide">
                             {isEdit ? t('productForm.updateProduct') : t('productForm.addProduct')}
                           </span>
                         )}
@@ -444,7 +448,7 @@ const ProductFormContent = ({ onClose, product, onSubmit, loading, error }: Prod
               </form>
             </div>
           </motion.div>
-        </motion.div>
+        </Dialog>
   );
 };
 

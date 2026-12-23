@@ -29,13 +29,13 @@ describe('ProfitSummaryCard', () => {
   it('displays positive profit in green', () => {
     renderCard({ data: { profitUsd: 500.00 } });
     const usdEl = screen.getByText('500.00');
-    expect(usdEl).toHaveClass('text-emerald-400');
+    expect(usdEl).toHaveClass('text-status-success');
   });
 
   it('displays negative profit in red', () => {
     renderCard({ data: { profitUsd: -100.00 } });
     const usdElements = screen.getAllByText(/100\.00/);
-    expect(usdElements.some((element) => element.classList.contains('text-red-400'))).toBe(true);
+    expect(usdElements.some((element) => element.classList.contains('text-status-danger'))).toBe(true);
   });
 
   it('displays card title', () => {
