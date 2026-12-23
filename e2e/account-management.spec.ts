@@ -69,7 +69,9 @@ test('General Manager can reset another password and change its role; blank pass
     ])});
   });
   await login(page);
+  await expect(page).toHaveURL(/\/$/);
   await page.goto('/admin/users');
+  await expect(page.getByRole('heading', { name: 'User Management' })).toBeVisible();
   await page.getByRole('button',{name:'التبديل إلى العربية',exact:true}).click();
   await expect(page.getByText(ar.users.managementNotice,{exact:true})).toBeVisible();
   await page.getByRole('row').filter({hasText:profile.email}).getByRole('button',{name:ar.common.edit,exact:true}).click();
