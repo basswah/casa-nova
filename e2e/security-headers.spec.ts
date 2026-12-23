@@ -41,6 +41,7 @@ test('built app works under the proposed CSP with Supabase, images and local fon
   await page.route('https://example.supabase.co/storage/v1/object/public/**', route =>
     route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2"/>' }));
   await login(page);
+  await expect(page).toHaveURL(/\/$/);
   await page.goto('/inventory');
   await expect(page.getByText('Test lamp').first()).toBeVisible();
   expect(await page.evaluate(async () => (await document.fonts.load('16px "Lama Sans"')).length)).toBeGreaterThan(0);
