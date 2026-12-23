@@ -59,4 +59,9 @@ export const login = async (page: Page) => {
   await page.getByLabel(/email/i).fill('test@example.com');
   await page.getByLabel(/password/i).fill('password123');
   await page.getByRole('button', { name: /^login$/i }).click();
+  // Wait for authentication to settle before a test navigates away.
+  await Promise.any([
+    page.waitForURL(url => url.pathname !== '/login'),
+    page.getByRole('alert').waitFor({ state: 'visible' }),
+  ]);
 };

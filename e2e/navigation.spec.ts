@@ -25,7 +25,7 @@ test.describe('Navigation', () => {
   test('language switcher toggles language', async ({ page }) => {
     await page.goto('/login');
 
-    const langBtn = page.getByRole('button', { name: /التبديل|switch to/i });
+    const langBtn = page.getByRole('button', { name: /التبديل إلى العربية|Switch to English/ });
     await expect(langBtn).toBeVisible();
     const initialText = await langBtn.textContent();
     await langBtn.click();

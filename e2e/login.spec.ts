@@ -34,7 +34,7 @@ test.describe('Login Page', () => {
     await page.getByLabel(/email/i).fill('test@example.com');
     await page.getByLabel(/password/i).fill('wrong-password');
     await button.click();
-    await expect(page.getByRole('alert')).toContainText('Invalid login credentials');
+    await expect(page.getByRole('alert')).toContainText('Incorrect email or password.');
     await expect(button).toBeEnabled();
     await expect(page).toHaveURL(/\/login/);
   });
