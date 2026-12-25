@@ -3,6 +3,7 @@ import { fetchAllSettings, saveSettings, type SettingsWrite } from '@/features/s
 import { useRetryableOperation } from '@/lib/use-retryable-operation';
 import { withTimeout, DEFAULT_TIMEOUT_MS } from '@/lib/supabase-utils';
 import { parseExchangeRate } from '@/lib/currency';
+import { supabase } from '@/lib/supabase';
 
 interface SettingsMap {
   exchangeRate: number;
@@ -31,6 +32,20 @@ export const useSettings = () =>
     refetchOnWindowFocus: true,
     refetchInterval: 30_000,
   });
+
+export const useCatalogRepriceImpact = (enabled: boolean) => useQuery({
+  queryKey: ['settings', 'catalog-reprice-count'],
+  enabled,
+  staleTime: 0,
+  queryFn: async () => {
+    const { count, error } = await withTimeout(
+      supabase.from('products').select('id', { count: 'exact', head: true }),
+      DEFAULT_TIMEOUT_MS, 'Catalog count',
+    );
+    if (error || count === null) throw new Error('Catalog count unavailable');
+    return count;
+  },
+});
 
 export const useUpdateExchangeRate = () => {
   const qc = useQueryClient();

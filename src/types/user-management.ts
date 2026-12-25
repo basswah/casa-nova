@@ -18,6 +18,11 @@ export interface AdminUser {
   profile: Profile | null;
 }
 
+export interface AdminUsersPage {
+  users: AdminUser[];
+  nextPage: number | null;
+}
+
 export interface CreateUserInput {
   operationId?: string;
   email: string;

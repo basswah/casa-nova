@@ -69,9 +69,9 @@ for (const language of ['en', 'ar'] as const) {
       await page.route('**/rest/v1/rpc/get_sales_report', route => route.fulfill({
         contentType: 'application/json', body: JSON.stringify({
           sales_summary: { total_sales_usd: 90, total_sales_syp: 1125000, transaction_count: 2 },
-          profit_summary: { profit_usd: 20, cost_coverage_ratio: 1 },
+          profit_summary: { profit_usd: 20, cost_coverage_ratio: 1, profit_syp: 10000, syp_coverage_ratio: 1 }, return_activity: { line_count: 0, unknown_count: 0, refund_usd: null, refund_syp: null },
           top_products: [{ product_id: 'p1', product_name: 'Test lamp', sku: 'LAMP-001', quantity_sold: 2,
-            total_usd: 50, total_syp: 625000, profit_usd: 10, profit_coverage_ratio: 1 }],
+            total_usd: 50, total_syp: 625000, profit_usd: 10, profit_coverage_ratio: 1, profit_syp: 10000 }],
         }),
       }));
       await login(page);

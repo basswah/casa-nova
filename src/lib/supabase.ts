@@ -1,4 +1,4 @@
-import { createClient, type Session } from '@supabase/supabase-js';
+import { createClient, navigatorLock, processLock, type Session } from '@supabase/supabase-js';
 import type { Database } from '@/types/database';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
@@ -6,6 +6,7 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 if (!supabaseUrl || !supabaseAnonKey) throw new Error('Missing Supabase environment variables in .env file');
 
 const storageKey = `sb-${new URL(supabaseUrl).hostname.split('.')[0]}-auth-token`;
+export const authStorageKey = storageKey;
 export const authLogoutEventKey = 'casa-nova:auth-logout';
 const signedOutKey = 'casa-nova:local-signed-out';
 const isLocallySignedOut = () => {
@@ -31,22 +32,33 @@ export const isCurrentAuthSession = (value: Session | null) => {
   } catch { return false; }
 };
 
-const createAuthClient = (owner: number) => createClient<Database>(supabaseUrl, supabaseAnonKey, {
+const createAuthClient = (owner: number) => {
+  // Retired clients keep their own broadcast channel. Storage remains canonical
+  // so sessions survive reloads and other tabs can observe changes.
+  const clientKey = owner === 0 ? storageKey : `${storageKey}-client-${crypto.randomUUID()}`;
+  const canonicalKey = (key: string) => key === clientKey || key.startsWith(clientKey + '-')
+    ? storageKey + key.slice(clientKey.length) : key;
+  return createClient<Database>(supabaseUrl, supabaseAnonKey, {
   auth: {
-    storageKey,
+    storageKey: clientKey,
+    lock: (_name, timeout, work) => {
+      const lock = typeof navigator !== 'undefined' && navigator.locks ? navigatorLock : processLock;
+      return lock(`lock:${storageKey}`, timeout, work);
+    },
     storage: {
-      getItem: key => owner === generation && !(key === storageKey && isLocallySignedOut()) ? localStorage.getItem(key) : null,
+      getItem: key => owner === generation && !(canonicalKey(key) === storageKey && isLocallySignedOut()) ? localStorage.getItem(canonicalKey(key)) : null,
       setItem: (key, value) => {
         if (owner !== generation) return;
-        localStorage.setItem(key, value);
-        if (key === storageKey) {
+        localStorage.setItem(canonicalKey(key), value);
+        if (canonicalKey(key) === storageKey) {
           try { sessionStorage.removeItem(signedOutKey); } catch { /* Storage may be disabled. */ }
         }
       },
-      removeItem: key => { if (owner === generation) localStorage.removeItem(key); },
+      removeItem: key => { if (owner === generation) localStorage.removeItem(canonicalKey(key)); },
     },
   },
-});
+  });
+};
 export let supabase = createAuthClient(generation);
 
 // Detach the old client before any late refresh can restore its session.

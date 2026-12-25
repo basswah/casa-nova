@@ -34,6 +34,12 @@ const itemCostUsd = (item: ConsignmentSaleItem) => item.cost_usd === null ? 0
   : item.kind === 'return_adjustment' ? item.line_total_usd : Math.round(item.cost_usd * item.quantity * 100) / 100;
 const itemCostSyp = (item: ConsignmentSaleItem) => item.cost_syp === null ? 0
   : item.kind === 'return_adjustment' ? item.line_total_syp : Math.round(item.cost_syp * item.quantity);
+const MoneyPair = ({ usd, syp }: { usd: number; syp: number }) => (
+  <span className="inline-flex flex-col font-mono tabular-nums">
+    <bdi dir="ltr">${usd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</bdi>
+    <bdi dir="ltr" className="text-xs text-brand-muted">{syp.toLocaleString()} ل.س</bdi>
+  </span>
+);
 
 export const ConsignmentSalesPage = () => {
   const { t } = useTranslation();
@@ -107,7 +113,12 @@ export const ConsignmentSalesPage = () => {
     [settlements],
   );
 
-  const totalItems = useMemo(() => settlements.reduce((sum, s) => sum + s.items.length, 0), [settlements]);
+  const saleLines = sales.filter(i => i.kind === 'sale').length;
+  const adjustments = sales.filter(i => i.kind === 'return_adjustment').length;
+  const verifiedSuppliers = settlements.filter(s => s.supplier_id !== '__unverified__').length;
+  const verifiedItems = sales.filter(i => i.supplier_id !== null && !i.legacy_cost);
+  const sumSyp = (settled: boolean) => verifiedItems.filter(i => i.is_settled === settled)
+    .reduce((sum, i) => sum + itemCostSyp(i), 0);
 
   const handleSettleAll = async () => {
     if (!review || settleAllMutation.isPending) return;
@@ -173,6 +184,7 @@ export const ConsignmentSalesPage = () => {
         </motion.div>
 
       {/* Summary Cards */}
+      {!isLoading && !error && <>
       <motion.div
         variants={stagger}
         initial="initial"
@@ -188,10 +200,11 @@ export const ConsignmentSalesPage = () => {
               <Receipt size={16} weight="duotone" className="text-brand-muted/60" />
             </div>
             <span className="text-[10px] font-medium text-brand-muted uppercase tracking-wider">
-              {t('consignment.totalSales', 'Total Sales')}
+              {t('consignment.saleLines', 'Sale lines')}
             </span>
           </div>
-          <p className="text-2xl font-bold text-brand-light font-mono">{totalItems}</p>
+          <p className="text-2xl font-bold text-brand-light font-mono">{saleLines}</p>
+          <p className="text-xs text-brand-muted">{t('consignment.returnAdjustments', 'Return adjustments')}: {adjustments}</p>
         </motion.div>
 
         <motion.div
@@ -209,6 +222,7 @@ export const ConsignmentSalesPage = () => {
           <p className="text-2xl font-bold text-status-warning font-mono">
             ${totalUnsettled.toLocaleString(undefined, { minimumFractionDigits: 2 })}
           </p>
+          <p className="text-xs text-brand-muted">{sumSyp(false).toLocaleString()} ل.س</p>
         </motion.div>
 
         <motion.div
@@ -226,6 +240,7 @@ export const ConsignmentSalesPage = () => {
           <p className="text-2xl font-bold text-status-success font-mono">
             ${totalSettled.toLocaleString(undefined, { minimumFractionDigits: 2 })}
           </p>
+          <p className="text-xs text-brand-muted">{sumSyp(true).toLocaleString()} ل.س</p>
         </motion.div>
 
         <motion.div
@@ -237,10 +252,10 @@ export const ConsignmentSalesPage = () => {
               <UserCircle size={16} weight="duotone" className="text-brand-muted/60" />
             </div>
             <span className="text-[10px] font-medium text-brand-muted uppercase tracking-wider">
-              {t('consignment.suppliers', 'Suppliers')}
+              {t('consignment.verifiedSuppliers', 'Verified suppliers')}
             </span>
           </div>
-          <p className="text-2xl font-bold text-brand-light font-mono">{settlements.length}</p>
+          <p className="text-2xl font-bold text-brand-light font-mono">{verifiedSuppliers}</p>
         </motion.div>
       </motion.div>
 
@@ -249,6 +264,7 @@ export const ConsignmentSalesPage = () => {
           {t('consignment.unverifiedNotice')}
         </p>
       )}
+      </>}
 
       {/* Search */}
       <motion.div
@@ -258,7 +274,7 @@ export const ConsignmentSalesPage = () => {
         className="mb-6"
       >
         <div className="relative">
-          <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+          <div aria-hidden="true" className="absolute inset-y-0 start-0 ps-4 flex items-center pointer-events-none">
             <MagnifyingGlass size={18} weight="bold" className="text-brand-muted" />
           </div>
           <input
@@ -267,7 +283,7 @@ export const ConsignmentSalesPage = () => {
             placeholder={t('consignment.searchPlaceholder', 'Search by supplier or product...')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-12 pr-4 py-3 bg-brand-dark/50 border border-brand-border/40 rounded-xl text-sm text-brand-light placeholder-brand-muted focus:outline-none focus:ring-2 focus:ring-brand-accent/30 focus:border-brand-accent/50 transition-all duration-300"
+            className="w-full ps-12 pe-4 py-3 bg-brand-dark/50 border border-brand-border/40 rounded-xl text-sm text-brand-light placeholder-brand-muted focus:outline-none focus:ring-2 focus:ring-brand-accent/30 focus:border-brand-accent/50 transition-all duration-300"
           />
         </div>
       </motion.div>
@@ -305,7 +321,7 @@ export const ConsignmentSalesPage = () => {
       )}
 
       {/* Supplier Settlements */}
-      {!isLoading && filteredSettlements.length > 0 && (
+      {!isLoading && !error && filteredSettlements.length > 0 && (
         <div className="space-y-4">
           {filteredSettlements.map((settlement) => {
             const isExpanded = expandedSupplier === settlement.supplier_id;
@@ -332,13 +348,13 @@ export const ConsignmentSalesPage = () => {
                     <div className="text-left">
                       <h3 className="text-base font-semibold text-brand-light">{settlement.supplier_name}</h3>
                       <p className="text-xs text-brand-muted">
-                        {settlement.total_quantity} {t('consignment.items', 'items')} · {settlement.items.length} {t('consignment.sales', 'sales')}
+                        {settlement.total_quantity} {t('consignment.items', 'items')} · {settlement.items.filter(i => i.kind === 'sale').length} {t('consignment.saleLines', 'Sale lines')} · {settlement.items.filter(i => i.kind === 'return_adjustment').length} {t('consignment.returnAdjustments', 'Return adjustments')}
                       </p>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-6">
-                    <div className="text-right hidden sm:block">
+                    <div className="text-right">
                       {settlement.supplier_id === '__unverified__' ? (
                         <p className="text-lg text-status-warning">—</p>
                       ) : hasUnsettled ? (
@@ -350,8 +366,12 @@ export const ConsignmentSalesPage = () => {
                           ${settlement.settled_cost_usd.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                         </p>
                       )}
+                      {settlement.supplier_id !== '__unverified__' && <p className="text-xs text-brand-muted">
+                        {(hasUnsettled ? settlement.items.filter(i => !i.is_settled) : settlement.items)
+                          .reduce((sum, i) => sum + itemCostSyp(i), 0).toLocaleString()} ل.س
+                      </p>}
                       <p className="text-[10px] text-brand-muted uppercase tracking-wider">
-                        {hasUnsettled ? t('consignment.due', 'Due') : t('consignment.settled', 'Settled')}
+                        {settlement.supplier_id === '__unverified__' ? t('consignment.unverifiedHistory') : hasUnsettled ? t('consignment.due', 'Due') : t('consignment.settled', 'Settled')}
                       </p>
                     </div>
                     <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
@@ -372,14 +392,33 @@ export const ConsignmentSalesPage = () => {
                     className="border-t border-brand-border/20"
                   >
                     {/* Items Table */}
-                    <div className="overflow-x-auto">
+                    <div className="space-y-3 p-4 md:hidden">
+                      {settlement.items.map(item => <article key={item.id} className="rounded-xl border border-brand-border/30 p-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-brand-light">{item.product_name}</p>
+                            <p className="text-xs text-brand-muted">{item.product_sku ?? '—'}</p>
+                          </div>
+                          <span className={`text-xs ${item.legacy_cost ? 'text-status-warning' : item.is_settled ? 'text-status-success' : 'text-status-warning'}`}>
+                            {item.legacy_cost ? t('consignment.legacyCostReview') : item.is_settled ? t('consignment.settled') : t('consignment.pending')}
+                          </span>
+                        </div>
+                        <dl className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                          <div><dt className="text-brand-muted">{t('consignment.qty')}</dt><dd>{item.quantity}</dd></div>
+                          <div><dt className="text-brand-muted">{t('consignment.costPrice')}</dt><dd>{item.cost_usd === null || item.cost_syp === null ? '—' : <MoneyPair usd={item.cost_usd} syp={item.cost_syp} />}</dd></div>
+                          <div className="col-span-2"><dt className="text-brand-muted">{t('consignment.totalCost')}</dt><dd>{item.cost_usd === null || item.cost_syp === null ? '—' : <MoneyPair usd={itemCostUsd(item)} syp={itemCostSyp(item)} />}</dd></div>
+                        </dl>
+                        {item.kind === 'return_adjustment' && <p className="text-xs text-status-warning">{t('consignment.returnAdjustment')}</p>}
+                      </article>)}
+                    </div>
+                    <div className="hidden overflow-x-auto md:block">
                       <table className="w-full">
                         <thead>
                           <tr className="border-b border-brand-border/20">
                             <th className="text-left px-5 py-3 text-[10px] font-semibold text-brand-muted/60 uppercase tracking-wider">
                               {t('consignment.product', 'Product')}
                             </th>
-                            <th className="text-center px-3 py-3 text-[10px] font-semibold text-brand-muted/60 uppercase tracking-wider hidden sm:table-cell">
+                            <th className="text-center px-3 py-3 text-[10px] font-semibold text-brand-muted/60 uppercase tracking-wider">
                               {t('consignment.qty', 'Qty')}
                             </th>
                             <th className="text-right px-3 py-3 text-[10px] font-semibold text-brand-muted/60 uppercase tracking-wider">
@@ -416,17 +455,17 @@ export const ConsignmentSalesPage = () => {
                                   </div>
                                 </div>
                               </td>
-                              <td className="text-center px-3 py-3 hidden sm:table-cell">
+                              <td className="text-center px-3 py-3">
                                 <span className="text-sm font-mono text-brand-light">{item.quantity}</span>
                               </td>
                               <td className="text-right px-3 py-3">
                                 <span className="text-sm font-mono text-brand-muted/70">
-                                  {item.cost_usd === null ? '—' : `$${item.cost_usd.toFixed(2)}`}
+                                  {item.cost_usd === null ? '—' : <MoneyPair usd={item.cost_usd} syp={item.cost_syp ?? 0} />}
                                 </span>
                               </td>
                               <td className="text-right px-5 py-3">
                                 <span className="text-sm font-mono font-medium text-brand-light">
-                                  {item.cost_usd === null ? '—' : `$${itemCostUsd(item).toFixed(2)}`}
+                                  {item.cost_usd === null ? '—' : <MoneyPair usd={itemCostUsd(item)} syp={itemCostSyp(item)} />}
                                 </span>
                               </td>
                               <td className="text-center px-5 py-3">
@@ -451,17 +490,21 @@ export const ConsignmentSalesPage = () => {
                     {/* Summary Footer */}
                     <div className="px-5 py-4 bg-brand-black/30 border-t border-brand-border/20">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div className="flex items-center gap-6 text-xs">
+                        <div className="flex flex-wrap items-start gap-6 text-xs">
                           <div>
                             <span className="text-brand-muted">{t('consignment.settled', 'Settled')}: </span>
                             <span className="font-mono text-status-success font-medium">
-                              {settlement.settled_quantity} {settlement.supplier_id !== '__unverified__' && `(${settlement.settled_cost_usd.toFixed(2)} USD)`}
+                              <span className="block">{settlement.settled_quantity}</span>
+                              {settlement.supplier_id !== '__unverified__' && <MoneyPair usd={settlement.settled_cost_usd}
+                                syp={settlement.items.filter(i => i.is_settled).reduce((sum, i) => sum + itemCostSyp(i), 0)} />}
                             </span>
                           </div>
                           <div>
                             <span className="text-brand-muted">{t('consignment.unsettled', 'Unsettled')}: </span>
                             <span className="font-mono text-status-warning font-medium">
-                              {settlement.unsettled_quantity} {settlement.supplier_id !== '__unverified__' && `(${settlement.unsettled_cost_usd.toFixed(2)} USD)`}
+                              <span className="block">{settlement.unsettled_quantity}</span>
+                              {settlement.supplier_id !== '__unverified__' && <MoneyPair usd={settlement.unsettled_cost_usd}
+                                syp={settlement.items.filter(i => !i.is_settled).reduce((sum, i) => sum + itemCostSyp(i), 0)} />}
                             </span>
                           </div>
                         </div>
@@ -488,7 +531,7 @@ export const ConsignmentSalesPage = () => {
       )}
 
       {/* No Results */}
-      {!isLoading && filteredSettlements.length === 0 && sales.length > 0 && (
+      {!isLoading && !error && filteredSettlements.length === 0 && sales.length > 0 && (
         <div className="flex flex-col items-center justify-center py-16 gap-3">
           <MagnifyingGlass size={32} weight="thin" className="text-brand-muted" />
           <p className="text-sm text-brand-muted">{t('consignment.noResults', 'No results found')}</p>

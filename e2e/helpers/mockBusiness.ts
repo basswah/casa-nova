@@ -51,8 +51,10 @@ export const mockBusiness = async (page: Page, role: 'admin' | 'manager' | 'cash
   const requests: { table: string; method: string; body: unknown }[] = [];
   const operationResults = new Map<string, Record<string, unknown>>();
   await page.route('**/functions/v1/manage-users/**', route => route.fulfill({
-    contentType: 'application/json', body: JSON.stringify(route.request().url().endsWith('/reconciliations') ? [] : [{ id: 'test-admin', email: 'test@example.com',
-      createdAt: now, lastSignIn: null, profile: { display_name: 'Test User', role, is_active: true } }]),
+    contentType: 'application/json', body: JSON.stringify(route.request().url().includes('/users-page?')
+      ? { users: [{ id: 'test-admin', email: 'test@example.com', createdAt: now, lastSignIn: null,
+          profile: { id: 'test-admin', email: 'test@example.com', display_name: 'Test User', role, is_active: true, created_at: now, updated_at: now } }], nextPage: null }
+      : []),
   }));
   await page.route('**/rest/v1/**', route => {
     const request = route.request();
@@ -124,7 +126,7 @@ export const mockBusiness = async (page: Page, role: 'admin' | 'manager' | 'cash
       }
       if (table === 'get_sales_report') {
         return respond({ sales_summary: { total_sales_usd: 90, total_sales_syp: 1125000, transaction_count: 1 },
-          profit_summary: { profit_usd: 20, cost_coverage_ratio: 1 }, top_products: [] });
+          profit_summary: { profit_usd: 20, cost_coverage_ratio: 1, profit_syp: 10000, syp_coverage_ratio: 1 }, return_activity: { line_count: 0, unknown_count: 0, refund_usd: null, refund_syp: null }, top_products: [] });
       }
       if (table === 'get_available_report_months') return respond([]);
       if (table === 'get_sales_orders_page') {

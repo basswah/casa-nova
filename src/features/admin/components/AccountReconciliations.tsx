@@ -7,7 +7,7 @@ const reviewKey = ['admin', 'account-reconciliations'] as const;
 export function AccountReconciliations() {
   const { t, i18n } = useTranslation();
   const client = useQueryClient();
-  const reviews = useQuery({ queryKey: reviewKey, queryFn: adminApi.listReconciliations });
+  const reviews = useQuery({ queryKey: reviewKey, queryFn: adminApi.listReconciliations, retry: false });
   const resolve = useMutation({
     mutationFn: adminApi.resolveReconciliation,
     onSuccess: () => client.invalidateQueries({ queryKey: reviewKey }),
@@ -18,7 +18,10 @@ export function AccountReconciliations() {
       <h2 className="text-lg font-semibold text-brand-light">{t('users.reconciliationTitle')}</h2>
       <p className="text-sm text-brand-muted">{t('users.reconciliationNotice')}</p>
       {(reviews.isError || resolve.isError) && (
-        <p role="alert" className="text-sm text-status-danger">{t('users.reconciliationError')}</p>
+        <div role="alert" className="space-y-2 text-sm text-status-danger">
+          <p>{t('users.reconciliationError')}</p>
+          <button type="button" className="underline" onClick={() => { resolve.reset(); void reviews.refetch(); }}>{t('common.retry')}</button>
+        </div>
       )}
       {!reviews.isLoading && !reviews.isError && reviews.data?.length === 0 && (
         <p className="text-sm text-brand-muted">{t('users.reconciliationEmpty')}</p>

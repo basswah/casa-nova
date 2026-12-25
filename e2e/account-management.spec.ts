@@ -64,9 +64,9 @@ test('General Manager can reset another password and change its role; blank pass
       if(typeof body.role==='string')profile.role=body.role;
       return route.fulfill({contentType:'application/json',body:JSON.stringify({success:true})});
     }
-    return route.fulfill({contentType:'application/json',body:JSON.stringify([
+    return route.fulfill({contentType:'application/json',body:JSON.stringify({users:[
       {id,email:profile.email,profile,createdAt:profile.created_at,lastSignIn:null},
-    ])});
+    ],nextPage:null})});
   });
   await login(page);
   await expect(page).toHaveURL(/\/$/);

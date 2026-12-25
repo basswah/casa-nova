@@ -36,7 +36,7 @@ test('return confirmation shows full quantity and both refund currencies', async
   await page.getByRole('button', { name: /Completed/ }).first().click();
   await page.locator('tbody tr').first().getByRole('button', { name: 'Return', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByText('The full available quantity of each selected item will be returned.')).toBeVisible();
+  await expect(dialog.getByText('Choose the quantity to return for each item.')).toBeVisible();
   await expect(dialog.getByText('$50.00', { exact: true })).toHaveCount(2);
   await expect(dialog.getByText('625,000.00 SYP', { exact: true })).toHaveCount(2);
 });

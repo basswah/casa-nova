@@ -6,6 +6,7 @@ import en from '../src/i18n/locales/en.json' with { type: 'json' };
 
 // Opt-in exploratory audit. The regular E2E suite remains lightweight.
 test.skip(!process.env.UI_AUDIT, 'Run with UI_AUDIT=1');
+const auditDirectory = process.env.UI_AUDIT_OUTPUT ?? 'docs/ui-expanded-2026-12-21';
 
 const routes = ['/', '/pos', '/inventory', '/purchases', '/purchases/suppliers',
   '/sales', '/returns', '/consignment', '/reports', '/settings', '/admin/users', '/profile'];
@@ -78,8 +79,9 @@ for (const role of ['admin', 'manager', 'cashier'] as const) {
     await expect.poll(() => new URL(page.url()).pathname).toBe(home);
     const results: { route: string; expected: string; actual: string }[] = [];
     for (const route of routes) {
-      const allowed = route === '/settings' || route === '/admin/users'
-        ? role === 'admin'
+      const allowed = route === '/settings'
+        ? role !== 'cashier'
+        : route === '/admin/users' ? role === 'admin'
         : ['/pos', '/sales', '/returns', '/profile'].includes(route) || role !== 'cashier';
       const expected = allowed ? route : home;
       await page.goto(route);
@@ -87,8 +89,8 @@ for (const role of ['admin', 'manager', 'cashier'] as const) {
       await expect(page.locator('main h1, main h2').first()).toBeVisible({ timeout: 60_000 });
       results.push({ route, expected, actual: new URL(page.url()).pathname });
     }
-    await mkdir('docs/ui-expanded-2026-12-21', { recursive: true });
-    await writeFile(`docs/ui-expanded-2026-12-21/roles-${role}.json`, JSON.stringify(results, null, 2));
+    await mkdir(auditDirectory, { recursive: true });
+    await writeFile(`${auditDirectory}/roles-${role}.json`, JSON.stringify(results, null, 2));
   });
 }
 
@@ -113,8 +115,8 @@ test('expanded UI nested invoice and search states', async ({ page }) => {
   await page.keyboard.press('Escape');
   await page.waitForTimeout(500);
   const after = await interactionState(page);
-  await mkdir('docs/ui-expanded-2026-12-21', { recursive: true });
-  await writeFile('docs/ui-expanded-2026-12-21/nested-and-search.json',
+  await mkdir(auditDirectory, { recursive: true });
+  await writeFile(`${auditDirectory}/nested-and-search.json`,
     JSON.stringify({ search, nested, before, after }, null, 2));
 });
 
@@ -130,8 +132,8 @@ test('expanded UI inventory network error state', async ({ page }) => {
   await page.goto('/inventory');
   await expect(page.getByRole('alert').getByRole('button', { name: 'Retry' })).toBeVisible({ timeout: 60_000 });
   const error = await inspect(page);
-  await mkdir('docs/ui-expanded-2026-12-21', { recursive: true });
-  await writeFile('docs/ui-expanded-2026-12-21/inventory-error.json', JSON.stringify(error, null, 2));
+  await mkdir(auditDirectory, { recursive: true });
+  await writeFile(`${auditDirectory}/inventory-error.json`, JSON.stringify(error, null, 2));
 });
 
 test('expanded UI settings validation and consignment disclosure', async ({ page }) => {
@@ -154,7 +156,7 @@ test('expanded UI settings validation and consignment disclosure', async ({ page
   await expect(page).toHaveURL(/\/$/);
   await page.goto('/settings');
   await page.locator('#er-rate').fill('0');
-  await page.getByRole('button', { name: /^Save$/ }).first().click();
+  await page.getByRole('button', { name: 'Save exchange rate' }).click();
   await expect(page.getByRole('alert')).toBeVisible();
   const validation = await inspect(page);
   await page.goto('/consignment');
@@ -162,11 +164,11 @@ test('expanded UI settings validation and consignment disclosure', async ({ page
   await expect(supplier).toBeVisible({ timeout: 60_000 });
   const expandedBefore = await supplier.getAttribute('aria-expanded');
   await supplier.click();
-  await expect(page.getByText('Audit vase').first()).toBeVisible();
+  await expect(page.getByText('Audit vase').filter({ visible: true }).first()).toBeVisible();
   const expandedAfter = await supplier.getAttribute('aria-expanded');
   const disclosure = await inspect(page);
-  await mkdir('docs/ui-expanded-2026-12-21', { recursive: true });
-  await writeFile('docs/ui-expanded-2026-12-21/settings-and-consignment.json',
+  await mkdir(auditDirectory, { recursive: true });
+  await writeFile(`${auditDirectory}/settings-and-consignment.json`,
     JSON.stringify({ validation, expandedBefore, expandedAfter, disclosure }, null, 2));
 });
 
@@ -199,7 +201,7 @@ test('expanded UI interaction audit', async ({ page }) => {
     { route: '/pos', steps: [], special: 'cart' },
     { route: '/inventory', steps: [], special: 'help' },
   ];
-  const directory = 'docs/ui-expanded-2026-12-21';
+  const directory = auditDirectory;
   await mkdir(directory, { recursive: true });
   for (const [index, item] of cases.entries()) {
     await page.goto(item.route);
@@ -268,8 +270,10 @@ test('expanded UI mobile clipping audit', async ({ page }) => {
           left: Math.round(rect.left), right: Math.round(rect.right), clips }] : [];
       }));
     results.push({ route, width, clipped });
+    expect(clipped, `${route} at ${width}px`).toEqual([]);
   }
-  await writeFile('docs/ui-expanded-2026-12-21/mobile-clipping.json', JSON.stringify(results, null, 2));
+  await mkdir(auditDirectory, { recursive: true });
+  await writeFile(`${auditDirectory}/mobile-clipping.json`, JSON.stringify(results, null, 2));
 });
 
 for (const language of ['en', 'ar']) for (const theme of ['dark', 'light']) for (const width of [1440, 390]) {
@@ -296,12 +300,12 @@ for (const language of ['en', 'ar']) for (const theme of ['dark', 'light']) for 
       results.push({ route, state: 'initial', settled, ...await inspect(page) });
       if (process.env.UI_AUDIT_IMAGES && ((language === 'en' && theme === 'dark' && width === 1440)
         || (language === 'ar' && theme === 'light' && width === 390))) {
-        const directory = 'docs/ui-expanded-2026-12-21';
+        const directory = auditDirectory;
         await mkdir(directory, { recursive: true });
         await page.screenshot({ path: `${directory}/${language}-${theme}-${width}-${route.replaceAll('/', '_') || 'home'}.png` });
       }
     }
-    const directory = 'docs/ui-expanded-2026-12-21';
+    const directory = auditDirectory;
     await mkdir(directory, { recursive: true });
     await writeFile(`${directory}/${language}-${theme}-${width}.json`, JSON.stringify({ results, errors }, null, 2));
     expect(errors).toEqual([]);

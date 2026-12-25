@@ -74,6 +74,8 @@ export const salesOrderItemSchema = z.object({
   line_total_usd: numeric,
   line_total_syp: numeric,
   created_at: z.string(),
+  product_name_snapshot: z.string().nullable().optional(),
+  snapshot_source: z.string().nullable().optional(),
 }).passthrough();
 
 export const returnRecordSchema = z.object({
@@ -85,6 +87,7 @@ export const returnRecordSchema = z.object({
   unit_price_syp: numeric,
   reason: z.string(),
   created_at: z.string(),
+  sales_order_item_id: z.string().nullable().optional(),
 }).passthrough();
 
 // ─── Purchases ──────────────────────────────────────────────

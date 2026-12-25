@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSettings, useUpdateExchangeRate } from '@/features/settings/hooks/useSettingsQuery';
+import { useSettings, useUpdateExchangeRate, useCatalogRepriceImpact } from '@/features/settings/hooks/useSettingsQuery';
 import { useToastStore } from '@/features/shared/store/toastSlice';
-import { parseExchangeRate } from '@/lib/currency';
+import { exchangeRateSchema } from '@/features/settings/validations/settingsSchema';
 import { QueryErrorState } from '@/features/shared/components/QueryErrorState';
 import { Dialog } from '@/features/shared/components/Dialog';
 import { SettingsWriteRejected } from '@/features/settings/services/api';
@@ -19,20 +19,21 @@ export const ExchangeRateSection = () => {
   const [uncertain, setUncertain] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [review, setReview] = useState<{ previous: number; next: number } | null>(null);
+  const impact = useCatalogRepriceImpact(Boolean(review));
 
   const handleSave = () => {
     if (saving || uncertain || conflict || !settings || readError) return;
-    const rate = parseExchangeRate(value);
-    if (!Number.isFinite(rate) || rate <= 0) {
+    const parsed = exchangeRateSchema.safeParse(value);
+    if (!parsed.success) {
       setError(t('settings.invalidRate', 'Please enter a valid rate'));
       return;
     }
-    if (rate === settings.exchangeRate) return;
-    setReview({ previous: settings.exchangeRate, next: rate });
+    if (parsed.data === settings.exchangeRate) return;
+    setReview({ previous: settings.exchangeRate, next: parsed.data });
   };
 
   const confirmRate = async () => {
-    if (!review || saving || uncertain || !settings || readError) return;
+    if (!review || !impact.isSuccess || impact.isFetching || saving || uncertain || !settings || readError) return;
     if (settings.exchangeRate !== review.previous) {
       setReview(null);
       setError(t('settings.rateChanged'));
@@ -52,7 +53,7 @@ export const ExchangeRateSection = () => {
         setError(t('settings.writeUncertain'));
         return;
       }
-      const msg = err instanceof Error ? err.message : t('common.error');
+      const msg = t(err instanceof Error && err.message === 'Settings changed elsewhere' ? 'settings.storeConflict' : 'settings.writeRejected');
       setError(msg);
       addToast(msg, 'error');
     } finally {
@@ -69,20 +70,22 @@ export const ExchangeRateSection = () => {
     <div className="bg-brand-dark rounded-xl p-5 border border-brand-border">
       <h3 className="text-sm font-semibold text-brand-accent mb-3">{t('settings.exchangeRate')}</h3>
       <p className="text-sm text-brand-muted mb-3">{t('settings.rateDescription')}</p>
+      <p className="text-xs text-brand-muted mb-3">{t('settings.rateLimits')}</p>
       {readError && <QueryErrorState onRetry={() => void refetch()} />}
       {conflict && <div role="alert" className="mb-3 text-sm text-status-danger">
         <p>{t('settings.storeConflict')}</p>
         <button type="button" className="underline" onClick={() => { setDraft(null); setError(null); }}>{t('settings.discardDraft')}</button>
       </div>}
-      {settings && <p className="text-xs text-brand-muted mb-3">{t('settings.currentRate', { rate: settings.exchangeRate })}</p>}
-      <div className="flex gap-3 items-end">
+      {settings && <p className="text-xs text-brand-muted mb-3">{t('settings.currentRate', { rate: settings.exchangeRate || '—' })}</p>}
+      <form noValidate className="flex gap-3 items-end" onSubmit={e => { e.preventDefault(); handleSave(); }}>
         <div className="flex-1">
           <label htmlFor="er-rate" className="sr-only">{t('settings.exchangeRate')}</label>
           <input
             id="er-rate"
             type="number"
-            step="1"
-            min="1"
+            step="any"
+            min="0.000001"
+            max="1000000000"
             disabled={saving || uncertain || !settings || !!readError}
             value={value}
             onChange={(e) => { if (settings) setDraft({ value: e.target.value, base: draft?.base ?? settings.exchangeRate }); setError(null); }}
@@ -93,21 +96,25 @@ export const ExchangeRateSection = () => {
           )}
         </div>
         <button
-          onClick={handleSave}
+          type="submit"
+          aria-label={t('settings.saveRate')}
           disabled={saving || uncertain || conflict || !settings || !!readError}
           className="px-5 py-2.5 bg-brand-accent text-brand-on-accent font-semibold rounded-xl hover:bg-[var(--clr-accent-hover)] hover:shadow-[0_0_20px_-4px_rgba(6,61,57,0.25)] transition-all duration-300 ease-out-expo disabled:opacity-40 active:scale-[0.98]"
         >
           {saving ? t('common.saving') : t('common.save')}
         </button>
-      </div>
+      </form>
       {uncertain && <button type="button" className="underline mt-3" onClick={() => void checkLatest()}>{t('settings.checkLatest')}</button>}
       {review && <Dialog open label={t('settings.reviewRate')} onClose={() => setReview(null)}>
         <div className="w-full max-w-md rounded-xl border border-brand-border bg-brand-dark p-6 space-y-4">
           <h2 className="text-lg font-semibold">{t('settings.reviewRate')}</h2>
           <p>{t('settings.rateImpact', { previous: review.previous, next: review.next })}</p>
+          {impact.isLoading && <p role="status">{t('common.loading')}</p>}
+          {impact.isError && <div role="alert"><p>{t('settings.impactUnavailable')}</p><button type="button" className="underline" onClick={() => void impact.refetch()}>{t('common.retry')}</button></div>}
+          {impact.isSuccess && <p>{t('settings.impactCount', { count: impact.data })}</p>}
           <div className="flex justify-end gap-3">
             <button type="button" onClick={() => setReview(null)} className="rounded-lg border border-brand-border px-4 py-2">{t('common.cancel')}</button>
-            <button type="button" onClick={() => void confirmRate()} className="rounded-lg bg-brand-accent text-brand-on-accent px-4 py-2">{t('common.confirm')}</button>
+            <button type="button" disabled={!impact.isSuccess || impact.isFetching} onClick={() => void confirmRate()} className="rounded-lg bg-brand-accent text-brand-on-accent px-4 py-2 disabled:opacity-50">{t('common.confirm')}</button>
           </div>
         </div>
       </Dialog>}

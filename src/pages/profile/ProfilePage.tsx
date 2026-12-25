@@ -54,13 +54,13 @@ export const ProfilePage = () => {
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       {error && <QueryErrorState onRetry={() => void refresh()} />}
-      <h2 className="text-2xl font-bold text-brand-accent tracking-tight">{t('profile.title')}</h2>
+      <h1 className="text-2xl font-bold text-brand-accent tracking-tight">{t('profile.title')}</h1>
 
       <div className="bg-brand-dark rounded-xl border border-brand-border p-6 sm:p-8 flex flex-col sm:flex-row items-center sm:items-start gap-5 sm:gap-6">
         <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-brand-surface-hover flex items-center justify-center text-xl sm:text-2xl font-bold text-brand-muted shrink-0">
           {initials}
         </div>
-        <div className="min-w-0 break-words text-center sm:text-start space-y-1.5">
+        <div className="min-w-0 [overflow-wrap:anywhere] text-center sm:text-start space-y-1.5">
           <h3 className="text-lg font-semibold text-brand-light">{displayName}</h3>
           <p className="text-sm text-brand-muted">{user.email}</p>
           <span className={roleBadgeClass(role)}>
@@ -77,13 +77,13 @@ export const ProfilePage = () => {
       <div className="bg-brand-dark rounded-xl border border-brand-border p-6 sm:p-8 space-y-5">
         <h4 className="text-sm font-semibold text-brand-muted uppercase tracking-wider">{t('profile.accountDetails')}</h4>
         <div className="space-y-3 divide-y divide-brand-border">
-          <div className="flex items-center justify-between pt-0">
+          <div className="flex flex-wrap items-start justify-between gap-2 pt-0">
             <span className="text-sm text-brand-muted">{t('users.displayName')}</span>
-            <span className="text-sm text-brand-light font-medium">{profile?.display_name || '—'}</span>
+            <span className="min-w-0 max-w-full [overflow-wrap:anywhere] text-sm text-brand-light font-medium">{profile?.display_name || '—'}</span>
           </div>
-          <div className="flex items-center justify-between pt-3">
+          <div className="flex flex-wrap items-start justify-between gap-2 pt-3">
             <span className="text-sm text-brand-muted">{t('auth.email')}</span>
-            <span className="text-sm text-brand-light font-mono">{user.email}</span>
+            <span dir="ltr" className="min-w-0 max-w-full [overflow-wrap:anywhere] text-sm text-brand-light font-mono">{user.email}</span>
           </div>
           <div className="flex items-center justify-between pt-3">
             <span className="text-sm text-brand-muted">{t('users.role')}</span>

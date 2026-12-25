@@ -162,7 +162,7 @@ export const SupplierList = () => {
         {/* Search + Add Button */}
         <motion.div variants={fadeSlideUp} className="flex gap-3 items-stretch lg:items-center">
           <div className="relative flex-1 lg:flex-none lg:w-72">
-            <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-brand-muted">
+            <div aria-hidden="true" className="absolute inset-y-0 start-0 ps-4 flex items-center pointer-events-none text-brand-muted">
               <MagnifyingGlass size={16} weight="bold" />
             </div>
             <label htmlFor="sup-search" className="sr-only">{t('common.search')}</label>
@@ -172,7 +172,7 @@ export const SupplierList = () => {
               placeholder={t('common.search')}
               value={search}
               onChange={(e) => { setSearch(e.target.value); setVisibleCount(40); }}
-              className="w-full pl-11 pr-4 py-3 bg-brand-dark/60 backdrop-blur-xl border border-brand-border/30 rounded-2xl text-sm text-brand-light placeholder-brand-muted hover:border-brand-accent/20 focus:outline-none focus:ring-2 focus:ring-brand-accent/15 focus:border-brand-accent/40 transition-all duration-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_2px_8px_-2px_rgba(0,0,0,0.15)]"
+              className="w-full ps-11 pe-4 py-3 bg-brand-dark/60 backdrop-blur-xl border border-brand-border/30 rounded-2xl text-sm text-brand-light placeholder-brand-muted hover:border-brand-accent/20 focus:outline-none focus:ring-2 focus:ring-brand-accent/15 focus:border-brand-accent/40 transition-all duration-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.04),0_2px_8px_-2px_rgba(0,0,0,0.15)]"
             />
           </div>
 

@@ -1,6 +1,20 @@
 import { supabase } from '@/lib/supabase';
 import { withTimeout } from '@/lib/supabase-utils';
-import type { AccountReconciliation, AdminUser, CreateUserInput, UpdateUserInput } from '@/types/user-management';
+import type { AccountReconciliation, AdminUser, AdminUsersPage, CreateUserInput, UpdateUserInput } from '@/types/user-management';
+import { z } from 'zod';
+
+const profileSchema = z.object({
+  id: z.string(), email: z.string().nullable(), display_name: z.string().nullable(),
+  role: z.enum(['admin', 'manager', 'cashier']), is_active: z.boolean(),
+  created_at: z.string(), updated_at: z.string(),
+});
+const usersPageSchema = z.object({
+  users: z.array(z.object({
+    id: z.string(), email: z.string().nullable(), createdAt: z.string(),
+    lastSignIn: z.string().nullable(), profile: profileSchema.nullable(),
+  })),
+  nextPage: z.number().int().positive().nullable(),
+});
 
 const functionUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/manage-users`;
 const ADMIN_API_TIMEOUT_MS = 15000;
@@ -73,6 +87,8 @@ export const adminApi = {
     { status: 'pending' | 'failed' } | { status: 'complete'; id: string; email: string }
   >('recover-create-user', { method: 'POST', body: JSON.stringify({ operationId }) }),
   listUsers: () => callAdminApi<AdminUser[]>('users'),
+  listUsersPage: async (page: number): Promise<AdminUsersPage> =>
+    usersPageSchema.parse(await callAdminApi<unknown>('users-page?page=' + page)),
   listReconciliations: () => callAdminApi<AccountReconciliation[]>('reconciliations'),
   resolveReconciliation: (id: string) => callAdminApi<{ resolved: boolean }>('resolve-reconciliation', {
     method: 'POST', body: JSON.stringify({ id }),

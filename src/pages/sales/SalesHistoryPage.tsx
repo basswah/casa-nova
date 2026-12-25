@@ -35,7 +35,14 @@ interface SelectedItem {
   priceSyp: number;
   totalUsd: number;
   totalSyp: number;
+  name: string;
 }
+
+const roundMoney = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
+const refundForQuantity = (item: SelectedItem, quantity: number) => ({
+  usd: roundMoney(item.totalUsd - roundMoney((item.maxQty - quantity) * item.priceUsd)),
+  syp: roundMoney(item.totalSyp - roundMoney((item.maxQty - quantity) * item.priceSyp)),
+});
 
 const formatSyp = (amount: number) => `${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} SYP`;
 
@@ -58,12 +65,14 @@ export const SalesHistoryPage = () => {
   const linkedDate = dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : null;
   const { data: orders = [], isLoading, error: ordersError, refetch: refetchOrders } = useSalesOrders();
   // Bulk-fetch all order items in a single query (no N+1 per card).
-  const { data: itemsByOrder, error: itemsError, refetch: refetchItems } = useSalesOrdersItems(orders.map((o) => o.id));
+  const { data: itemsByOrder, isLoading: itemsLoading, error: itemsError, refetch: refetchItems } = useSalesOrdersItems(orders.map((o) => o.id));
   const [expandedId, setExpandedId] = useState<string | null>(linkedOrder);
   const [selectedItems, setSelectedItems] = useState<Record<string, SelectedItem[]>>({});
   const [batchTarget, setBatchTarget] = useState<{ soId: string; singleItem?: SelectedItem } | null>(null);
   const [batchReason, setBatchReason] = useState('');
+  const [returnQuantities, setReturnQuantities] = useState<Record<string, number>>({});
   const [searchQuery, setSearchQuery] = useState(linkedOrder ?? '');
+  const [visibleCount, setVisibleCount] = useState(50);
   const [returnError, setReturnError] = useState<string | null>(null);
   const [pendingReturn, setPendingReturn] = useState<Omit<BatchReturnInput, 'operation_id'> | null>(null);
   const [showCancelled, setShowCancelled] = useState(Boolean(linkedOrder));
@@ -91,7 +100,7 @@ export const SalesHistoryPage = () => {
     window.addEventListener(pendingOperationEvent, onResolved);
     return () => window.removeEventListener(pendingOperationEvent, onResolved);
   }, []);
-  const { data: allProducts } = useProductNames();
+  const { data: allProducts, isLoading: namesLoading, error: namesError, refetch: refetchNames } = useProductNames();
   const addToast = useToastStore((s) => s.addToast);
 
   const productNameMap = useMemo(() => {
@@ -105,20 +114,21 @@ export const SalesHistoryPage = () => {
   }, [allProducts]);
 
   const filteredOrders = useMemo(() => {
-    if (!searchQuery) return activeOrders;
+    if (!searchQuery.trim()) return activeOrders;
     const q = searchQuery.toLowerCase().trim();
     return activeOrders.filter((order) => {
       if (order.id.toLowerCase().includes(q)) return true;
       const items = itemsByOrder?.get(order.id) ?? [];
       return items.some((item) => {
-        const name = item.product_id ? productNameMap.get(item.product_id) : null;
+        const name = item.product_name_snapshot ?? (item.product_id ? productNameMap.get(item.product_id) : null);
         return name?.toLowerCase().includes(q);
       });
     });
   }, [activeOrders, searchQuery, itemsByOrder, productNameMap]);
 
-  const totalUsd = activeOrders.reduce((s, o) => s + o.total_usd, 0);
-  const totalSyp = activeOrders.reduce((s, o) => s + o.total_syp, 0);
+  const completedOrders = activeOrders.filter(o => o.status === 'completed');
+  const totalUsd = completedOrders.reduce((s, o) => s + o.total_usd, 0);
+  const totalSyp = completedOrders.reduce((s, o) => s + o.total_syp, 0);
 
   useEffect(() => { document.title = `${t('nav.title')} — ${t('sales.title')}`; }, [t]);
 
@@ -148,6 +158,7 @@ export const SalesHistoryPage = () => {
             priceSyp: item.unit_price_syp,
             totalUsd: item.line_total_usd,
             totalSyp: item.line_total_syp,
+            name: item.product_name_snapshot ?? productNameMap.get(item.product_id!) ?? item.product_id!,
           },
         ],
       };
@@ -169,7 +180,7 @@ export const SalesHistoryPage = () => {
       items: items.map((s) => ({
         item_id: s.itemId,
         product_id: s.productId,
-        quantity: s.maxQty,
+        quantity: returnQuantities[s.itemId] ?? s.maxQty,
         unit_price_usd: s.priceUsd,
         unit_price_syp: s.priceSyp,
       })),
@@ -191,6 +202,7 @@ export const SalesHistoryPage = () => {
   };
 
   const handleSingleReturn = (soId: string, item: SelectedItem) => {
+    setReturnQuantities({});
     setBatchTarget({ soId, singleItem: item });
   };
 
@@ -198,12 +210,15 @@ export const SalesHistoryPage = () => {
     if (pendingReturn) return;
     setBatchTarget(null);
     setBatchReason('');
+    setReturnQuantities({});
     setReturnError(null);
   };
 
   const handleExpandedChange = (orderId: string | null) => {
     setExpandedId(orderId);
   };
+
+  if (ordersError && orders.length === 0) return <QueryErrorState onRetry={() => void refetchOrders()} />;
 
   if (isLoading) {
     return (
@@ -244,9 +259,10 @@ export const SalesHistoryPage = () => {
   return (
     <>
       <div className="max-w-5xl mx-auto space-y-6 md:space-y-8">
-        {(ordersError || itemsError) && <QueryErrorState onRetry={() => {
+        {(ordersError || itemsError || namesError) && <QueryErrorState onRetry={() => {
           if (ordersError) void refetchOrders();
           if (itemsError) void refetchItems();
+          if (namesError) void refetchNames();
         }} />}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
@@ -258,7 +274,7 @@ export const SalesHistoryPage = () => {
             </p>
           </div>
           <div className="relative w-full sm:w-56">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-brand-muted">
+            <div aria-hidden="true" className="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none text-brand-muted">
               <MagnifyingGlass size={14} weight="bold" />
             </div>
             <label htmlFor="sales-search" className="sr-only">{t('common.search')}</label>
@@ -267,8 +283,8 @@ export const SalesHistoryPage = () => {
               type="text"
               placeholder={t('sales.searchPlaceholder', { defaultValue: 'Search by product name…' })}
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-brand-dark/60 backdrop-blur-sm border border-brand-border/40 rounded-xl text-sm text-brand-light placeholder-brand-muted focus:outline-none focus:ring-2 focus:ring-brand-accent/20 focus:border-brand-accent/50 hover:border-brand-accent/20 transition-all duration-300 ease-out-expo shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+              onChange={(e) => { setSearchQuery(e.target.value); setVisibleCount(50); }}
+              className="w-full ps-10 pe-4 py-2.5 bg-brand-dark/60 backdrop-blur-sm border border-brand-border/40 rounded-xl text-sm text-brand-light placeholder-brand-muted focus:outline-none focus:ring-2 focus:ring-brand-accent/20 focus:border-brand-accent/50 hover:border-brand-accent/20 transition-all duration-300 ease-out-expo shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
             />
           </div>
         </div>
@@ -321,7 +337,7 @@ export const SalesHistoryPage = () => {
               </div>
               <span className="text-[10px] font-medium text-brand-muted/60 uppercase tracking-widest">{t('common.orders', { defaultValue: 'Orders' })}</span>
             </div>
-            <p className="text-xl md:text-2xl font-bold font-mono text-brand-light tracking-tight">{orders.length}</p>
+              <p className="text-xl md:text-2xl font-bold font-mono text-brand-light tracking-tight">{activeOrders.length}</p>
             <p className="text-[10px] text-brand-muted mt-1 tracking-tight">{t('common.total', { defaultValue: 'Total' })}</p>
           </motion.div>
 
@@ -354,8 +370,9 @@ export const SalesHistoryPage = () => {
           </motion.div>
         </motion.div>
 
-        {!isLoading && filteredOrders.length === 0 && (
-          <EmptyState title={t('sales.noOrders')} />
+        {(itemsLoading || (searchQuery.trim() && namesLoading)) && <p role="status">{t('common.loading')}</p>}
+        {!ordersError && !itemsError && !itemsLoading && !(searchQuery.trim() && (namesError || namesLoading)) && filteredOrders.length === 0 && (
+          <EmptyState title={t(searchQuery.trim() ? 'sales.noSearchResults' : 'sales.noOrders')} />
         )}
 
         {filteredOrders.length > 0 && (
@@ -365,7 +382,7 @@ export const SalesHistoryPage = () => {
             initial="initial"
             animate="animate"
           >
-            {filteredOrders.map((order) => (
+            {filteredOrders.slice(0, visibleCount).map((order) => (
               <OrderCard
                 key={order.id}
                 order={order}
@@ -374,13 +391,15 @@ export const SalesHistoryPage = () => {
                 selectedItems={selectedItems[order.id] ?? []}
                 onToggleItem={(item) => handleToggleItem(order.id, item)}
                 onReturn={(item) => handleSingleReturn(order.id, item)}
-                onBatchReturn={() => setBatchTarget({ soId: order.id })}
+                onBatchReturn={() => { setReturnQuantities({}); setBatchTarget({ soId: order.id }); }}
                 productNameMap={productNameMap}
                 items={itemsByOrder?.get(order.id) ?? []}
               />
             ))}
           </motion.div>
         )}
+        {filteredOrders.length > visibleCount && <button type="button" className="text-sm text-brand-accent underline"
+          onClick={() => setVisibleCount(count => count + 50)}>{t('sales.showMore')}</button>}
       </div>
 
       <AnimatePresence>
@@ -409,29 +428,35 @@ export const SalesHistoryPage = () => {
               </div>
 
               <div className="p-5 space-y-3">
-                <p className="text-xs text-brand-muted">{t('sales.fullAvailableReturn')}</p>
+                <p className="text-xs text-brand-muted">{t('sales.chooseReturnQuantity')}</p>
                 {reviewItems.map((s) => (
                   <div
                     key={s.itemId}
                     className="flex justify-between items-center bg-brand-black/30 rounded-lg md:rounded-xl p-3.5 border border-brand-border/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-mono text-brand-light/80 truncate">{productNameMap.get(s.productId) ?? s.productId.slice(0, 8)}</p>
+                      <p className="text-xs font-mono text-brand-light/80 break-words">{s.name}</p>
                       <p className="text-[10px] text-brand-muted mt-0.5">
-                        {t('common.quantity')}: <span className="font-mono text-brand-light/60">{s.maxQty}</span>
+                        <label htmlFor={`return-qty-${s.itemId}`}>{t('common.quantity')}</label>{' '}
+                        <input id={`return-qty-${s.itemId}`} type="number" min={1} max={s.maxQty} step={1}
+                          value={returnQuantities[s.itemId] ?? s.maxQty} disabled={!!pendingReturn}
+                          aria-describedby={`return-max-${s.itemId}`}
+                          className="ms-2 w-20 min-h-11 rounded-lg border border-brand-border bg-brand-dark px-2 text-sm text-brand-light focus-visible:outline-2 focus-visible:outline-brand-accent"
+                          onChange={e => setReturnQuantities(prev => ({ ...prev, [s.itemId]: Number(e.target.value) }))} />
+                        <span id={`return-max-${s.itemId}`} className="block text-xs">{t('sales.returnMax', { max: s.maxQty })}</span>
                       </p>
                     </div>
                     <div className="text-xs font-mono text-brand-light font-semibold tabular-nums text-end">
                       <p>{t('sales.refundAmount')}</p>
-                      <p>{`$${s.totalUsd.toFixed(2)}`}</p>
-                      <p>{formatSyp(s.totalSyp)}</p>
+                      <p>{`$${refundForQuantity(s, returnQuantities[s.itemId] ?? s.maxQty).usd.toFixed(2)}`}</p>
+                      <p>{formatSyp(refundForQuantity(s, returnQuantities[s.itemId] ?? s.maxQty).syp)}</p>
                     </div>
                   </div>
                 ))}
                 <div className="text-sm font-semibold text-brand-light" aria-live="polite">
                   <p>{t('sales.returnTotal')}</p>
-                  <p>{`$${reviewItems.reduce((sum, item) => sum + item.totalUsd, 0).toFixed(2)}`}</p>
-                  <p>{formatSyp(reviewItems.reduce((sum, item) => sum + item.totalSyp, 0))}</p>
+                  <p>{`$${reviewItems.reduce((sum, item) => sum + refundForQuantity(item, returnQuantities[item.itemId] ?? item.maxQty).usd, 0).toFixed(2)}`}</p>
+                  <p>{formatSyp(reviewItems.reduce((sum, item) => sum + refundForQuantity(item, returnQuantities[item.itemId] ?? item.maxQty).syp, 0))}</p>
                 </div>
               </div>
 
@@ -473,7 +498,10 @@ export const SalesHistoryPage = () => {
                         setReturnError(null);
                       });
                     }}
-                    disabled={createReturn.isPending}
+                    disabled={createReturn.isPending || reviewItems.some(item => {
+                      const quantity = returnQuantities[item.itemId] ?? item.maxQty;
+                      return !Number.isInteger(quantity) || quantity < 1 || quantity > item.maxQty;
+                    })}
                     className="w-full py-3 bg-brand-accent text-brand-on-accent font-semibold rounded-xl text-sm tracking-wide hover:bg-[var(--clr-accent-hover)] hover:shadow-[0_0_28px_-6px_rgba(6,61,57,0.3)] hover:-translate-y-0.5 transition-all duration-300 ease-out-expo disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:shadow-none disabled:hover:-translate-y-0 active:scale-[0.97]"
                   >
                     {createReturn.isPending ? (
@@ -510,6 +538,8 @@ interface OrderCardProps {
 
 const OrderCard = ({ order, expanded, onToggle, selectedItems, onToggleItem, onReturn, onBatchReturn, productNameMap, items }: OrderCardProps) => {
   const { t, i18n } = useTranslation();
+  const itemName = (item: SalesOrderItem) => item.product_name_snapshot
+    ?? productNameMap.get(item.product_id ?? '') ?? item.product_id ?? t('common.unknown');
   const activeItems = useMemo(() => items.filter((item) => item.quantity > 0), [items]);
   const allReturned = items.length > 0 && activeItems.length === 0;
 
@@ -520,6 +550,8 @@ const OrderCard = ({ order, expanded, onToggle, selectedItems, onToggleItem, onR
     >
       <button
         onClick={onToggle}
+        aria-expanded={expanded}
+        aria-controls={`sale-details-${order.id}`}
         className="w-full flex items-center justify-between p-4 md:p-5 hover:bg-brand-black/20 transition-colors duration-200"
       >
         <div className="flex items-center gap-4 min-w-0">
@@ -530,6 +562,7 @@ const OrderCard = ({ order, expanded, onToggle, selectedItems, onToggleItem, onR
             <p className="text-xs md:text-sm text-brand-muted tracking-tight">
               {formatStoreDisplayDate(order.order_date, i18n?.resolvedLanguage ?? i18n?.language ?? 'en')}
             </p>
+            <p className="text-xs font-mono text-brand-muted break-all">#{order.id}</p>
             <p className="text-xs md:text-sm text-brand-muted mt-0.5">
               <span className="text-brand-light font-medium font-mono">${order.total_usd.toFixed(2)}</span>
               <span className="mx-1.5 text-brand-muted">/</span>
@@ -547,14 +580,10 @@ const OrderCard = ({ order, expanded, onToggle, selectedItems, onToggleItem, onR
             <span className={`w-1.5 h-1.5 rounded-full ${
               order.status === 'completed' ? 'bg-green-400' : 'bg-red-400'
             }`} />
-            {order.status === 'completed' ? t('sales.completed') : t('sales.cancelled')}
+            {allReturned ? t('sales.returned') : order.status === 'completed' ? t('sales.completed') : t('sales.cancelled')}
           </span>
-          {allReturned && (
-            <span className="text-[10px] font-medium text-brand-muted uppercase tracking-wider">
-              {t('sales.returned', { defaultValue: 'Returned' })}
-            </span>
-          )}
           <motion.div
+            id={`sale-details-${order.id}`}
             animate={{ rotate: expanded ? 180 : 0 }}
             transition={{ duration: 0.25, ease: easeOutExpo }}
             className="text-brand-muted"
@@ -619,7 +648,7 @@ const OrderCard = ({ order, expanded, onToggle, selectedItems, onToggleItem, onR
                               <button
                                 onClick={() => onToggleItem(item)}
                                 disabled={!item.product_id}
-                                aria-label={`${t('common.select')}: ${productNameMap.get(item.product_id ?? '') ?? item.product_id}`}
+                                aria-label={`${t('common.select')}: ${itemName(item)}`}
                                 aria-pressed={isSelected}
                                 className={`w-10 h-10 rounded border-2 flex items-center justify-center transition-all duration-150 active:scale-[0.9] ${
                                   isSelected
@@ -630,8 +659,9 @@ const OrderCard = ({ order, expanded, onToggle, selectedItems, onToggleItem, onR
                                 {isSelected && <Check size={12} weight="bold" className="text-brand-on-accent" />}
                               </button>
                             </td>
-                            <td className="px-3 md:px-4 py-3 text-xs md:text-sm text-brand-light/80 font-medium truncate max-w-[140px] md:max-w-[200px]">
-                              {productNameMap.get(item.product_id ?? '') ?? item.product_id}
+                            <td className="px-3 md:px-4 py-3 text-xs md:text-sm text-brand-light/80 font-medium break-words max-w-[200px]">
+                              {itemName(item)}
+                              {item.snapshot_source === 'legacy_unknown' && <span className="block text-[10px] text-brand-muted">{t('sales.unverifiedName')}</span>}
                             </td>
                             <td className="px-3 md:px-4 py-3 text-center">
                               <span className="inline-flex items-center justify-center min-w-[24px] h-6 rounded-md bg-brand-black/40 text-[11px] font-mono text-brand-light/80 font-medium leading-none px-1.5">
@@ -653,6 +683,7 @@ const OrderCard = ({ order, expanded, onToggle, selectedItems, onToggleItem, onR
                                   priceSyp: item.unit_price_syp,
                                   totalUsd: item.line_total_usd,
                                   totalSyp: item.line_total_syp,
+                                  name: itemName(item),
                                 })}
                                 disabled={!item.product_id}
                                 className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[10px] font-medium text-brand-accent bg-brand-accent/8 rounded-lg hover:bg-brand-accent/15 transition-all duration-150 active:scale-[0.95]"

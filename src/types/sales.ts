@@ -19,6 +19,8 @@ export interface SalesOrderItem {
   line_total_usd: number;
   line_total_syp: number;
   created_at: string;
+  product_name_snapshot?: string | null;
+  snapshot_source?: string | null;
 }
 
 export type NewSalesOrder = Omit<SalesOrder, 'id' | 'created_at'>;
@@ -53,6 +55,9 @@ export interface ReturnRecord {
   refund_syp: number | null;
   reason: string;
   created_at: string;
+  sales_order_item_id?: string | null;
+  product_name_snapshot?: string | null;
+  snapshot_source?: string | null;
 }
 
 export type NewReturn = Omit<ReturnRecord, 'id' | 'created_at'>;

@@ -18,6 +18,7 @@ vi.mock('@/lib/supabase', () => ({
   isCurrentAuthSession: () => true,
   resetLocalAuthSession: vi.fn(),
   authLogoutEventKey: 'casa-nova:auth-logout',
+  authStorageKey: 'test-auth-token',
 }));
 
 const user: User = {

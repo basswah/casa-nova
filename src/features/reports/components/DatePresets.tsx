@@ -5,6 +5,7 @@ import { motion, type Variants } from 'framer-motion';
 import { CalendarDots, CaretDown, ArrowRight, X, Check } from '@phosphor-icons/react';
 import { useAvailableMonths } from '@/features/reports/hooks/useReports';
 import type { DateRange } from '@/types/reports';
+import { isReportDateRange } from '@/features/reports/services/date-range';
 import { addCalendarDays, formatStoreDate } from '@/lib/store-day';
 import { QueryErrorState } from '@/features/shared/components/QueryErrorState';
 
@@ -53,7 +54,8 @@ const staggerItem: Variants = {
 export const DatePresets = ({ value, onChange }: DatePresetsProps) => {
   const { t } = useTranslation();
   const [showPicker, setShowPicker] = useState(false);
-  const [pickerMode, setPickerMode] = useState<'month' | 'year'>('month');
+  const [pickerMode, setPickerMode] = useState<'month' | 'year' | 'range'>('range');
+  const [customRange, setCustomRange] = useState(value);
   const { data: availableMonths = [], error, refetch } = useAvailableMonths();
 
   const currentYear = Number(today().slice(0, 4));
@@ -73,19 +75,22 @@ export const DatePresets = ({ value, onChange }: DatePresetsProps) => {
     [availableMonths, selectedYear]
   );
 
-  const hasSelection = pickerMode === 'month' ? availMonthsForYear.includes(selectedMonth) : true;
+  const hasSelection = pickerMode === 'month' ? availMonthsForYear.includes(selectedMonth) : pickerMode === 'range' ? isReportDateRange(customRange) : true;
 
   const close = useCallback(() => setShowPicker(false), []);
 
   const handleApply = useCallback(() => {
-    if (pickerMode === 'month') {
+    if (pickerMode === 'range') {
+      if (!isReportDateRange(customRange)) return;
+      onChange(customRange);
+    } else if (pickerMode === 'month') {
       if (!availMonthsForYear.includes(selectedMonth)) return;
       onChange(monthRange(selectedYear, selectedMonth));
     } else {
       onChange(fullYear(selectedYear));
     }
     close();
-  }, [pickerMode, availMonthsForYear, selectedMonth, selectedYear, onChange, close]);
+  }, [pickerMode, customRange, availMonthsForYear, selectedMonth, selectedYear, onChange, close]);
 
   const handleYearClick = useCallback((y: number) => {
     setSelectedYear(y);
@@ -137,6 +142,7 @@ export const DatePresets = ({ value, onChange }: DatePresetsProps) => {
       {/* Mode tabs */}
       <div className="flex gap-1 p-1 bg-brand-black/40 rounded-xl mb-6">
         <button
+          aria-pressed={pickerMode === 'month'}
           onClick={() => setPickerMode('month')}
           className={`flex-1 h-11 text-xs font-semibold rounded-lg transition-all duration-200 active:scale-[0.97] ${
             pickerMode === 'month'
@@ -147,6 +153,7 @@ export const DatePresets = ({ value, onChange }: DatePresetsProps) => {
           {t('reports.byMonth', 'By Month')}
         </button>
         <button
+          aria-pressed={pickerMode === 'year'}
           onClick={() => setPickerMode('year')}
           className={`flex-1 h-11 text-xs font-semibold rounded-lg transition-all duration-200 active:scale-[0.97] ${
             pickerMode === 'year'
@@ -156,10 +163,23 @@ export const DatePresets = ({ value, onChange }: DatePresetsProps) => {
         >
           {t('reports.byYear', 'By Year')}
         </button>
+        <button type="button" aria-pressed={pickerMode === 'range'} onClick={() => setPickerMode('range')}
+          className={`flex-1 h-11 text-xs font-semibold rounded-lg ${pickerMode === 'range' ? 'bg-brand-accent/15 text-brand-accent' : 'text-brand-muted'}`}>
+          {t('reports.customRange', 'Custom')}
+        </button>
       </div>
 
+      {pickerMode === 'range' && <div className="space-y-3 mb-6">
+        <label className="block text-xs text-brand-muted">{t('reports.startDate', 'Start date')}
+          <input type="date" value={customRange.start} onChange={e => setCustomRange({ ...customRange, start: e.target.value })} className="block w-full mt-1 rounded-lg bg-brand-black/40 p-3 text-brand-light" />
+        </label>
+        <label className="block text-xs text-brand-muted">{t('reports.endDate', 'End date')}
+          <input type="date" min={customRange.start} value={customRange.end} onChange={e => setCustomRange({ ...customRange, end: e.target.value })} className="block w-full mt-1 rounded-lg bg-brand-black/40 p-3 text-brand-light" />
+        </label>
+        {!hasSelection && <p role="alert" className="text-xs text-status-warning">{t('reports.invalidRange', 'Choose valid dates in chronological order.')}</p>}
+      </div>}
       {/* Year selector */}
-      <div className="mb-6">
+      {pickerMode !== 'range' && <div className="mb-6">
         <label className="block text-[10px] font-semibold text-brand-muted uppercase tracking-wider mb-3 px-0.5">
           {t('reports.year', 'Year')}
         </label>
@@ -172,6 +192,7 @@ export const DatePresets = ({ value, onChange }: DatePresetsProps) => {
               initial="hidden"
               animate="visible"
               onClick={() => handleYearClick(y)}
+              aria-pressed={selectedYear === y}
               className={`snap-start shrink-0 h-11 px-5 text-xs font-mono font-semibold rounded-xl transition-all duration-200 active:scale-95 ${
                 selectedYear === y
                   ? 'bg-[var(--clr-accent)]/15 text-brand-accent border border-[var(--clr-accent)]/25 shadow-[0_0_12px_-4px_rgba(6,61,57,0.2)]'
@@ -182,7 +203,7 @@ export const DatePresets = ({ value, onChange }: DatePresetsProps) => {
             </motion.button>
           ))}
         </div>
-      </div>
+      </div>}
 
       {/* Month grid */}
       {pickerMode === 'month' && (
@@ -203,6 +224,7 @@ export const DatePresets = ({ value, onChange }: DatePresetsProps) => {
                   animate="visible"
                   onClick={() => { if (hasData) handleMonthClick(i); }}
                   disabled={!hasData}
+                  aria-pressed={sel && hasData}
                   className={`h-12 text-xs font-semibold rounded-xl transition-all duration-200 active:scale-[0.96] flex items-center justify-center gap-1.5 ${
                     sel && hasData
                       ? 'bg-[var(--clr-accent)]/15 text-brand-accent border border-[var(--clr-accent)]/25 shadow-[0_0_12px_-4px_rgba(6,61,57,0.2)]'
@@ -239,7 +261,7 @@ export const DatePresets = ({ value, onChange }: DatePresetsProps) => {
       >
         {pickerMode === 'month'
           ? `${t('reports.viewMonth', 'View')} — ${t(MONTHS_KEYS[selectedMonth])} ${selectedYear}`
-          : `${t('reports.viewYear', 'View Year')} — ${selectedYear}`
+          : pickerMode === 'year' ? `${t('reports.viewYear', 'View Year')} — ${selectedYear}` : t('reports.apply', 'Apply')
         }
         <ArrowRight size={15} weight="bold" />
       </button>
@@ -258,6 +280,7 @@ export const DatePresets = ({ value, onChange }: DatePresetsProps) => {
           return (
             <button
               key={preset.label}
+              aria-pressed={active}
               onClick={() => onChange(range)}
               className={`relative h-10 px-3 sm:px-4 text-xs font-semibold rounded-xl transition-all duration-200 active:scale-95 ${
                 active
@@ -270,7 +293,15 @@ export const DatePresets = ({ value, onChange }: DatePresetsProps) => {
           );
         })}
         <button
-          onClick={() => setShowPicker(!showPicker)}
+          onClick={() => {
+            if (!showPicker) {
+              setCustomRange(value);
+              setSelectedYear(Number(value.start.slice(0, 4)));
+              setSelectedMonth(Number(value.start.slice(5, 7)) - 1);
+              setPickerMode('range');
+            }
+            setShowPicker(!showPicker);
+          }}
           aria-expanded={showPicker}
           className={`h-10 px-3 sm:px-4 text-xs font-semibold rounded-xl transition-all duration-200 flex items-center gap-1.5 active:scale-95 ${
             showPicker
@@ -283,6 +314,7 @@ export const DatePresets = ({ value, onChange }: DatePresetsProps) => {
         </button>
       </div>
 
+      <p className="mt-2 text-xs text-brand-muted" aria-live="polite"><bdi>{value.start} – {value.end}</bdi></p>
       <Dialog open={showPicker} label={t('reports.selectPeriod', 'Select Period')} onClose={close}>
         <div className="w-full max-w-[340px] max-h-[88dvh] overflow-y-auto rounded-2xl border border-brand-border bg-brand-dark p-6 shadow-[var(--shadow-floating)]">
           {pickerContent}

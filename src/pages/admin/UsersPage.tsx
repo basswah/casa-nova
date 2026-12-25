@@ -8,7 +8,7 @@ import type { AdminUser } from '@/types/user-management';
 
 export const UsersPage = () => {
   const { t } = useTranslation();
-  const { users, loading, error, refresh } = useUsers();
+  const { users, loading, error, refresh, hasNextPage, loadingMore, loadMoreError, loadMore } = useUsers();
   const [editUser, setEditUser] = useState<AdminUser | null>(null);
   const [showAdd, setShowAdd] = useState(false);
 
@@ -29,6 +29,11 @@ export const UsersPage = () => {
       <p className="text-sm text-brand-muted">{t('users.managementNotice')}</p>
 
       <UsersTable users={users} loading={loading} error={error} onEdit={setEditUser} onRefresh={refresh} />
+      {loadMoreError && <p role="alert" className="text-sm text-status-danger">{t('users.loadError')}</p>}
+      {hasNextPage && <button type="button" disabled={loadingMore} onClick={() => void loadMore()}
+        className="rounded-lg border border-brand-border px-4 py-2 text-sm text-brand-light disabled:opacity-50">
+        {loadingMore ? t('common.loading') : t('users.loadMore')}
+      </button>}
       <AccountReconciliations />
 
       {(showAdd || editUser) && (

@@ -26,12 +26,12 @@ export const ShortcutsHelp = () => {
       <div className="bg-brand-dark rounded-xl p-6 w-full max-w-sm relative shadow-[var(--shadow-floating)]">
         <button
           onClick={() => setShow(false)}
-          className="absolute top-3 right-3 text-brand-muted hover:text-brand-accent transition-colors duration-150 text-lg leading-none"
+          className="absolute top-3 end-3 min-h-8 min-w-8 text-brand-muted hover:text-brand-accent transition-colors duration-150 text-lg leading-none"
           aria-label={t('common.close')}
         >
           ×
         </button>
-        <h2 className="mb-4 text-lg font-bold text-brand-accent">{t('common.shortcuts')}</h2>
+        <h2 className="mb-4 pe-8 text-lg font-bold text-brand-accent">{t('common.shortcuts')}</h2>
         <ul className="space-y-2 text-sm">
           <li className="flex justify-between">
             <span className="text-brand-muted">Alt+1</span>

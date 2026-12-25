@@ -16,7 +16,7 @@ export const POFormHeader = ({ supplierId, suppliers, onChange }: POFormHeaderPr
         {t('purchases.supplier')}
       </label>
       <div className="relative">
-        <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-brand-muted">
+        <div aria-hidden="true" className="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none text-brand-muted">
           <Building size={16} />
         </div>
         <select
@@ -24,7 +24,7 @@ export const POFormHeader = ({ supplierId, suppliers, onChange }: POFormHeaderPr
           data-dialog-autofocus
           value={supplierId}
           onChange={(e) => onChange(e.target.value)}
-          className="w-full pl-10 pr-4 py-2.5 bg-brand-dark border border-brand-border rounded-xl text-sm text-brand-light focus:outline-none focus:ring-2 focus:ring-brand-accent/25 focus:border-brand-accent/60 hover:border-brand-accent/20 transition-all duration-300 ease-out-expo appearance-none"
+          className="w-full ps-10 pe-4 py-2.5 bg-brand-dark border border-brand-border rounded-xl text-sm text-brand-light focus:outline-none focus:ring-2 focus:ring-brand-accent/25 focus:border-brand-accent/60 hover:border-brand-accent/20 transition-all duration-300 ease-out-expo appearance-none"
         >
           <option value="">{t('purchases.selectSupplier')}</option>
           {suppliers.map((s) => (

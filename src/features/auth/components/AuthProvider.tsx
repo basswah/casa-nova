@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  supabase, subscribeAuthClient, rememberAuthSession, resetLocalAuthSession, authLogoutEventKey, isCurrentAuthSession,
+  supabase, subscribeAuthClient, rememberAuthSession, resetLocalAuthSession, authLogoutEventKey, authStorageKey, isCurrentAuthSession,
 } from '@/lib/supabase';
 import { withTimeout, DEFAULT_TIMEOUT_MS } from '@/lib/supabase-utils';
 import { useAppStore } from '@/store/rootStore';
@@ -49,6 +49,23 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       syncUser(session?.user ?? null);
     });
 
+    const syncStorage = (event: StorageEvent) => {
+      if (event.key !== authStorageKey || client !== supabase) return;
+      if (!event.newValue) {
+        const user = useAppStore.getState().user;
+        syncUser(null);
+        if (user) resetLocalAuthSession(user.id, false);
+        return;
+      }
+      try { sessionStorage.removeItem('casa-nova:local-signed-out'); } catch { return; }
+      void client.auth.getSession().then(({ data }) => {
+        if (client !== supabase) return;
+        rememberAuthSession(data.session);
+        syncUser(data.session?.user ?? null);
+      }).catch(() => { /* A later auth event can restore the session. */ });
+    };
+    window.addEventListener('storage', syncStorage);
+
     const restoreUser = async () => {
       try {
         const { data: { user }, error } = await withTimeout(
@@ -63,6 +80,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     return () => {
       active = false;
+      window.removeEventListener('storage', syncStorage);
       subscription.unsubscribe();
     };
   }, [queryClient, setUser, generation]);

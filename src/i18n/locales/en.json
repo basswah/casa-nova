@@ -319,6 +319,14 @@
     "showMore": "Show more suppliers"
   },
   "settings": {
+    "characterLimit": "Maximum {{count}} characters",
+    "saveRate": "Save exchange rate",
+    "saveStoreInfo": "Save store information",
+    "impactCount": "Estimated affected products: {{count}}",
+    "impactUnavailable": "Could not load the catalog count. Retry before confirming.",
+    "invalidStoreInfo": "Enter a store name (up to 120 characters) and address (up to 500 characters).",
+    "writeRejected": "The settings could not be saved. Check the values and try again.",
+    "rateLimits": "Enter a positive rate up to 1,000,000,000 with at most 6 decimal places.",
     "reviewRate": "Review exchange rate",
     "rateImpact": "Changing {{previous}} to {{next}} SYP per USD recalculates the SYP prices and costs of all products. Historical invoices remain unchanged.",
     "rateChanged": "The saved rate changed. Review the current rate before trying again.",
@@ -396,7 +404,17 @@
     "selectPeriod": "Select Period",
     "close": "Close",
     "subtitle": "Real-time sales analytics and insights",
-    "topProductsDesc": "Best performers in the selected period"
+    "topProductsDesc": "Best performers in the selected period",
+    "historicalSyp": "Historical SYP profit",
+    "missingHistoricalCost": "Historical SYP cost is unavailable for this period.",
+    "returnActivity": "Returns by return date",
+    "returnActivityDescription": "Sales totals reflect remaining sales by sale date. This activity records refunds on the date of return.",
+    "returnLines": "return lines",
+    "unknownRefunds": "Some historical refund amounts are unavailable. Displayed amounts include known refunds only.",
+    "startDate": "Start date",
+    "endDate": "End date",
+    "invalidRange": "Choose valid dates in chronological order.",
+    "apply": "Apply"
   },
   "categories": {
     "title": "Categories",
@@ -464,6 +482,10 @@
     "searchPlaceholder": "Search by product name…",
     "title": "Sales History",
     "noOrders": "No sales recorded yet",
+    "noSearchResults": "No sales match your search.",
+    "showMore": "Show more sales",
+    "chooseReturnQuantity": "Choose the quantity to return for each item.",
+    "unverifiedName": "Sale-time name unverified",
     "orderDate": "Date",
     "orderTotal": "Total",
     "completed": "Completed",
@@ -481,7 +503,7 @@
     "returnWarning": "Products will be returned to stock and the invoice total will be adjusted.",
     "returned": "Returned",
     "allReturned": "All items have been returned.",
-    "showCancelled": "Show returned orders",
+    "showCancelled": "Show cancelled and returned orders",
     "storeDateFilter": "Store date: {{date}}",
     "clearStoreDate": "Clear date filter"
   },
@@ -489,6 +511,11 @@
     "title": "Returns History",
     "records": "Records",
     "noReturns": "No returns recorded yet",
+    "noSearchResults": "No returns match your search.",
+    "showMore": "Show more return lines",
+    "lines": "return lines",
+    "invoices": "invoices",
+    "invalidRows": "{{count}} invalid return records were excluded. Retry or review the records.",
     "returnDate": "Return Date",
     "saleDate": "Sale Date",
     "invoice": "Invoice",
@@ -538,6 +565,11 @@
     "redirecting": "Authenticating..."
   },
   "users": {
+    "loadMore": "Load more users",
+    "loadError": "Could not load users. Please retry.",
+    "writeRejected": "The account change was rejected. Check the details and try again.",
+    "updateUncertain": "The update could not be confirmed. Close this form and review the account and account reviews before editing again.",
+    "closeAndReview": "Close and review account",
     "title": "User Management",
     "managementNotice": "Only the General Manager can create accounts and change their roles or passwords.",
     "missingProfile": "Store profile missing. Review this account before editing.",
@@ -617,6 +649,9 @@
     "unknownSupplier": "Unknown Supplier",
     "settledSuccess": "Settled with {{supplier}}: ${{amount}}",
     "itemSettled": "Sale settled: ${{amount}}",
-    "settleError": "Failed to settle sale"
+    "settleError": "Failed to settle sale",
+    "saleLines": "Sale lines",
+    "returnAdjustments": "Return adjustments",
+    "verifiedSuppliers": "Verified suppliers"
   }
 }

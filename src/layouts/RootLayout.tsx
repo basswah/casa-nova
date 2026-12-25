@@ -214,14 +214,14 @@ export const RootLayout = () => {
               onClick={() => setMobileOpen(false)}
               className="flex items-center gap-3 p-3 rounded-lg bg-brand-surface-hover/50 hover:bg-brand-surface-hover transition-colors duration-200 mb-6"
             >
-              <div className="w-10 h-10 rounded-full bg-brand-surface-hover flex items-center justify-center text-sm font-medium text-brand-muted">
+              <div className="w-10 h-10 shrink-0 rounded-full bg-brand-surface-hover flex items-center justify-center text-sm font-medium text-brand-muted">
                 {initials}
               </div>
               <div className="flex flex-col min-w-0">
-                <span className="text-sm font-medium text-brand-light truncate">
+                <span dir="auto" title={profile?.display_name || user.email} className="text-sm font-medium text-brand-light line-clamp-2 [overflow-wrap:anywhere]">
                   {profile?.display_name || user.email}
                 </span>
-                <span className="text-xs text-brand-muted truncate">
+                <span dir="ltr" title={user.email} className="text-xs text-brand-muted line-clamp-2 [overflow-wrap:anywhere]">
                   {user.email}
                 </span>
               </div>

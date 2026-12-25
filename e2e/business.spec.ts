@@ -241,15 +241,15 @@ test('settings validate an exchange rate and save store information', async ({ p
   const rate=page.locator('#er-rate');
   await expect(rate).toHaveValue('12500');
   await rate.fill('0');
-  await page.getByRole('button',{name:'Save',exact:true}).first().click();
+  await page.getByRole('button',{name:'Save exchange rate',exact:true}).click();
   expect(requests.some(request=>request.table==='save_settings_v2')).toBe(false);
   await rate.fill('13000');
-  await page.getByRole('button',{name:'Save',exact:true}).first().click();
+  await page.getByRole('button',{name:'Save exchange rate',exact:true}).click();
   await page.getByRole('dialog',{name:'Review exchange rate'}).getByRole('button',{name:'Confirm'}).click();
   await expect.poll(()=>tables.settings.find(row=>row.key==='exchange_rate')?.value).toBe('13000');
   await page.locator('#si-name').fill('Updated store');
   await page.locator('#si-address').fill('Updated address');
-  await page.getByRole('button',{name:'Save',exact:true}).last().click();
+  await page.getByRole('button',{name:'Save store information',exact:true}).click();
   await expect.poll(()=>tables.settings.find(row=>row.key==='store_name')?.value).toBe('Updated store');
   await expect.poll(()=>tables.settings.find(row=>row.key==='store_address')?.value).toBe('Updated address');
 });

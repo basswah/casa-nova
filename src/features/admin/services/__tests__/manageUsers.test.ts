@@ -30,7 +30,7 @@ const setup = (role: string, active = true) => {
       getUser:vi.fn().mockResolvedValue({data:{user:{id:CALLER_ID,
         user_metadata:{role:'admin'},app_metadata:{role:'admin'}}},error:null}),
       admin:{
-        listUsers:vi.fn().mockResolvedValue({data:{users:[]},error:null}),
+        listUsers:vi.fn().mockResolvedValue({data:{users:[] as {id:string;email:string;created_at:string;last_sign_in_at?:string}[]},error:null}),
         updateUserById:vi.fn().mockResolvedValue({data:{},error:null}),
         createUser:vi.fn().mockResolvedValue({data:{user:{id:TARGET_ID,email:'new@example.com'}},error:null}),
         deleteUser:vi.fn().mockResolvedValue({data:{},error:null}),
@@ -43,6 +43,7 @@ const setup = (role: string, active = true) => {
           insert:table==='admin_user_update_failures'?auditInsert:vi.fn(),
         select:()=>query,
         eq:(_column:string,value:string)=>{id=value;return query;},
+        in:()=>query,
         single:async()=>({data:profiles.get(id) ?? null,error:null}),
         then:(resolve:(value:unknown)=>unknown)=>Promise.resolve({data:[...profiles.values()],error:null}).then(resolve),
       };
@@ -60,12 +61,20 @@ const setup = (role: string, active = true) => {
   const request = (body:object, token:string|null = 'verified-token', action='update-user', method='PATCH') => handler!(new Request(
     `https://project.supabase.co/functions/v1/manage-users/${action}`,{
       method,headers:{'Content-Type':'application/json',Origin:'https://test-app.invalid',
-        ...(token?{Authorization:`Bearer ${token}`}:{})},body:JSON.stringify({id:TARGET_ID,...body}),
+        ...(token?{Authorization:`Bearer ${token}`}:{})},...(method === 'GET' ? {} : {body:JSON.stringify({id:TARGET_ID,...body})}),
     }));
   return {client,profiles,request};
 };
 
 describe('account management is exclusive to an active General Manager',()=>{
+  it('loads only the requested page and rejects invalid pages', async () => {
+    const { client, request } = setup('admin');
+    const response = await request({}, 'verified-token', 'users-page?page=2', 'GET');
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ users: [], nextPage: null });
+    expect(client.auth.admin.listUsers).toHaveBeenCalledWith({ page: 2, perPage: 50 });
+    expect((await request({}, 'verified-token', 'users-page?page=0', 'GET')).status).not.toBe(200);
+  });
   it('reserves an account operation without storing the password and recovers its result', async () => {
     const { client, request } = setup('admin');
     const operationId = '30000000-0000-4000-8000-000000000003';

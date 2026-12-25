@@ -56,7 +56,7 @@ export const PurchaseInvoiceList = ({ onView, onAddInvoice }: PurchaseInvoiceLis
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
         <div className="relative w-full sm:max-w-xs">
-          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-brand-muted">
+          <div aria-hidden="true" className="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none text-brand-muted">
             <MagnifyingGlass size={16} />
           </div>
           <label htmlFor="inv-search" className="sr-only">{t('common.search')}</label>
@@ -66,11 +66,11 @@ export const PurchaseInvoiceList = ({ onView, onAddInvoice }: PurchaseInvoiceLis
             placeholder={t('common.search')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 bg-brand-dark border border-brand-border rounded-xl text-sm text-brand-light placeholder-brand-muted hover:border-brand-accent/20 focus:outline-none focus:ring-2 focus:ring-brand-accent/25 focus:border-brand-accent/60 transition-all duration-300 ease-out-expo"
+            className="w-full ps-10 pe-4 py-2.5 bg-brand-dark border border-brand-border rounded-xl text-sm text-brand-light placeholder-brand-muted hover:border-brand-accent/20 focus:outline-none focus:ring-2 focus:ring-brand-accent/25 focus:border-brand-accent/60 transition-all duration-300 ease-out-expo"
           />
         </div>
 
-        <div className="flex gap-1 p-1 bg-brand-dark rounded-xl border border-brand-border overflow-x-auto">
+        <div className="flex flex-wrap gap-1 p-1 bg-brand-dark rounded-xl border border-brand-border">
           {filterTabs.map((tab) => {
             const count = tab.key === 'all'
               ? orders.length
@@ -79,6 +79,7 @@ export const PurchaseInvoiceList = ({ onView, onAddInvoice }: PurchaseInvoiceLis
             return (
               <button
                 key={tab.key}
+                aria-pressed={isActive}
                 onClick={() => setFilterStatus(tab.key)}
                 className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all duration-300 ease-out-expo active:scale-[0.97] flex items-center gap-1.5 ${
                   isActive

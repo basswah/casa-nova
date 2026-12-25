@@ -152,6 +152,27 @@ serve(async (req) => {
       return jsonResponse({ resolved: data === true }, 200, req)
     }
 
+    if (req.method === 'GET' && action === 'users-page') {
+      const page = Number(url.searchParams.get('page') ?? '1')
+      if (!Number.isSafeInteger(page) || page < 1 || page > 1000000) throw new Error('Invalid page')
+      const pageSize = 50
+      const { data: users, error: usersError } = await supabase.auth.admin.listUsers({ page, perPage: pageSize })
+      if (usersError || !users) throw new Error('Could not load users')
+      const ids = users.users.map(user => user.id)
+      const profiles = ids.length
+        ? await supabase.from('profiles').select('*').in('id', ids)
+        : { data: [], error: null }
+      if (profiles.error) throw new Error('Could not load profiles')
+      const byId = new Map((profiles.data ?? []).map((profile: { id: string }) => [profile.id, profile]))
+      return jsonResponse({
+        users: users.users.map(user => ({
+          id: user.id, email: user.email ?? null, createdAt: user.created_at,
+          lastSignIn: user.last_sign_in_at ?? null, profile: byId.get(user.id) ?? null,
+        })),
+        nextPage: users.users.length === pageSize ? page + 1 : null,
+      }, 200, req)
+    }
+
     if (req.method === "GET" && action === "users") {
       const { data: users, error: usersError } = await supabase.auth.admin.listUsers()
       const { data: profiles, error: profilesError } = await supabase.from("profiles").select("*")

@@ -5,7 +5,7 @@ import { mockBusiness, PRODUCT_ID } from './helpers/mockBusiness';
 
 test.skip(!process.env.UI_AUDIT, 'Run with UI_AUDIT=1');
 
-const directory = 'docs/ui-expanded-2026-12-21';
+const directory = process.env.UI_AUDIT_OUTPUT ?? 'docs/ui-expanded-2026-12-21';
 const save = async (name: string, value: unknown) => {
   await mkdir(directory, { recursive: true });
   await writeFile(`${directory}/${name}.json`, JSON.stringify(value, null, 2));
@@ -167,6 +167,7 @@ test('expanded states report month availability', async ({ page }) => {
   await login(page);
   await page.goto('/reports');
   await page.getByRole('button', { name: /Custom/ }).first().click();
+  await page.getByRole('dialog').getByRole('button', { name: 'By Month', exact: true }).click();
   await expect(page.getByRole('button', { name: 'January', exact: true })).toBeVisible();
   const months = [];
   for (const month of ['January', 'February', 'December']) {

@@ -289,7 +289,7 @@ export const CartPanel = ({
               </div>
             )}
             <div className="flex items-center gap-3">
-              <div className="relative flex-1 max-w-[140px]">
+              <div dir="ltr" className="relative flex-1 max-w-[140px]">
                 <label htmlFor="cart-discount" className="sr-only">{t('pos.discount', { defaultValue: 'Discount' })}</label>
                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-brand-muted">
                   <Percent size={11} weight="bold" />

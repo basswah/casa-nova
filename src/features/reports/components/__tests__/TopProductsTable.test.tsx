@@ -37,7 +37,7 @@ describe('TopProductsTable', () => {
   it('renders table headers', () => {
     renderTable({ data: mockProducts });
     expect(screen.getByText(i18n.t('reports.product'))).toBeInTheDocument();
-    expect(screen.getByText(i18n.t('reports.sold'))).toBeInTheDocument();
+    expect(screen.getAllByText(i18n.t('reports.sold')).length).toBeGreaterThan(1);
   });
 
   it('displays product names', () => {
@@ -54,13 +54,13 @@ describe('TopProductsTable', () => {
 
   it('displays quantities and totals', () => {
     renderTable({ data: mockProducts });
-    expect(screen.getByText('50')).toBeInTheDocument();
-    expect(screen.getByText('30')).toBeInTheDocument();
+    expect(screen.getAllByText('50').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('30').length).toBeGreaterThan(0);
   });
 
   it('identifies profit with incomplete historical cost coverage', () => {
     renderTable({ data: [{ ...mockProducts[0], profitUsd: 0, profitCoverageRatio: 0 }] });
-    expect(screen.getByText(i18n.t('reports.legacyCostCoverage', { percent: 0 }))).toBeInTheDocument();
+    expect(screen.getAllByText(i18n.t('reports.legacyCostCoverage', { percent: 0 })).length).toBeGreaterThan(0);
     expect(screen.queryByText('$0.00')).not.toBeInTheDocument();
   });
 });

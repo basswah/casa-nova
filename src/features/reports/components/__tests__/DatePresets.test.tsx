@@ -15,9 +15,21 @@ describe('report month selection', () => {
     const change = vi.fn();
     render(<DatePresets value={{ start: '2025-01-01', end: '2025-01-01' }} onChange={change} />);
     fireEvent.click(screen.getByRole('button', { name: 'reports.customRange' }));
+    fireEvent.click(screen.getByRole('button', { name: 'reports.byMonth' }));
     fireEvent.click(screen.getByRole('button', { name: '2025' }));
     fireEvent.click(screen.getByRole('button', { name: month }));
     fireEvent.click(screen.getByRole('button', { name: /reports.viewMonth/ }));
     expect(change).toHaveBeenCalledWith({ start, end });
   });
+});
+
+it('applies arbitrary dates and rejects reversed ranges', () => {
+  const change = vi.fn();
+  render(<DatePresets value={{ start: '2025-01-01', end: '2025-01-01' }} onChange={change} />);
+  fireEvent.click(screen.getByRole('button', { name: 'reports.customRange' }));
+  fireEvent.change(screen.getByLabelText('reports.startDate'), { target: { value: '2025-02-10' } });
+  expect(screen.getByRole('button', { name: 'reports.apply' })).toBeDisabled();
+  fireEvent.change(screen.getByLabelText('reports.endDate'), { target: { value: '2025-03-04' } });
+  fireEvent.click(screen.getByRole('button', { name: 'reports.apply' }));
+  expect(change).toHaveBeenCalledWith({ start: '2025-02-10', end: '2025-03-04' });
 });

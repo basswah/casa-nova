@@ -44,7 +44,7 @@ test('supplier sections announce their expanded state', async ({ page }) => {
   await expect(supplier).toHaveAttribute('aria-expanded', 'false');
   await supplier.click();
   await expect(supplier).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.getByText('Consignment vase', { exact: true })).toBeVisible();
+  await expect(page.getByText('Consignment vase', { exact: true }).filter({ visible: true })).toBeVisible();
   await supplier.click();
   await expect(supplier).toHaveAttribute('aria-expanded', 'false');
 });
@@ -61,6 +61,7 @@ test('report month selection sends January and December date ranges', async ({ p
   ]) {
     await page.getByRole('button', { name: 'Custom', exact: true }).click();
     const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'By Month', exact: true }).click();
     await dialog.getByRole('button', { name: '2025', exact: true }).click();
     await dialog.getByRole('button', { name: month, exact: true }).click();
     await dialog.getByRole('button', { name: /View Month/ }).click();

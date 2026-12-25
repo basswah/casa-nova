@@ -1,21 +1,27 @@
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { adminApi } from '@/lib/admin-api';
 import { withTimeout, DEFAULT_TIMEOUT_MS } from '@/lib/supabase-utils';
-import type { Profile, AdminUser } from '@/types/user-management';
+import type { Profile } from '@/types/user-management';
 import { useAppStore } from '@/store/rootStore';
 
 export const useUsers = () => {
-  const query = useQuery<AdminUser[]>({
+  const query = useInfiniteQuery({
     queryKey: ['admin', 'users'],
-    queryFn: () => adminApi.listUsers(),
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => adminApi.listUsersPage(pageParam),
+    getNextPageParam: page => page.nextPage ?? undefined,
   });
 
   return {
-    users: query.data ?? [],
+    users: query.data?.pages.flatMap(page => page.users) ?? [],
     loading: query.isLoading,
-    error: query.error ? (query.error instanceof Error ? query.error.message : 'Failed to load users') : null,
+    error: query.isError && !query.data ? 'users.loadError' : null,
     refresh: () => query.refetch(),
+    hasNextPage: query.hasNextPage,
+    loadingMore: query.isFetchingNextPage,
+    loadMoreError: query.isFetchNextPageError,
+    loadMore: () => query.fetchNextPage(),
   };
 };
 

@@ -1,5 +1,9 @@
 # Account and data access
 
+The B01 document-access migrations require a staged rollout. Follow
+[the B01 rollout](../docs/document-access-b01.ar.md) before applying the lockdown
+after the updated client and legacy-consumer review.
+
 The source of authority is the active row in `public.profiles`. User metadata
 and interface visibility do not grant database permissions.
 
@@ -116,6 +120,11 @@ reporting and audit access assertions alongside the role-access suite. The
 
 ## Release verification
 
+B02 adds recorded refund amounts and sale/return inventory movements.
+Apply its forward migration before releasing the updated client. Historical
+refund amounts and movement links remain unknown until independently reconciled.
+See [B02 verification and rollout](../docs/money-inventory-b02.ar.md).
+
 The hosted migration ledger was reconciled on 2026-12-18. Check
 `supabase db push --dry-run --linked --skip-vault` before applying any forward
 migration. Never reset a linked production database.
@@ -129,3 +138,54 @@ the store owner. Free projects should maintain encrypted off-site logical
 backups. Database backups exclude Storage objects. See
 [Supabase backups](https://supabase.com/docs/guides/platform/backups).
 Never commit database dumps, access tokens or service-role credentials.
+
+## B10 schema contracts
+
+The client types in `src/types/database.ts` are generated from the public
+schema rebuilt from the repository migrations. They describe the schema and
+authenticated RPC signatures. Grants and RLS still govern access to rows and
+columns. A table appearing in the types does not grant browser access.
+
+Build a fresh isolated audit container using the process in the
+`schema-contract` CI job. Then run
+`pwsh -NoProfile -File scripts/run-data-sql-audit.ps1 -Container <audit-container>`
+and `node scripts/check-data-schema.mjs <audit-container>`. To regenerate
+after a reviewed migration, run
+`node scripts/generate-data-schema-types.mjs <audit-container> --write`, review
+the diff, and run the checker and application tests. Both commands require a
+network-disabled, tmpfs-only audit container. The generator supports the
+current scalar, array, JSON and table-row types. New views, enums, domains or
+composite types require explicit generator support.
+
+Only functions executable by `authenticated` are included in the browser
+RPC contract. `has_app_role` is an authenticated policy helper. The following
+remain outside the browser contract
+
+- `admin_assert_account_access`, `admin_update_profile` and
+  `resolve_admin_user_failure` are service-role account operations.
+- `_purchase_operation_replay` is an internal retry helper.
+- `complete_sale`, `create_return`, `receive_stock`,
+  `create_purchase_invoice`, `create_purchase_return`,
+  `delete_purchase_return` and the three-argument `adjust_stock` overload
+  have no authenticated execute grant in the migration schema.
+- Trigger functions `capture_sale_item_snapshot`,
+  `guard_purchase_order_status`, `handle_new_user`,
+  `record_settled_consignment_return`, `set_sales_business_day`,
+  `sync_exchange_rate_prices` and `sync_profile_email` run through triggers.
+
+PostgreSQL does not record RPC argument nullability. The generator permits null
+for the cursor and product-ID arguments used by the client. Review this list
+when changing those RPCs. See [Supabase type generation](https://supabase.com/docs/guides/api/rest/generating-types)
+and [B10 verification](../docs/database-contract-b10.ar.md).
+
+## Settings validation and account pagination
+
+The hosted Casa Nova project received `20261224105753_settings_validation.sql`.
+The `manage-users` Edge Function is active at version 8 with JWT verification
+enabled. The new `users-page` action remains restricted to active administrators.
+The existing `users` action is retained for older clients.
+
+The migration and permission checks passed in an isolated PostgreSQL container.
+The hosted function body and grants were checked after deployment. Authenticated
+end-to-end account management on the hosted project was not exercised with real
+accounts.

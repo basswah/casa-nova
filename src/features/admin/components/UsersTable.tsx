@@ -25,7 +25,7 @@ export const UsersTable = ({ users, loading, error, onEdit, onRefresh }: UsersTa
   if (error) {
     return (
       <div className="text-center py-12">
-        <p className="text-status-danger mb-4">{error}</p>
+        <p role="alert" className="text-status-danger mb-4">{t(error)}</p>
         <button onClick={onRefresh} className="px-4 py-2 bg-brand-dark border border-brand-border rounded-xl text-sm text-brand-accent hover:bg-brand-surface-hover transition-all duration-200">{t('common.retry')}</button>
       </div>
     );
@@ -36,24 +36,34 @@ export const UsersTable = ({ users, loading, error, onEdit, onRefresh }: UsersTa
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-brand-border">
+    <div className="rounded-xl border border-brand-border">
+      <div className="space-y-3 p-3 md:hidden">
+        {users.map(user => <article key={user.id} className="space-y-2 rounded-xl border border-brand-border p-3">
+          <p className="break-words font-semibold text-brand-light">{user.profile?.display_name || '—'}</p>
+          <p dir="ltr" className="break-all text-sm text-brand-muted">{user.email || '—'}</p>
+          <p className="text-sm text-brand-muted">{user.profile ? t(`users.roles.${user.profile.role}`) : t('common.unknown')} · {user.profile ? t(user.profile.is_active ? 'users.active' : 'users.inactive') : t('users.missingProfile')}</p>
+          <button type="button" disabled={!user.profile} onClick={() => onEdit(user)}
+            className="rounded-lg border border-brand-border px-4 py-2 text-sm text-brand-accent disabled:opacity-50">{t('common.edit')}</button>
+        </article>)}
+      </div>
+      <div className="hidden overflow-x-auto md:block">
       <table className="min-w-full divide-y divide-brand-border">
         <thead className="bg-brand-black">
           <tr>
-            <th className="px-4 py-3 text-left text-xs font-medium text-brand-muted uppercase tracking-wider">{t('users.displayName')}</th>
-            <th className="px-4 py-3 text-left text-xs font-medium text-brand-muted uppercase tracking-wider">{t('users.email')}</th>
-            <th className="px-4 py-3 text-left text-xs font-medium text-brand-muted uppercase tracking-wider">{t('users.role')}</th>
-            <th className="px-4 py-3 text-left text-xs font-medium text-brand-muted uppercase tracking-wider">{t('common.status')}</th>
-            <th className="px-4 py-3 text-left text-xs font-medium text-brand-muted uppercase tracking-wider">{t('common.actions')}</th>
+            <th className="px-4 py-3 text-start text-xs font-medium text-brand-muted uppercase tracking-wider">{t('users.displayName')}</th>
+            <th className="px-4 py-3 text-start text-xs font-medium text-brand-muted uppercase tracking-wider">{t('users.email')}</th>
+            <th className="px-4 py-3 text-start text-xs font-medium text-brand-muted uppercase tracking-wider">{t('users.role')}</th>
+            <th className="px-4 py-3 text-start text-xs font-medium text-brand-muted uppercase tracking-wider">{t('common.status')}</th>
+            <th className="px-4 py-3 text-start text-xs font-medium text-brand-muted uppercase tracking-wider">{t('common.actions')}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-brand-border bg-brand-dark">
           {users.map((user) => (
             <tr key={user.id} className="hover:bg-brand-surface-hover transition-colors">
-              <td className="px-4 py-3 text-sm text-brand-light font-medium">
+              <td className="px-4 py-3 text-sm text-brand-light font-medium [overflow-wrap:anywhere]">
                 {user.profile?.display_name || '-'}
               </td>
-              <td className="px-4 py-3 text-sm text-brand-muted font-mono">{user.email || '-'}</td>
+              <td dir="ltr" className="px-4 py-3 text-sm text-brand-muted font-mono [overflow-wrap:anywhere]">{user.email || '-'}</td>
               <td className="px-4 py-3">
                 <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                   user.profile?.role === 'admin' ? 'bg-brand-accent/20 text-brand-accent' :
@@ -84,6 +94,7 @@ export const UsersTable = ({ users, loading, error, onEdit, onRefresh }: UsersTa
           ))}
         </tbody>
       </table>
+      </div>
     </div>
   );
 };

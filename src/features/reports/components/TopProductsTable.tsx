@@ -133,12 +133,15 @@ export const TopProductsTable = ({ data, loading, compact }: TopProductsTablePro
                   >
                     {p.productName}
                   </p>
+                  {p.sku && <p className="text-xs text-brand-muted">{p.sku}</p>}
                   <p data-contrast="top-secondary" className="text-xs text-brand-muted font-mono mt-0.5">
-                    {t('reports.soldCount', { count: p.quantitySold })} · <bdi dir="ltr">${formatCurrency(p.totalUsd)}</bdi>
+                    {t('reports.soldCount', { count: p.quantitySold })} · <bdi dir="ltr">${formatCurrency(p.totalUsd)}</bdi> · <bdi dir="ltr">{formatCurrency(p.totalSyp)} ل.س</bdi>
                     <span className={p.profitUsd >= 0 ? 'text-status-success' : 'text-status-danger'}>
                       {' · '}{t('reports.profit')}{' '}
                       <bdi dir="ltr">{p.profitCoverageRatio === 0 ? '—' : `$${formatCurrency(p.profitUsd)}`}</bdi>
                     </span>
+                    {p.profitSyp != null && <span className="block">{t('reports.profit')} {formatCurrency(p.profitSyp)} ل.س</span>}
+                    {(p.sypCoverageRatio ?? 1) < 1 && <span className="block text-status-warning">{t('reports.legacyCostCoverage', { percent: Math.round((p.sypCoverageRatio ?? 0) * 100) })}</span>}
                     {p.profitCoverageRatio !== undefined && p.profitCoverageRatio < 1 && (
                       <span className="block text-status-warning">
                         {t('reports.legacyCostCoverage', { percent: Math.round(p.profitCoverageRatio * 100) })}
@@ -157,7 +160,22 @@ export const TopProductsTable = ({ data, loading, compact }: TopProductsTablePro
   // Full table view
   return (
     <div className="rounded-2xl bg-brand-dark/60 border border-brand-border/20 overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]">
-      <div className="overflow-x-auto">
+      <div className="space-y-3 p-4 md:hidden">
+        {data.map((p, index) => <article key={p.productId} className="rounded-xl border border-brand-border/25 p-3">
+          <p className="text-sm font-semibold text-brand-light">#{index + 1} {p.productName}</p>
+          <p className="text-xs text-brand-muted">{p.sku ?? '—'}</p>
+          <dl className="mt-3 grid grid-cols-2 gap-3 text-xs">
+            <div><dt className="text-brand-muted">{t('reports.sold')}</dt><dd>{p.quantitySold}</dd></div>
+            <div><dt className="text-brand-muted">{t('reports.totalRevenue')}</dt><dd>{formatCurrency(p.totalUsd)} USD · {formatCurrency(p.totalSyp)} ل.س</dd></div>
+            <div className="col-span-2"><dt className="text-brand-muted">{t('reports.profit')}</dt><dd>
+              {p.profitCoverageRatio === 0 ? '—' : formatCurrency(p.profitUsd) + ' USD'} · {p.profitSyp == null ? '—' : formatCurrency(p.profitSyp) + ' ل.س'}
+            </dd></div>
+          </dl>
+          {(p.profitCoverageRatio ?? 1) < 1 && <p className="text-xs text-status-warning">{t('reports.legacyCostCoverage', { percent: Math.round((p.profitCoverageRatio ?? 0) * 100) })}</p>}
+          {(p.sypCoverageRatio ?? 1) < 1 && <p className="text-xs text-status-warning">SYP · {t('reports.legacyCostCoverage', { percent: Math.round((p.sypCoverageRatio ?? 0) * 100) })}</p>}
+        </article>)}
+      </div>
+      <div className="hidden overflow-x-auto md:block">
         <table className="min-w-full divide-y divide-brand-border/15">
           <thead>
             <tr className="bg-brand-black/30 backdrop-blur-sm">
@@ -181,7 +199,7 @@ export const TopProductsTable = ({ data, loading, compact }: TopProductsTablePro
                 {t('reports.totalUsd')}
               </th>
               <th
-                className="hidden md:table-cell px-4 md:px-5 py-3.5 text-right text-[10px] md:text-[11px] font-semibold text-brand-muted uppercase tracking-wider"
+                className="table-cell px-4 md:px-5 py-3.5 text-right text-[10px] md:text-[11px] font-semibold text-brand-muted uppercase tracking-wider"
               >
                 {t('reports.totalSyp')}
               </th>
@@ -238,7 +256,7 @@ export const TopProductsTable = ({ data, loading, compact }: TopProductsTablePro
                             {p.productName}
                           </p>
                           {p.sku && (
-                            <p className="hidden md:block text-[10px] font-mono text-brand-muted mt-0.5">{p.sku}</p>
+                            <p className="block text-[10px] font-mono text-brand-muted mt-0.5">{p.sku}</p>
                           )}
                         </div>
                       </div>
@@ -255,7 +273,7 @@ export const TopProductsTable = ({ data, loading, compact }: TopProductsTablePro
                     </td>
 
                     {/* SYP */}
-                    <td className="hidden md:table-cell px-4 md:px-5 py-4 text-right">
+                    <td className="table-cell px-4 md:px-5 py-4 text-right">
                       <span data-contrast="top-syp" className="text-sm font-mono text-brand-muted tabular-nums">{p.totalSyp.toLocaleString()} ل.س</span>
                     </td>
 
@@ -264,6 +282,8 @@ export const TopProductsTable = ({ data, loading, compact }: TopProductsTablePro
                       <span className={`text-sm font-mono tabular-nums font-medium ${p.profitUsd >= 0 ? 'text-status-success' : 'text-status-danger'}`}>
                         {p.profitCoverageRatio === 0 ? '—' : `$${formatCurrency(p.profitUsd)}`}
                       </span>
+                      {p.profitSyp != null && <p className="text-xs text-brand-muted">{formatCurrency(p.profitSyp)} ل.س</p>}
+                      {(p.sypCoverageRatio ?? 1) < 1 && <p className="text-xs text-status-warning">{t('reports.legacyCostCoverage', { percent: Math.round((p.sypCoverageRatio ?? 0) * 100) })}</p>}
                       {p.profitCoverageRatio !== undefined && p.profitCoverageRatio < 1 && (
                         <p className="mt-1 text-[10px] text-status-warning">
                           {t('reports.legacyCostCoverage', { percent: Math.round(p.profitCoverageRatio * 100) })}

@@ -39,3 +39,6 @@ supabase/.temp/
 supabase/.branches/
 .security/
 .security-preview-*/
+
+# Local release source snapshots
+/release-candidates/

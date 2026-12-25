@@ -4,6 +4,7 @@ import { useSettings, useUpdateStoreInfo } from '@/features/settings/hooks/useSe
 import { QueryErrorState } from '@/features/shared/components/QueryErrorState';
 import { useToastStore } from '@/features/shared/store/toastSlice';
 import { SettingsWriteRejected } from '@/features/settings/services/api';
+import { storeInfoSchema, STORE_NAME_MAX, STORE_ADDRESS_MAX } from '@/features/settings/validations/settingsSchema';
 
 export const StoreInfoSection = () => {
   const { t } = useTranslation();
@@ -25,8 +26,8 @@ export const StoreInfoSection = () => {
 
   const handleSave = async () => {
     if (!settings || readError || conflict || saving || uncertain) return;
-    if (!name.trim()) {
-      setError(t('settings.storeNameRequired'));
+    if (!storeInfoSchema.safeParse({ name, address }).success) {
+      setError(t('settings.invalidStoreInfo'));
       return;
     }
     setSaving(true);
@@ -41,7 +42,7 @@ export const StoreInfoSection = () => {
         setError(t('settings.writeUncertain'));
         return;
       }
-      const msg = err instanceof Error ? err.message : t('common.error');
+      const msg = t(err instanceof Error && err.message === 'Settings changed elsewhere' ? 'settings.storeConflict' : 'settings.writeRejected');
       setError(msg);
       addToast(msg, 'error');
     } finally {
@@ -62,28 +63,37 @@ export const StoreInfoSection = () => {
         <p>{t('settings.storeConflict')}</p>
         <button type="button" className="underline" onClick={() => { setDraft(null); setError(null); }}>{t('settings.discardDraft')}</button>
       </div>}
+      <form noValidate onSubmit={e => { e.preventDefault(); void handleSave(); }}>
       <div className="space-y-3 mb-4">
         <div>
           <label htmlFor="si-name" className="block text-xs text-brand-muted mb-1.5 tracking-wide">{t('settings.storeName')}</label>
           <input
             id="si-name"
             type="text"
+            required
+            maxLength={STORE_NAME_MAX}
+            aria-describedby="si-name-limit"
             value={name}
             disabled={!settings || !!readError || saving || uncertain}
             onChange={(e) => changeDraft('name', e.target.value)}
             className="w-full px-3 py-2.5 bg-brand-dark border border-brand-border rounded-xl text-sm text-brand-light placeholder-brand-muted focus:outline-none focus:ring-2 focus:ring-brand-accent/25 focus:border-brand-accent/60 hover:border-brand-accent/20 transition-all duration-300 ease-out-expo"
           />
+          <p id="si-name-limit" className="mt-1 text-xs text-brand-muted">{t('settings.characterLimit', { count: STORE_NAME_MAX })}</p>
         </div>
         <div>
           <label htmlFor="si-address" className="block text-xs text-brand-muted mb-1.5 tracking-wide">{t('settings.storeAddress')}</label>
           <textarea
             id="si-address"
             rows={2}
+            required
+            maxLength={STORE_ADDRESS_MAX}
+            aria-describedby="si-address-limit"
             value={address}
             disabled={!settings || !!readError || saving || uncertain}
             onChange={(e) => changeDraft('address', e.target.value)}
             className="w-full px-3 py-2.5 bg-brand-dark border border-brand-border rounded-xl text-sm text-brand-light placeholder-brand-muted focus:outline-none focus:ring-2 focus:ring-brand-accent/25 focus:border-brand-accent/60 hover:border-brand-accent/20 transition-all duration-300 ease-out-expo resize-none"
           />
+          <p id="si-address-limit" className="mt-1 text-xs text-brand-muted">{t('settings.characterLimit', { count: STORE_ADDRESS_MAX })}</p>
         </div>
       </div>
       {error && (
@@ -91,12 +101,14 @@ export const StoreInfoSection = () => {
       )}
       {uncertain && <button type="button" className="underline mb-3" onClick={() => void checkLatest()}>{t('settings.checkLatest')}</button>}
       <button
-        onClick={handleSave}
+        type="submit"
+        aria-label={t('settings.saveStoreInfo')}
         disabled={saving || !settings || !!readError || conflict || uncertain}
         className="px-5 py-2.5 bg-brand-accent text-brand-on-accent font-semibold rounded-xl hover:bg-[var(--clr-accent-hover)] hover:shadow-[0_0_20px_-4px_rgba(6,61,57,0.25)] transition-all duration-300 ease-out-expo disabled:opacity-40 active:scale-[0.98]"
       >
         {saving ? t('common.saving') : t('common.save')}
       </button>
+      </form>
     </div>
   );
 };

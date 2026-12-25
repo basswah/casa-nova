@@ -1,4 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { isReportDateRange } from '@/features/reports/services/date-range';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChartBar, ArrowRight, ArrowClockwise, Sparkle } from '@phosphor-icons/react';
@@ -31,7 +33,16 @@ const scaleIn = {
 
 export const ReportsPage = () => {
   const { t } = useTranslation();
-  const [range, setRange] = useState<DateRange>({ start: today(), end: today() });
+  const [params, setParams] = useSearchParams();
+  const candidate = { start: params.get('start') ?? '', end: params.get('end') ?? '' };
+  const range: DateRange = isReportDateRange(candidate) ? candidate : { start: today(), end: today() };
+  const setRange = (next: DateRange) => {
+    if (!isReportDateRange(next)) return;
+    const updated = new URLSearchParams(params);
+    updated.set('start', next.start);
+    updated.set('end', next.end);
+    setParams(updated);
+  };
 
   useEffect(() => { document.title = `${t('nav.title')} — ${t('reports.title')}`; }, [t]);
 
@@ -113,6 +124,12 @@ export const ReportsPage = () => {
           </motion.div>
         </motion.div>
 
+        {report?.returnActivity && <section className="mb-8 rounded-2xl border border-brand-border/30 bg-brand-dark/60 p-5">
+          <h2 className="font-semibold text-brand-light">{t('reports.returnActivity', 'Returns by return date')}</h2>
+          <p className="mt-1 text-xs text-brand-muted">{t('reports.returnActivityDescription', 'Sales totals reflect remaining sales by sale date. This activity records refunds on the date of return.')}</p>
+          <p className="mt-3 text-sm text-brand-light">{report.returnActivity.lineCount} {t('reports.returnLines', 'return lines')} · {report.returnActivity.refundUsd === null ? '—' : report.returnActivity.refundUsd.toFixed(2) + ' USD'} · {report.returnActivity.refundSyp === null ? '—' : report.returnActivity.refundSyp.toLocaleString()} ل.س</p>
+          {report.returnActivity.unknownCount > 0 && <p className="text-xs text-status-warning">{t('reports.unknownRefunds', 'Some historical refund amounts are unavailable. Displayed amounts include known refunds only.')}</p>}
+        </section>}
         {/* Top Products Section */}
         <motion.div
           variants={stagger}

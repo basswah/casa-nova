@@ -12,8 +12,8 @@ describe('UsersTable', () => {
           loading={false} error={null} onEdit={vi.fn()} onRefresh={vi.fn()} />
       </I18nextProvider>,
     );
-    expect(screen.getByText(i18n.t('users.missingProfile'))).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: i18n.t('common.edit') })).toBeDisabled();
+    expect(screen.getAllByText(i18n.t('users.missingProfile'), { exact: false }).length).toBeGreaterThan(0);
+    for (const button of screen.getAllByRole('button', { name: i18n.t('common.edit') })) expect(button).toBeDisabled();
     expect(screen.queryByText(i18n.t('users.active'))).not.toBeInTheDocument();
   });
 });

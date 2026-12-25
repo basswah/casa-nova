@@ -19,6 +19,7 @@ import { Skeleton } from '@/features/shared/components/Skeleton';
 import { EmptyState } from '@/features/shared/components/EmptyState';
 import { QueryErrorState } from '@/features/shared/components/QueryErrorState';
 import { formatStoreDisplayDate } from '@/lib/display-date';
+import { formatStoreDate } from '@/lib/store-day';
 
 const easeOutExpo: Easing = [0.16, 1, 0.3, 1];
 
@@ -34,9 +35,11 @@ const stagger = {
 export const ReturnsHistoryPage = () => {
   const { t, i18n } = useTranslation();
   const language = i18n?.resolvedLanguage ?? i18n?.language ?? 'en';
-  const { data: returns = [], isLoading, error, refetch } = useReturns();
-  const { data: allProducts } = useProductNames();
+  const { data, isLoading, error, refetch } = useReturns();
+  const returns = useMemo(() => data?.records ?? [], [data]);
+  const { data: allProducts, isLoading: namesLoading, error: namesError, refetch: refetchNames } = useProductNames();
   const [searchQuery, setSearchQuery] = useState('');
+  const [visibleCount, setVisibleCount] = useState(50);
 
   const productNameMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -52,13 +55,15 @@ export const ReturnsHistoryPage = () => {
     if (!searchQuery) return returns;
     const q = searchQuery.trim().toLowerCase();
     return returns.filter((r) => {
-      const name = productNameMap.get(r.product_id) ?? '';
+      const name = r.product_name_snapshot ?? productNameMap.get(r.product_id) ?? '';
+      const instant = new Date(r.created_at);
+      const storeDay = Number.isFinite(instant.getTime()) ? formatStoreDate(instant) : '';
       return (
         r.so_id.toLowerCase().includes(q) ||
         r.id.toLowerCase().includes(q) ||
         name.toLowerCase().includes(q) ||
         formatStoreDisplayDate(r.created_at, language).toLowerCase().includes(q) ||
-        r.created_at.slice(0, 10).includes(q) ||
+        storeDay.includes(q) ||
         r.reason?.toLowerCase().includes(q)
       );
     });
@@ -74,6 +79,10 @@ export const ReturnsHistoryPage = () => {
     [filteredReturns],
   );
   const hasUnverifiedRefunds = filteredReturns.some(r => r.refund_usd == null || r.refund_syp == null);
+  const hasUsd = filteredReturns.some(r => r.refund_usd != null);
+  const hasSyp = filteredReturns.some(r => r.refund_syp != null);
+  const productName = (row: typeof returns[number]) => row.product_name_snapshot
+    ?? productNameMap.get(row.product_id) ?? row.product_id;
 
   const formatDate = (dateStr: string) => formatStoreDisplayDate(dateStr, language);
 
@@ -93,11 +102,11 @@ export const ReturnsHistoryPage = () => {
               {t('returns.title')}
             </h1>
             <p className="text-xs md:text-sm text-brand-muted mt-1 tracking-tight">
-              {totalCount} {t('returns.records', { defaultValue: 'Records' })} &middot; ${totalUsd.toFixed(2)} {t('common.total', { defaultValue: 'Total' })}
+              {!isLoading && !error && <>{totalCount} {t('returns.lines')} &middot; {new Set(filteredReturns.map(r => r.so_id)).size} {t('returns.invoices')}</>}
             </p>
           </div>
           <div className="relative w-full sm:w-56">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-brand-muted">
+            <div aria-hidden="true" className="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none text-brand-muted">
               <MagnifyingGlass size={14} weight="bold" />
             </div>
             <label htmlFor="returns-search" className="sr-only">{t('common.search')}</label>
@@ -106,12 +115,15 @@ export const ReturnsHistoryPage = () => {
               type="text"
               placeholder={t('common.search')}
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-brand-dark/60 backdrop-blur-sm border border-brand-border/40 rounded-xl text-sm text-brand-light placeholder-brand-muted focus:outline-none focus:ring-2 focus:ring-brand-accent/20 focus:border-brand-accent/50 hover:border-brand-accent/20 transition-all duration-300 ease-out-expo shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
+              onChange={(e) => { setSearchQuery(e.target.value); setVisibleCount(50); }}
+              className="w-full ps-10 pe-4 py-2.5 bg-brand-dark/60 backdrop-blur-sm border border-brand-border/40 rounded-xl text-sm text-brand-light placeholder-brand-muted focus:outline-none focus:ring-2 focus:ring-brand-accent/20 focus:border-brand-accent/50 hover:border-brand-accent/20 transition-all duration-300 ease-out-expo shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
             />
           </div>
         </div>
 
+        {namesError && <QueryErrorState onRetry={() => void refetchNames()} />}
+        {data?.invalidCount ? <p role="status" className="text-sm text-status-danger">{t('returns.invalidRows', { count: data.invalidCount })}{' '}
+          <button type="button" className="underline" onClick={() => void refetch()}>{t('common.retry')}</button></p> : null}
         {error ? <QueryErrorState onRetry={() => void refetch()} /> : isLoading ? (
           <>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -139,7 +151,9 @@ export const ReturnsHistoryPage = () => {
             </div>
           </>
         ) : filteredReturns.length === 0 ? (
-          <EmptyState title={t('returns.noReturns', { defaultValue: 'No returns recorded yet' })} />
+          searchQuery.trim() && namesLoading ? <p role="status">{t('common.loading')}</p>
+            : data?.invalidCount || (namesError && searchQuery.trim()) ? null
+            : <EmptyState title={t(searchQuery.trim() ? 'returns.noSearchResults' : 'returns.noReturns')} />
         ) : (
           <>
             <motion.div
@@ -159,7 +173,7 @@ export const ReturnsHistoryPage = () => {
                   <span className="text-[10px] font-medium text-brand-muted/60 uppercase tracking-widest">{t('returns.returns')}</span>
                 </div>
                 <p className="text-xl md:text-2xl font-bold font-mono text-brand-light tracking-tight">{totalCount}</p>
-                <p className="text-[10px] text-brand-muted mt-1 tracking-tight">{t('returns.totalReturns', { defaultValue: 'Total Returns' })}</p>
+                  <p className="text-[10px] text-brand-muted mt-1 tracking-tight">{t('returns.lines')}</p>
               </motion.div>
 
               <motion.div
@@ -172,7 +186,7 @@ export const ReturnsHistoryPage = () => {
                   </div>
                   <span className="text-[10px] font-medium text-brand-muted/60 uppercase tracking-widest">USD</span>
                 </div>
-                <p className="text-xl md:text-2xl font-bold font-mono text-brand-light tracking-tight">${totalUsd.toFixed(2)}</p>
+                <p className="text-xl md:text-2xl font-bold font-mono text-brand-light tracking-tight">{hasUsd ? `$${totalUsd.toFixed(2)}` : '—'}</p>
                 <p className="text-[10px] text-brand-muted mt-1 tracking-tight">{t('reports.totalUsd')}</p>
               </motion.div>
 
@@ -186,7 +200,7 @@ export const ReturnsHistoryPage = () => {
                   </div>
                   <span className="text-[10px] font-medium text-brand-muted/60 uppercase tracking-widest">SYP</span>
                 </div>
-                <p className="text-xl md:text-2xl font-bold font-mono text-brand-light tracking-tight">{totalSyp.toLocaleString()}</p>
+                <p className="text-xl md:text-2xl font-bold font-mono text-brand-light tracking-tight">{hasSyp ? totalSyp.toLocaleString() : '—'}</p>
                 <p className="text-[10px] text-brand-muted mt-1 tracking-tight">{t('reports.totalSyp')}</p>
               </motion.div>
             </motion.div>
@@ -218,7 +232,7 @@ export const ReturnsHistoryPage = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-brand-border/20">
-                    {filteredReturns.map((r, idx) => (
+                    {filteredReturns.slice(0, visibleCount).map((r, idx) => (
                       <tr
                         key={r.id}
                         className="hover:bg-brand-black/20 transition-colors duration-150"
@@ -230,14 +244,15 @@ export const ReturnsHistoryPage = () => {
                         </td>
                         <td className="px-4 py-3">
                           <Link
-                            to={`/sales`}
+                            to={`/sales?order=${encodeURIComponent(r.so_id)}`}
                             className="text-xs font-mono text-brand-accent/80 hover:text-brand-accent transition-colors truncate max-w-[100px] inline-block"
                           >
                             {r.so_id.slice(0, 8)}
                           </Link>
                         </td>
-                        <td className="px-4 py-3 text-xs text-brand-light/80 font-medium truncate max-w-[160px]">
-                          {productNameMap.get(r.product_id) ?? r.product_id.slice(0, 8)}
+                        <td className="px-4 py-3 text-xs text-brand-light/80 font-medium break-words max-w-[200px]">
+                          {productName(r)}
+                          {r.snapshot_source !== 'sale_transaction' && <span className="block text-[10px] text-brand-muted">{t('sales.unverifiedName')}</span>}
                         </td>
                         <td className="px-4 py-3 text-center">
                           <span className="inline-flex items-center justify-center min-w-[24px] h-6 rounded-md bg-brand-black/40 text-[11px] font-mono text-brand-light/80 font-medium leading-none px-1.5">
@@ -250,7 +265,7 @@ export const ReturnsHistoryPage = () => {
                         <td className="px-4 py-3 text-right text-xs font-mono text-brand-muted/60 tabular-nums">
                           {r.refund_syp == null ? '—' : r.refund_syp.toLocaleString()}
                         </td>
-                        <td className="px-4 py-3 text-right text-[10px] text-brand-muted italic max-w-[120px] truncate">
+                        <td className="px-4 py-3 text-right text-[10px] text-brand-muted italic max-w-[200px] break-words">
                           {r.reason || '—'}
                         </td>
                       </tr>
@@ -261,7 +276,7 @@ export const ReturnsHistoryPage = () => {
             </div>
 
             <div className="md:hidden space-y-3">
-              {filteredReturns.map((r, idx) => (
+              {filteredReturns.slice(0, visibleCount).map((r, idx) => (
                 <motion.div
                   key={r.id}
                   variants={fadeSlideUp}
@@ -275,7 +290,7 @@ export const ReturnsHistoryPage = () => {
                       <div className="w-7 h-7 rounded-lg bg-brand-accent/8 flex items-center justify-center">
                         <Receipt size={12} weight="duotone" className="text-brand-accent" />
                       </div>
-                      <Link to="/sales" className="text-xs font-mono text-brand-accent/80 hover:text-brand-accent transition-colors">
+                      <Link to={`/sales?order=${encodeURIComponent(r.so_id)}`} className="text-xs font-mono text-brand-accent/80 hover:text-brand-accent transition-colors">
                         #{r.so_id.slice(0, 8)}
                       </Link>
                     </div>
@@ -283,9 +298,10 @@ export const ReturnsHistoryPage = () => {
                       {r.quantity}x
                     </span>
                   </div>
-                  <p className="text-sm font-medium text-brand-light/80 truncate mb-2">
-                    {productNameMap.get(r.product_id) ?? r.product_id.slice(0, 8)}
+                  <p className="text-sm font-medium text-brand-light/80 break-words mb-2">
+                    {productName(r)}
                   </p>
+                  {r.snapshot_source !== 'sale_transaction' && <p className="text-[10px] text-brand-muted">{t('sales.unverifiedName')}</p>}
                   <div className="flex items-center justify-between text-[10px] text-brand-muted">
                     <span>{t('returns.returnDate')}: {formatDate(r.created_at)}</span>
                     <span>{t('returns.saleDate')}: {r.sales_orders?.order_date ? formatDate(r.sales_orders.order_date) : '—'}</span>
@@ -296,12 +312,14 @@ export const ReturnsHistoryPage = () => {
                       <span className="text-xs font-mono text-brand-muted/60">{r.refund_syp == null ? '—' : r.refund_syp.toLocaleString()} SYP</span>
                     </div>
                     {r.reason && (
-                      <span className="text-[10px] text-brand-muted italic truncate max-w-[100px]">{r.reason}</span>
+                      <span className="text-[10px] text-brand-muted italic break-words min-w-0">{r.reason}</span>
                     )}
                   </div>
                 </motion.div>
               ))}
             </div>
+            {filteredReturns.length > visibleCount && <button type="button" className="text-sm text-brand-accent underline"
+              onClick={() => setVisibleCount(count => count + 50)}>{t('returns.showMore')}</button>}
           </>
         )}
       </div>

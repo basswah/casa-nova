@@ -9,7 +9,7 @@ test('saving the rate reprices existing stock and consignment products without r
   await page.goto('/settings');
   await expect(page.locator('#er-rate')).toHaveValue('12500');
   await page.locator('#er-rate').fill('13000');
-  await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Save exchange rate', exact: true }).click();
   await page.getByRole('dialog', { name: 'Review exchange rate' }).getByRole('button', { name: 'Confirm' }).click();
   await expect(page.getByText('Exchange rate and prices for 2 products updated successfully', { exact: true })).toBeVisible();
   expect(requests.filter(request => request.table === 'save_settings_v2')).toHaveLength(1);
@@ -37,15 +37,15 @@ test('a rejected rate change keeps the saved rate and prices and allows retry', 
   await page.goto('/settings');
   await expect(page.locator('#er-rate')).toHaveValue('12500');
   await page.locator('#er-rate').fill('13000');
-  await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Save exchange rate', exact: true }).click();
   await page.getByRole('dialog', { name: 'Review exchange rate' }).getByRole('button', { name: 'Confirm' }).click();
-  await expect(page.locator('#main-content').getByRole('alert')).toHaveText('Price exceeds storage limit');
+  await expect(page.locator('#main-content').getByRole('alert')).toHaveText('The settings could not be saved. Check the values and try again.');
   await expect(page.locator('#er-rate')).toHaveValue('13000');
   await expect(page.getByText('Currently saved exchange rate: 12500 SYP per USD', { exact: true })).toBeVisible();
   expect(tables.products[0].price_syp).toBe(312500);
   expect(tables.settings.find(row => row.key === 'exchange_rate')?.value).toBe('12500');
   fail = false;
-  await page.getByRole('button', { name: 'Save', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Save exchange rate', exact: true }).click();
   await page.getByRole('dialog', { name: 'Review exchange rate' }).getByRole('button', { name: 'Confirm' }).click();
   await expect(page.getByText('Currently saved exchange rate: 13000 SYP per USD', { exact: true })).toBeVisible();
   await expect(page.locator('#main-content').getByRole('alert')).toHaveCount(0);

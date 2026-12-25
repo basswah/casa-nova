@@ -101,7 +101,7 @@ export const SupplierForm = ({ open, onClose, supplier }: SupplierFormProps) => 
                   {t('supplierForm.supplierName')}
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-brand-muted">
+                  <div aria-hidden="true" className="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none text-brand-muted">
                     <Building size={15} />
                   </div>
                   <input
@@ -111,7 +111,7 @@ export const SupplierForm = ({ open, onClose, supplier }: SupplierFormProps) => 
                     disabled={loading}
                     onChange={(e) => setName(e.target.value)}
                     required
-                    className="w-full pl-10 pr-3 py-3 bg-brand-black/40 border border-brand-border/30 rounded-xl text-sm text-brand-light placeholder-brand-muted focus:outline-none focus:ring-2 focus:ring-brand-accent/15 focus:border-brand-accent/40 hover:border-brand-accent/20 transition-all duration-300"
+                    className="w-full ps-10 pe-3 py-3 bg-brand-black/40 border border-brand-border/30 rounded-xl text-sm text-brand-light placeholder-brand-muted focus:outline-none focus:ring-2 focus:ring-brand-accent/15 focus:border-brand-accent/40 hover:border-brand-accent/20 transition-all duration-300"
                   />
                 </div>
               </div>
@@ -122,7 +122,7 @@ export const SupplierForm = ({ open, onClose, supplier }: SupplierFormProps) => 
                   {t('supplierForm.contactInfo')} ({t('common.optional')})
                 </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-brand-muted">
+                  <div aria-hidden="true" className="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none text-brand-muted">
                     <Phone size={15} />
                   </div>
                   <input
@@ -131,7 +131,7 @@ export const SupplierForm = ({ open, onClose, supplier }: SupplierFormProps) => 
                     value={contactInfo}
                     disabled={loading}
                     onChange={(e) => setContactInfo(e.target.value)}
-                    className="w-full pl-10 pr-3 py-3 bg-brand-black/40 border border-brand-border/30 rounded-xl text-sm text-brand-light placeholder-brand-muted focus:outline-none focus:ring-2 focus:ring-brand-accent/15 focus:border-brand-accent/40 hover:border-brand-accent/20 transition-all duration-300"
+                    className="w-full ps-10 pe-3 py-3 bg-brand-black/40 border border-brand-border/30 rounded-xl text-sm text-brand-light placeholder-brand-muted focus:outline-none focus:ring-2 focus:ring-brand-accent/15 focus:border-brand-accent/40 hover:border-brand-accent/20 transition-all duration-300"
                   />
                 </div>
               </div>

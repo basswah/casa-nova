@@ -11,6 +11,7 @@ vi.mock('@/features/settings/hooks/useSettingsQuery', () => ({
   useSettings: () => state.settings,
   useUpdateStoreInfo: () => ({ mutateAsync: vi.fn() }),
   useUpdateExchangeRate: () => ({ mutateAsync: state.mutate }),
+  useCatalogRepriceImpact: () => ({ isSuccess: true, isFetching: false, data: 2 }),
 }));
 describe('settings read safety', () => {
   it('prevents saving before settings are loaded', () => {
@@ -27,8 +28,8 @@ it('reviews the catalog impact before changing the exchange rate', async () => {
   mutate.mockResolvedValue(2);
   state.settings.data = { exchangeRate: 12500 } as never;
   render(<ExchangeRateSection />);
-  await user.clear(screen.getByLabelText(/exchange rate/i));
-  await user.type(screen.getByLabelText(/exchange rate/i), '13000');
+  await user.clear(screen.getByRole('spinbutton', { name: /exchange rate/i }));
+  await user.type(screen.getByRole('spinbutton', { name: /exchange rate/i }), '13000');
   await user.click(screen.getByRole('button', { name: /save/i }));
   expect(mutate).not.toHaveBeenCalled();
   expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -58,8 +59,8 @@ it('requires a fresh read after an unconfirmed rate save', async () => {
   state.mutate.mockRejectedValueOnce(new Error('Connection lost'));
   state.settings.refetch.mockResolvedValueOnce({ isSuccess: true });
   render(<ExchangeRateSection />);
-  await user.clear(screen.getByLabelText(/exchange rate/i));
-  await user.type(screen.getByLabelText(/exchange rate/i), '13000');
+  await user.clear(screen.getByRole('spinbutton', { name: /exchange rate/i }));
+  await user.type(screen.getByRole('spinbutton', { name: /exchange rate/i }), '13000');
   await user.click(screen.getByRole('button', { name: /save/i }));
   await user.click(screen.getByRole('button', { name: /confirm/i }));
   expect(await screen.findByRole('alert')).toHaveTextContent(/could not be confirmed/i);

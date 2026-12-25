@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next';
 import { motion } from 'framer-motion';
 import { TrendUp, TrendDown, ArrowUpRight, ArrowDownRight, Bank } from '@phosphor-icons/react';
 import { Skeleton } from '@/features/shared/components/Skeleton';
-import { useSettings } from '@/features/settings/hooks/useSettingsQuery';
 import type { ProfitSummary } from '@/types/reports';
 
 interface ProfitSummaryCardProps {
@@ -21,11 +20,9 @@ const fmtCompact = (n: number) => {
 
 export const ProfitSummaryCard = ({ data, loading }: ProfitSummaryCardProps) => {
   const { t } = useTranslation();
-  const { data: settings } = useSettings();
 
   const profitUsd = data?.profitUsd ?? 0;
-  const exchangeRate = settings?.exchangeRate ?? 0;
-  const profitSyp = profitUsd * exchangeRate;
+  const profitSyp = data?.profitSyp ?? null;
   const isPositive = profitUsd >= 0;
   const noCostCoverage = data?.costCoverageRatio === 0;
 
@@ -117,7 +114,7 @@ export const ProfitSummaryCard = ({ data, loading }: ProfitSummaryCardProps) => 
         {/* Divider */}
         <div className="my-4 h-px bg-gradient-to-r from-transparent via-brand-border/20 to-transparent" />
 
-        {/* SYP Profit = USD Profit × Exchange Rate */}
+        {/* Historical SYP profit */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className={`w-6 h-6 rounded-md flex items-center justify-center ${
@@ -130,16 +127,18 @@ export const ProfitSummaryCard = ({ data, loading }: ProfitSummaryCardProps) => 
               )}
             </div>
             <span className="text-xs text-brand-muted font-medium">
-              {t('reports.estimatedSyp')}
+              {t('reports.historicalSyp', 'Historical SYP profit')}
             </span>
           </div>
           <div className="flex items-center gap-1.5">
             <span className={`text-sm font-mono font-bold ${isPositive ? 'text-status-success' : 'text-status-danger'}`}>
-              {noCostCoverage || exchangeRate <= 0 ? '—' : fmtCompact(profitSyp)}
+              {profitSyp === null ? '—' : fmtCompact(profitSyp)}
             </span>
             <span className="text-[10px] text-brand-muted font-medium">ل.س</span>
           </div>
         </div>
+        {profitSyp === null && <p className="mt-2 text-xs text-brand-muted">{t('reports.missingHistoricalCost', 'Historical SYP cost is unavailable for this period.')}</p>}
+        {(data?.sypCoverageRatio ?? 1) < 1 && <p className="mt-2 text-xs text-status-warning">{t('reports.legacyCostCoverage', { percent: Math.round((data?.sypCoverageRatio ?? 0) * 100) })}</p>}
       </div>
     </motion.div>
   );

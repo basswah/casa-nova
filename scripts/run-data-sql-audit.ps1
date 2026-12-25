@@ -36,7 +36,7 @@ $migrationResult | Where-Object { $_ -match '^Running migration ' } | Write-Outp
 $testNames = @('role_access','reporting','purchase_retries','purchase_status','product_catalog_permissions',
   'consignment_history','pending_operation_status','profile_policy','legacy_sale_wrapper','data_audit_stage3',
   'security_permissions_regression','money_ledger_regression','admin_account_reconciliation','dual_currency_store_day',
-  'consignment_review','product_opening_stock','supplier_references','guarded_transactions','purchase_item_name_snapshot')
+  'report_activity','consignment_review','product_opening_stock','supplier_references','guarded_transactions','purchase_item_name_snapshot','settings_validation')
 $suite = "BEGIN;`nSET LOCAL lock_timeout='5s';`nSET LOCAL statement_timeout='45s';`n"
 foreach ($name in $testNames) {
   $suite += "`nSELECT 'Running audit $name';`n" + [IO.File]::ReadAllText((Join-Path $root "supabase/tests/$name.sql")) + "`n"
